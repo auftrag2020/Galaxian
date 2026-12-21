@@ -189,6 +189,8 @@
       e.preventDefault();
       return;
     }
+    if (state.mode === 'title' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) setMode(state.gameMode - 1);
+    if (state.mode === 'title' && (e.code === 'ArrowRight' || e.code === 'KeyD')) setMode(state.gameMode + 1);
     if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
     if (e.code === 'Enter' || e.code === 'Space') onStartPressed();
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
@@ -236,6 +238,8 @@
         const id = buttonAt(t.clientX, t.clientY);
         if (id === 'pause') togglePause();
         if (id === 'fire') onStartPressed();
+        if (state.mode === 'title' && id === 'left') setMode(state.gameMode - 1);
+        if (state.mode === 'title' && id === 'right') setMode(state.gameMode + 1);
       }
     }
     syncTouches(e.touches);
@@ -251,6 +255,10 @@
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
+    if (state.mode === 'title') {
+      const p = canvasPoint(e), m = modeAt(p.x, p.y);
+      if (m >= 0) { setMode(m); return; }
+    }
     if (state.mode === 'paused') togglePause(); else onStartPressed();
   });
   // No long-press menus, text selection or their vibration anywhere in the page.
@@ -282,14 +290,27 @@
     { type: 'drone',     cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
   ];
   const HI_KEY = 'nebulaSwarmHiScore';
+  const MODE_KEY = 'nebulaSwarmMode';
+  // Game modes chosen before playing. step scales how big each 5-wave tier jump is,
+  // head starts the game further up the curve. Hard is the original balance.
+  const MODES = [
+    { name: 'EASY',       color: '#6cff6c', step: 0.35, head: 0,   lives: 5, coins: 1.5 },
+    { name: 'MEDIUM',     color: '#ffe14a', step: 0.75, head: 0,   lives: 4, coins: 1.2 },
+    { name: 'HARD',       color: '#ff3b3b', step: 1,    head: 0,   lives: 3, coins: 1 },
+    { name: 'SUPER HARD', color: '#ff7ad9', step: 1.3,  head: 0.6, lives: 3, coins: 0.85 }
+  ];
+  const savedMode = Number(localStorage.getItem(MODE_KEY));
+  const hiKey = m => m === 2 ? HI_KEY : HI_KEY + '_' + m; // Hard keeps the existing high score
   const EXTRA_LIFE_AT = 7000;
 
   const state = {
-    mode: 'title', frame: 0, score: 0, hi: Number(localStorage.getItem(HI_KEY)) || 0,
+    mode: 'title', frame: 0, score: 0, hi: 0,
+    gameMode: Number.isInteger(savedMode) && savedMode >= 0 && savedMode < 4 && localStorage.getItem(MODE_KEY) !== null ? savedMode : 2,
     lives: 3, wave: 1, timer: 0, extraGiven: false,
     coins: 0, shopSel: 0, shopMsg: '', shopMsgT: 0,
     up: { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 }
   };
+  state.hi = Number(localStorage.getItem(hiKey(state.gameMode))) || 0;
   let enemies = [], bullets = [], enemyBullets = [], particles = [], popups = [];
   let player, sway = 0, swayDir = 1, diveTimer = 0, cmdTimer = 0;
 
@@ -319,26 +340,33 @@
   ];
   const tierFor = wave => Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
 
+  // Effective difficulty: the 5-wave tier scaled by the chosen game mode.
+  function effTier(wave = state.wave) {
+    const m = MODES[state.gameMode];
+    return tierFor(wave) * m.step + m.head;
+  }
+
   function difficulty() {
-    const t = tierFor(state.wave);
+    const t = effTier();
     return {
-      tier: t,
-      diveEvery: 150 - t * 25,          // frames between dive attacks
-      maxDivers: 2 + t * 2,             // aliens attacking at once
-      speed: 2.6 + t * 0.6,            // dive speed
-      turn: 0.035 + t * 0.012,          // how sharply divers home in on you
-      fire: 0.012 + t * 0.014,          // chance per frame a diver shoots
-      maxFired: 3 + t * 2,              // shots per dive
+      tier: tierFor(state.wave),
+      diveEvery: Math.max(20, 150 - t * 25),    // frames between dive attacks
+      maxDivers: Math.round(2 + t * 2),         // aliens attacking at once
+      speed: 2.6 + t * 0.6,                     // dive speed
+      turn: 0.035 + t * 0.012,                  // how sharply divers home in on you
+      fire: 0.012 + t * 0.014,                  // chance per frame a diver shoots
+      maxFired: Math.round(3 + t * 2),          // shots per dive
       bulletSpeed: 4.3 + t * 0.6,
-      spreadFire: t >= 3,               // divers fire 3-shot fans
+      spreadFire: t >= 3,                       // divers fire 3-shot fans
       formationFire: t >= 1 ? 0.004 + (t - 1) * 0.006 : 0, // aliens shoot from the formation
-      cmdEvery: 700 - t * 100           // frames between commander attacks
+      cmdEvery: Math.max(150, 700 - t * 100)    // frames between commander attacks
     };
   }
 
   // Armored aliens at higher tiers take more than one hit.
   function hpFor(type, t) {
     const rank = { drone: 0, striker: 1, warden: 2, commander: 3 }[type];
+    if (t >= 6) return rank === 3 ? 4 : rank >= 2 ? 3 : 2;
     if (t >= 5) return rank === 3 ? 3 : 2;            // everything armored
     if (t >= 4) return rank === 3 ? 3 : rank >= 1 ? 2 : 1;
     if (t >= 3) return rank >= 1 ? 2 : 1;
@@ -360,7 +388,7 @@
           type: rowDef.type, row, col, state: 'entering', angle: Math.PI / 2,
           delay: row * 8 + Math.abs(col - 4.5) * 4, x: 0, y: 0, leader: null,
           phase: '', turned: 0, dir: 1, speed: 0, ox: 0, oy: 0,
-          hp: hpFor(rowDef.type, tierFor(state.wave)), flash: 0
+          hp: hpFor(rowDef.type, Math.floor(effTier() + 1e-9)), flash: 0
         };
         const s = slotPos(e);
         e.x = s.x; e.y = s.y - 420;
@@ -372,13 +400,27 @@
   }
 
   function startGame() {
-    state.score = 0; state.lives = 3; state.wave = 1; state.extraGiven = false;
+    state.score = 0; state.lives = MODES[state.gameMode].lives; state.wave = 1; state.extraGiven = false;
     state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 };
     state.mode = 'playing'; state.timer = 0;
     bullets = []; enemyBullets = []; particles = []; popups = [];
     player = newPlayer();
     spawnWave();
     Sound.start();
+  }
+
+  function setMode(i) {
+    state.gameMode = (i + MODES.length) % MODES.length;
+    localStorage.setItem(MODE_KEY, String(state.gameMode));
+    state.hi = Number(localStorage.getItem(hiKey(state.gameMode))) || 0;
+    Sound.tone('square', 600 + state.gameMode * 150, 600 + state.gameMode * 150, 0.06, 0.05);
+  }
+  const MODE_Y = 438, MODE_H = 34, MODE_W = 98, MODE_GAP = 6;
+  const modeX = i => (W - (4 * MODE_W + 3 * MODE_GAP)) / 2 + i * (MODE_W + MODE_GAP);
+  function modeAt(x, y) {
+    if (y < MODE_Y - 6 || y > MODE_Y + MODE_H + 6) return -1;
+    for (let i = 0; i < MODES.length; i++) if (x >= modeX(i) - 3 && x <= modeX(i) + MODE_W + 3) return i;
+    return -1;
   }
 
   function onStartPressed() {
@@ -396,7 +438,7 @@
     if (!state.extraGiven && state.score >= EXTRA_LIFE_AT) {
       state.extraGiven = true; state.lives++; Sound.extra();
     }
-    if (state.score > state.hi) { state.hi = state.score; localStorage.setItem(HI_KEY, String(state.hi)); }
+    if (state.score > state.hi) { state.hi = state.score; localStorage.setItem(hiKey(state.gameMode), String(state.hi)); }
   }
 
   function explode(x, y, color, n = 16, power = 3) {
@@ -555,7 +597,8 @@
     }
     if (e.leader && enemies.includes(e.leader)) e.leader.escortsKilled = (e.leader.escortsKilled || 0) + 1;
     addScore(pts);
-    state.coins += (diving ? 2 : 1) + (e.type === 'commander' ? 2 : 0);
+    state.coinFrac = (state.coinFrac || 0) + ((diving ? 2 : 1) + (e.type === 'commander' ? 2 : 0)) * MODES[state.gameMode].coins;
+    const whole = Math.floor(state.coinFrac); state.coins += whole; state.coinFrac -= whole;
     if (diving) popups.push({ x: e.x, y: e.y, text: String(pts), life: 60 });
     explode(e.x, e.y, TYPES[e.type].color);
     Sound.hit();
@@ -613,7 +656,7 @@
   function itemMaxed(item) { return item.id === 'life' ? state.lives >= item.max : itemLevel(item) >= item.max; }
 
   function openShop() {
-    const bonus = 5 + state.wave;
+    const bonus = Math.round((5 + state.wave) * MODES[state.gameMode].coins);
     state.coins += bonus;
     state.mode = 'shop';
     state.shopSel = 0;
@@ -833,6 +876,7 @@
       text('WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
+      text(MODES[state.gameMode].name, 16, 52, MODES[state.gameMode].color, 11, 'left');
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
         ctx.drawImage(LIFE_IMG, 12 + i * 30, H - 28);
@@ -901,10 +945,10 @@
   }
 
   function drawTitle() {
-    text('NEBULA', W / 2, 100, '#ffe14a', 52);
-    text('SWARM', W / 2, 152, '#ff3b3b', 52);
-    text('SCORE ADVANCE TABLE', W / 2, 220, '#3aa0ff', 16);
-    text('IN FORMATION / DIVING', W / 2, 244, '#8a94b0', 12);
+    text('NEBULA', W / 2, 96, '#ffe14a', 52);
+    text('SWARM', W / 2, 148, '#ff3b3b', 52);
+    text('SCORE ADVANCE TABLE', W / 2, 206, '#3aa0ff', 16);
+    text('IN FORMATION / DIVING', W / 2, 228, '#8a94b0', 12);
     const rows = [
       ['commander', '60 / 150-800'],
       ['warden', '50 / 100'],
@@ -913,16 +957,29 @@
     ];
     const anim = Math.floor(state.frame / 20) % 2;
     rows.forEach(([t, pts], i) => {
-      const y = 286 + i * 42;
+      const y = 262 + i * 36;
       drawSprite(TYPES[t].frames[anim], W / 2 - 100, y);
       text(pts, W / 2 + 40, y, '#fff', 16);
     });
+
+    text('CHOOSE DIFFICULTY', W / 2, MODE_Y - 16, '#3aa0ff', 14);
+    MODES.forEach((m, i) => {
+      const x = modeX(i), on = i === state.gameMode;
+      ctx.fillStyle = on ? '#1d2d6b' : '#0b1230';
+      ctx.fillRect(x, MODE_Y, MODE_W, MODE_H);
+      ctx.strokeStyle = on ? m.color : '#2b3a66';
+      ctx.lineWidth = on ? 3 : 2;
+      ctx.strokeRect(x, MODE_Y, MODE_W, MODE_H);
+      text(m.name, x + MODE_W / 2, MODE_Y + MODE_H / 2 + 1, on ? m.color : '#8a94b0', m.name.length > 6 ? 12 : 14);
+    });
+    const cur = MODES[state.gameMode];
+    text(cur.lives + ' SHIPS · ' + (isTouch ? '◀ ▶ OR TAP TO CHANGE' : '← → TO CHANGE'), W / 2, MODE_Y + MODE_H + 16, '#8a94b0', 11);
+
     if (Math.floor(state.frame / 30) % 2 === 0) {
-      text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 470, '#6cff6c', 18);
+      text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 508, '#6cff6c', 18);
     }
-    text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 510, '#8a94b0', 11);
-    text('SHOP AFTER EVERY WAVE · HARDER EVERY 5', W / 2, 536, '#d050ff', 12);
-    text('BONUS SHIP AT ' + EXTRA_LIFE_AT, W / 2, 556, '#d050ff', 12);
+    text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 530, '#8a94b0', 11);
+    text('SHOP AFTER EVERY WAVE · HARDER EVERY 5', W / 2, 548, '#d050ff', 12);
   }
 
   // ---------------------------------------------------------------- main loop
