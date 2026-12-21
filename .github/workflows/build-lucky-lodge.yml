@@ -1,0 +1,29 @@
+name: Build Lucky Lodge APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['lucky-lodge/**', '.github/workflows/build-lucky-lodge.yml']
+  pull_request:
+    paths: ['lucky-lodge/**', '.github/workflows/build-lucky-lodge.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lucky-lodge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # GitHub's Ubuntu runners ship the Android SDK and set ANDROID_HOME.
+      - name: Build release APK
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuckyLodge-apk
+          path: lucky-lodge/app/build/outputs/apk/release/app-release.apk
