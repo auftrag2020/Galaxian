@@ -27,6 +27,8 @@ Pick a difficulty on the start screen (tap it, or use ◀ ▶ / arrow keys). You
 
 ## How to play
 
+After you get hit (or respawn) you blink and are safe for a moment, but that safe time gets shorter with every hit you take in a game: 1.5 seconds at first, none at all after 6 hits. A bullet that hits you disappears, so one shot can never hit you twice.
+
 | Action | Phone | Keyboard |
 | --- | --- | --- |
 | Move | ◀ ▶ buttons | Arrow keys or A / D |
