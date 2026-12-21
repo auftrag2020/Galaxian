@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Nebula Swarm</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: #000; color: #fff;
+      overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Courier New", monospace;
+    }
+    #wrap {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    #game { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; display: block; }
+    #controls { display: none; width: 100%; max-width: 640px; flex: 0 0 auto; gap: 10px; padding: 10px 12px 14px; box-sizing: border-box; }
+    body.touch #controls { display: flex; }
+    body.touch #game { margin: auto 0; }
+    .btn {
+      flex: 1; height: 88px; border-radius: 18px; border: 2px solid #2b3a66;
+      background: #0b1230; color: #9fb6ff; font-size: 34px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn.on { background: #1d2d6b; color: #fff; border-color: #5d7cff; }
+    #fire { flex: 1.4; border-color: #6b2030; background: #2a0b12; color: #ff9aa8; font-size: 26px; }
+    #fire.on { background: #6b1a2a; color: #fff; border-color: #ff5d7c; }
+    #pause { flex: 0 0 64px; font-size: 22px; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game" width="448" height="576"></canvas>
+    <div id="controls">
+      <div class="btn" id="left">&#9664;</div>
+      <div class="btn" id="right">&#9654;</div>
+      <div class="btn" id="pause">II</div>
+      <div class="btn" id="fire">FIRE</div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
