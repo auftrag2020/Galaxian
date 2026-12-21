@@ -27,13 +27,13 @@ You can only have one shot on screen at a time, so aim carefully. Aliens are wor
 
 After each wave an upgrade shop opens. Spend the ◆ coins you earned from kills on rapid fire, a twin cannon, faster thrusters, a shield that blocks one hit, or an extra ship.
 
-Every 5 waves the difficulty goes up a tier: Normal, Hard, Very Hard, Extreme, Insane, then Super Insane from wave 26 on. Aliens dive faster, more often and in bigger groups, and shoot more and faster. Kills pay more coins at higher tiers, and each new tier unlocks a new upgrade in the shop:
+Every 5 waves the difficulty goes up a tier: Normal, Hard, Very Hard, Extreme, Insane, then Super Insane from wave 26 on. Each tier is a big jump: aliens dive faster, turn harder, attack in bigger groups and shoot more and faster. From Hard on they also shoot from the formation, from Extreme on divers fire 3-shot fans, and higher tiers bring armored aliens that take 2 or 3 hits (white pips above them show extra armor). Each new tier unlocks a new upgrade in the shop:
 
 | Tier (waves) | New upgrade |
 | --- | --- |
-| Hard (6-10) | Piercer: shots pass through aliens (2 levels) |
+| Hard (6-10) | Piercer: shots pass through one alien |
 | Very Hard (11-15) | Spread Shot: two extra angled shots |
-| Extreme (16-20) | Damper: enemy shots 30% slower |
+| Extreme (16-20) | Damper: enemy shots 20% slower |
 | Insane (21-25) | Wingman: an escort ship that fires with you |
 | Super Insane (26+) | Auto Shield: your shield refills every wave | Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
 

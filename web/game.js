@@ -323,14 +323,28 @@
     const t = tierFor(state.wave);
     return {
       tier: t,
-      diveEvery: 150 - t * 20,          // frames between dive attacks
-      maxDivers: 2 + t,                 // aliens attacking at once
-      speed: 2.6 + t * 0.35,            // dive speed
-      fire: 0.012 + t * 0.006,          // chance per frame a diver shoots
-      maxFired: 3 + t,                  // shots per dive
-      bulletSpeed: 4.3 + t * 0.35,
-      cmdEvery: 700 - t * 70            // frames between commander attacks
+      diveEvery: 150 - t * 25,          // frames between dive attacks
+      maxDivers: 2 + t * 2,             // aliens attacking at once
+      speed: 2.6 + t * 0.6,            // dive speed
+      turn: 0.035 + t * 0.012,          // how sharply divers home in on you
+      fire: 0.012 + t * 0.014,          // chance per frame a diver shoots
+      maxFired: 3 + t * 2,              // shots per dive
+      bulletSpeed: 4.3 + t * 0.6,
+      spreadFire: t >= 3,               // divers fire 3-shot fans
+      formationFire: t >= 1 ? 0.004 + (t - 1) * 0.006 : 0, // aliens shoot from the formation
+      cmdEvery: 700 - t * 100           // frames between commander attacks
     };
+  }
+
+  // Armored aliens at higher tiers take more than one hit.
+  function hpFor(type, t) {
+    const rank = { drone: 0, striker: 1, warden: 2, commander: 3 }[type];
+    if (t >= 5) return rank === 3 ? 3 : 2;            // everything armored
+    if (t >= 4) return rank === 3 ? 3 : rank >= 1 ? 2 : 1;
+    if (t >= 3) return rank >= 1 ? 2 : 1;
+    if (t >= 2) return rank >= 2 ? 2 : 1;
+    if (t >= 1) return rank === 3 ? 2 : 1;
+    return 1;
   }
 
   function newPlayer() {
@@ -345,7 +359,8 @@
         const e = {
           type: rowDef.type, row, col, state: 'entering', angle: Math.PI / 2,
           delay: row * 8 + Math.abs(col - 4.5) * 4, x: 0, y: 0, leader: null,
-          phase: '', turned: 0, dir: 1, speed: 0, ox: 0, oy: 0
+          phase: '', turned: 0, dir: 1, speed: 0, ox: 0, oy: 0,
+          hp: hpFor(rowDef.type, tierFor(state.wave)), flash: 0
         };
         const s = slotPos(e);
         e.x = s.x; e.y = s.y - 420;
@@ -415,11 +430,27 @@
     return from[Math.floor(Math.random() * from.length)];
   }
 
+  function enemyShoot(e, d) {
+    const slow = state.up.damper ? 0.8 : 1;
+    const vy = d.bulletSpeed * slow;
+    const t = Math.max((player.y - e.y) / vy, 1);
+    const vx = clamp((player.x - e.x) / t, -1.8, 1.8);
+    enemyBullets.push({ x: e.x, y: e.y + 10, vx, vy });
+    if (d.spreadFire && e.state === 'diving') {
+      enemyBullets.push({ x: e.x, y: e.y + 10, vx: vx - 1.3, vy }, { x: e.x, y: e.y + 10, vx: vx + 1.3, vy });
+    }
+  }
+
   function updateAttacks() {
     const d = difficulty();
     const alive = enemies.length;
     const divers = enemies.filter(e => e.state === 'diving' || e.state === 'returning').length;
     if (!player.alive) return; // aliens stay home while the player respawns
+
+    if (d.formationFire && Math.random() < d.formationFire) {
+      const home = enemies.filter(e => e.state === 'formation');
+      if (home.length) enemyShoot(home[Math.floor(Math.random() * home.length)], d);
+    }
 
     const everyone = alive <= 6; // the last few attack relentlessly
     if (--diveTimer <= 0 && (divers < d.maxDivers || everyone)) {
@@ -487,17 +518,14 @@
             let want = Math.atan2(player.y - e.y, player.x - e.x);
             want = clamp(want, Math.PI / 2 - 1.05, Math.PI / 2 + 1.05);
             const diff = wrapAngle(want - e.angle);
-            e.angle += clamp(diff, -0.035, 0.035);
+            e.angle += clamp(diff, -d.turn, d.turn);
           }
           e.x += Math.cos(e.angle) * e.speed;
           e.y += Math.sin(e.angle) * e.speed;
           if (e.x < 14 || e.x > W - 14) { e.x = clamp(e.x, 14, W - 14); e.angle = Math.PI - e.angle; }
           // fire at the player
           if (player.alive && e.y > 110 && e.y < H * 0.62 && e.fired < d.maxFired && Math.random() < d.fire) {
-            const slow = state.up.damper ? 0.7 : 1;
-            const vy = d.bulletSpeed * slow;
-            const t = Math.max((player.y - e.y) / vy, 1);
-            enemyBullets.push({ x: e.x, y: e.y + 10, vx: clamp((player.x - e.x) / t, -1.6, 1.6), vy });
+            enemyShoot(e, d);
             e.fired++;
           }
         }
@@ -527,8 +555,7 @@
     }
     if (e.leader && enemies.includes(e.leader)) e.leader.escortsKilled = (e.leader.escortsKilled || 0) + 1;
     addScore(pts);
-    const coinMult = 1 + tierFor(state.wave) * 0.25;
-    state.coins += Math.round(((diving ? 2 : 1) + (e.type === 'commander' ? 3 : 0)) * coinMult);
+    state.coins += (diving ? 2 : 1) + (e.type === 'commander' ? 2 : 0);
     if (diving) popups.push({ x: e.x, y: e.y, text: String(pts), life: 60 });
     explode(e.x, e.y, TYPES[e.type].color);
     Sound.hit();
@@ -536,6 +563,7 @@
   }
 
   function hitPlayer() {
+    state.hits = (state.hits || 0) + 1;
     if (state.up.shield > 0) {
       state.up.shield--;
       player.invuln = 90;
@@ -560,17 +588,18 @@
   // ---------------------------------------------------------------- shop
   // tier: the difficulty tier at which an upgrade unlocks (one new upgrade per tier).
   const SHOP = [
-    { id: 'rapid',    tier: 0, name: 'RAPID FIRE',  desc: '+1 SHOT ON SCREEN',   max: 3, cost: l => 20 + l * 20 },
-    { id: 'twin',     tier: 0, name: 'TWIN CANNON', desc: 'TWO SHOTS AT ONCE',   max: 1, cost: () => 45 },
-    { id: 'engine',   tier: 0, name: 'THRUSTERS',   desc: 'MOVE 18% FASTER',     max: 3, cost: l => 15 + l * 15 },
-    { id: 'shield',   tier: 0, name: 'SHIELD',      desc: 'BLOCKS ONE HIT',      max: 1, cost: () => 25 },
-    { id: 'life',     tier: 0, name: 'EXTRA SHIP',  desc: 'ONE MORE LIFE',       max: 9, cost: () => 60 },
-    { id: 'pierce',   tier: 1, name: 'PIERCER',     desc: 'SHOTS PASS THROUGH',  max: 2, cost: l => 50 + l * 40 },
-    { id: 'spread',   tier: 2, name: 'SPREAD SHOT', desc: '+2 ANGLED SHOTS',     max: 1, cost: () => 90 },
-    { id: 'damper',   tier: 3, name: 'DAMPER',      desc: 'ENEMY SHOTS 30% SLOWER', max: 1, cost: () => 90 },
-    { id: 'wingman',  tier: 4, name: 'WINGMAN',     desc: 'ESCORT SHIP FIRES TOO', max: 1, cost: () => 120 },
-    { id: 'recharge', tier: 5, name: 'AUTO SHIELD', desc: 'SHIELD REFILLS EVERY WAVE', max: 1, cost: () => 140 }
+    { id: 'rapid',    tier: 0, name: 'RAPID FIRE',  desc: '+1 SHOT ON SCREEN',   max: 2, cost: l => 45 + l * 55 },
+    { id: 'twin',     tier: 0, name: 'TWIN CANNON', desc: 'TWO SHOTS AT ONCE',   max: 1, cost: () => 90 },
+    { id: 'engine',   tier: 0, name: 'THRUSTERS',   desc: 'MOVE 12% FASTER',     max: 3, cost: l => 30 + l * 30 },
+    { id: 'shield',   tier: 0, name: 'SHIELD',      desc: 'BLOCKS ONE HIT',      max: 1, cost: () => 45 },
+    { id: 'life',     tier: 0, name: 'EXTRA SHIP',  desc: 'ONE MORE LIFE',       max: 6, cost: () => 120 },
+    { id: 'pierce',   tier: 1, name: 'PIERCER',     desc: 'SHOTS PASS THROUGH 1', max: 1, cost: () => 130 },
+    { id: 'spread',   tier: 2, name: 'SPREAD SHOT', desc: '+2 ANGLED SHOTS',     max: 1, cost: () => 180 },
+    { id: 'damper',   tier: 3, name: 'DAMPER',      desc: 'ENEMY SHOTS 20% SLOWER', max: 1, cost: () => 170 },
+    { id: 'wingman',  tier: 4, name: 'WINGMAN',     desc: 'ESCORT SHIP FIRES TOO', max: 1, cost: () => 220 },
+    { id: 'recharge', tier: 5, name: 'AUTO SHIELD', desc: 'SHIELD REFILLS EVERY WAVE', max: 1, cost: () => 260 }
   ];
+
   // Two-column grid of shop cards.
   const CARD_W = (W - 52) / 2, CARD_H = 58, CARD_GAP = 6, SHOP_TOP = 150;
   const CONTINUE_Y = SHOP_TOP + 5 * (CARD_H + CARD_GAP) + 6;
@@ -584,7 +613,7 @@
   function itemMaxed(item) { return item.id === 'life' ? state.lives >= item.max : itemLevel(item) >= item.max; }
 
   function openShop() {
-    const bonus = 10 + state.wave * 2;
+    const bonus = 5 + state.wave;
     state.coins += bonus;
     state.mode = 'shop';
     state.shopSel = 0;
@@ -685,7 +714,7 @@
 
     // player
     if (player.alive) {
-      const speed = 3.4 * (1 + 0.18 * state.up.engine);
+      const speed = 3.4 * (1 + 0.12 * state.up.engine);
       if (input.left) player.x -= speed;
       if (input.right) player.x += speed;
       player.x = clamp(player.x, 22, W - 22);
@@ -739,7 +768,8 @@
         if (Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13) {
           if (b.pierce > 0) b.pierce--; // piercing shots keep going
           else bullets.splice(bullets.indexOf(b), 1);
-          killEnemy(e);
+          if (--e.hp > 0) { e.flash = 8; Sound.tone('square', 900, 600, 0.06, 0.04); }
+          else killEnemy(e);
           break;
         }
       }
@@ -818,7 +848,10 @@
     const anim = Math.floor(state.frame / 20) % 2;
     for (const e of enemies) {
       const f = e.state === 'diving' ? Math.floor(state.frame / 8) % 2 : anim;
+      if (e.flash > 0) { e.flash--; ctx.globalAlpha = 0.45; }
       drawSprite(TYPES[e.type].frames[f], e.x, e.y, e.angle);
+      ctx.globalAlpha = 1;
+      if (e.hp > 1) { ctx.fillStyle = '#fff'; for (let k = 1; k < e.hp; k++) ctx.fillRect(e.x - 8 + (k - 1) * 6, e.y - 18, 4, 3); }
     }
 
     if (player && player.alive && (player.invuln === 0 || Math.floor(player.invuln / 5) % 2 === 0)) {
@@ -905,5 +938,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; } };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; } };
 })();
