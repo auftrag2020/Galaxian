@@ -32,7 +32,8 @@ Pick a difficulty on the start screen (tap it, or use ◀ ▶ / arrow keys). You
 | Move | ◀ ▶ buttons | Arrow keys or A / D |
 | Fire | FIRE button (hold to keep firing) | Space, Z or Up |
 | Pause | II button | P or Esc |
-| Open the guide (start screen) | II button | H or P |
+| Open the guide (start screen) | GUIDE button | H or P |
+| Text style: Pixel / Smooth (start screen) | Tap the TEXT button | T |
 | Give up (from the pause menu) | Hold GIVE UP for 1.5 s | Hold G for 1.5 s |
 | Mute | | M |
 

@@ -8,6 +8,24 @@
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
+  // Text setting: PIXEL draws at the game's native 448x576 and scales it up (blocky),
+  // SMOOTH renders at 3x resolution with a clean font so text is sharp and readable.
+  const FONT_KEY = 'nebulaSwarmText';
+  let smoothText = localStorage.getItem(FONT_KEY) === 'smooth';
+  let RES = 1;
+  function applyTextMode() {
+    RES = smoothText ? 3 : 1;
+    canvas.width = W * RES; canvas.height = H * RES;
+    canvas.style.imageRendering = smoothText ? 'auto' : '';
+    ctx.imageSmoothingEnabled = false; // sprites stay crisp either way
+  }
+  applyTextMode();
+  function toggleTextMode() {
+    smoothText = !smoothText;
+    localStorage.setItem(FONT_KEY, smoothText ? 'smooth' : 'pixel');
+    applyTextMode();
+  }
+
   // ---------------------------------------------------------------- sprites
   const PALETTE = {
     w: '#ffffff', b: '#3aa0ff', c: '#2ee6d6', p: '#d050ff', r: '#ff3b3b',
@@ -197,6 +215,7 @@
       return;
     }
     if (state.mode === 'title' && e.code === 'KeyH') { togglePause(); return; }
+    if (state.mode === 'title' && e.code === 'KeyT') { toggleTextMode(); return; }
     if (state.mode === 'title' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) setMode(state.gameMode - 1);
     if (state.mode === 'title' && (e.code === 'ArrowRight' || e.code === 'KeyD')) setMode(state.gameMode + 1);
     if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
@@ -284,6 +303,8 @@
     if (state.mode === 'title') {
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
+      const t = TEXT_TOGGLE;
+      if (p.x >= t.x - 6 && p.x <= t.x + t.w + 6 && p.y >= t.y - 6 && p.y <= t.y + t.h + 6) { toggleTextMode(); return; }
     }
     if (state.mode === 'paused') {
       const p = canvasPoint(e);
@@ -471,6 +492,7 @@
     state.hi = Number(localStorage.getItem(hiKey(state.gameMode))) || 0;
     Sound.tone('square', 600 + state.gameMode * 150, 600 + state.gameMode * 150, 0.06, 0.05);
   }
+  const TEXT_TOGGLE = { x: W / 2 - 100, y: 500, w: 200, h: 26 };
   const MODE_Y = 438, MODE_H = 34, MODE_W = 98, MODE_GAP = 6;
   const modeX = i => (W - (4 * MODE_W + 3 * MODE_GAP)) / 2 + i * (MODE_W + MODE_GAP);
   function modeAt(x, y) {
@@ -1012,7 +1034,9 @@
 
   // ---------------------------------------------------------------- draw
   function text(str, x, y, color = '#fff', size = 16, align = 'center') {
-    ctx.font = `bold ${size}px "Courier New", monospace`;
+    ctx.font = smoothText
+      ? `bold ${size}px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
+      : `bold ${size}px "Courier New", monospace`;
     ctx.textAlign = align; ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
@@ -1027,6 +1051,7 @@
   }
 
   function draw() {
+    ctx.setTransform(RES, 0, 0, RES, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
 
@@ -1170,11 +1195,14 @@
     text(cur.lives + ' SHIPS · ' + (isTouch ? '◀ ▶ OR TAP TO CHANGE' : '← → TO CHANGE'), W / 2, MODE_Y + MODE_H + 16, '#8a94b0', 11);
 
     if (Math.floor(state.frame / 30) % 2 === 0) {
-      text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 508, '#6cff6c', 18);
+      text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 546, '#6cff6c', 18);
     }
-    text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 530, '#8a94b0', 11);
-    text('SHOP AFTER EVERY WAVE · HARDER EVERY 5', W / 2, 548, '#d050ff', 12);
-    text(isTouch ? 'II = GUIDE: WAVES, DIFFICULTY, UPGRADES' : 'H = GUIDE: WAVES, DIFFICULTY, UPGRADES', W / 2, 566, '#3aa0ff', 11);
+    // setting: text style
+    const t = TEXT_TOGGLE;
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(t.x, t.y, t.w, t.h);
+    ctx.strokeStyle = '#5d7cff'; ctx.lineWidth = 2; ctx.strokeRect(t.x, t.y, t.w, t.h);
+    text('TEXT: ' + (smoothText ? 'SMOOTH' : 'PIXEL') + (isTouch ? '  (TAP)' : '  (T)'), W / 2, t.y + t.h / 2, '#fff', 12);
+    text(isTouch ? 'GUIDE BUTTON ▶ WAVES, DIFFICULTY, UPGRADES' : 'H = GUIDE: WAVES, DIFFICULTY, UPGRADES', W / 2, 566, '#3aa0ff', 11);
   }
 
 
@@ -1311,16 +1339,27 @@
         text('◆ ' + it.cost(0), W - 24, y, '#ffe14a', 11, 'right');
       });
     }
-    text((isTouch ? '◀ ▶ OR TAP: PAGES · II: CLOSE' : '← → PAGES · ESC CLOSE') + '   ' + (page + 1) + '/' + GUIDE_PAGES.length, W / 2, H - 14, '#3aa0ff', 11);
+    text((isTouch ? '◀ ▶ OR TAP: PAGES · CLOSE BUTTON: EXIT' : '← → PAGES · ESC CLOSE') + '   ' + (page + 1) + '/' + GUIDE_PAGES.length, W / 2, H - 14, '#3aa0ff', 11);
   }
 
   // ---------------------------------------------------------------- main loop
   const STEP = 1000 / 60;
   let last = performance.now(), acc = 0;
+  // The II button doubles as the guide button on the start screen: label it so.
+  const pauseBtn = document.getElementById('pause');
+  function syncPauseLabel() {
+    const label = state.mode === 'title' ? 'GUIDE' : state.mode === 'guide' ? 'CLOSE' : 'II';
+    if (pauseBtn && pauseBtn.textContent !== label) {
+      pauseBtn.textContent = label;
+      pauseBtn.classList.toggle('word', label !== 'II');
+    }
+  }
+
   function loop(now) {
     acc += Math.min(now - last, 250);
     last = now;
     while (acc >= STEP) { update(); acc -= STEP; }
+    syncPauseLabel();
     draw();
     requestAnimationFrame(loop);
   }
