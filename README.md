@@ -1,6 +1,6 @@
 # Nebula Swarm
 
-> This repository also holds a second game, **Iron Circle: Tank Royale**, in the [`iron-circle`](iron-circle/) folder. [Download IronCircle.apk](https://github.com/auftrag2020/Galaxian/raw/main/iron-circle/download/IronCircle.apk). [Download the save file](https://raw.githubusercontent.com/auftrag2020/Galaxian/main/iron-circle/saves/iron-circle-save-2026-12-21.zip) (a .zip: unzip it, then in the game open Save Data, tap Choose save file and pick the .json).
+> This repository also holds a second game, **Iron Circle: Tank Royale**, in the [`iron-circle`](iron-circle/) folder. [Download IronCircle.apk](https://github.com/auftrag2020/Galaxian/raw/main/iron-circle/download/IronCircle.apk). [Save code](iron-circle/saves/iron-circle-save-2026-12-21-code.txt) (copy it, then paste it in the game under Save Data). [Download the save file](https://raw.githubusercontent.com/auftrag2020/Galaxian/main/iron-circle/saves/iron-circle-save-2026-12-21.zip) (a .zip: unzip it, then in the game open Save Data, tap Choose save file and pick the .json).
 
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 

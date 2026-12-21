@@ -502,7 +502,7 @@ body{
 @media(max-width:720px){.training-sandbox .sandbox-fields{grid-template-columns:1fr}}
 
 /* Portable save-data page */
-.save-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.save-code-card{grid-column:1/-1}.save-code-card textarea{width:100%;min-height:76px;resize:vertical;background:#0b161c;color:#e9f1ec;border:1px solid var(--line);border-radius:9px;padding:9px;font:12px ui-monospace,Consolas,monospace;word-break:break-all}.save-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .save-data-card{min-height:265px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .save-data-card h3{margin:0;font-size:19px}
 .save-data-card p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 4px}
@@ -1103,6 +1103,13 @@ body{
 <p>Choose a save file previously exported from IRON CIRCLE. Your current browser save will be replaced by the imported progress.</p>
 <button id="importSaveBtn">⬆ CHOOSE SAVE FILE</button><input accept=".json,application/json" hidden="" id="importSaveFile" type="file"/>
 <div class="save-data-note">Only import a save file you trust. The game reads it as JSON data; it does not run code from the file. The page reloads after a successful import.</div>
+</div>
+<div class="card save-data-card save-code-card">
+<div class="eyebrow">NO FILES NEEDED</div><h3>SAVE CODE</h3>
+<p>Copy your progress as a text code, or paste a code (or the text of a save file) to load it. Handy for moving a save to your phone through a message or note.</p>
+<textarea id="saveCodeBox" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste a save code here"></textarea>
+<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button id="pasteSaveCodeBtn">📋 PASTE</button><button class="primary" id="loadSaveCodeBtn">⬆ LOAD SAVE CODE</button><button id="copySaveCodeBtn">⧉ COPY MY SAVE CODE</button></div>
+<div class="save-data-note">Loading a code replaces your current save, just like importing a file.</div>
 </div>
 </div>
 <div class="card save-data-help"><div class="eyebrow">HOW IT WORKS</div><div class="save-data-steps"><div><b>1 · DOWNLOAD</b><span>Save the JSON file to your computer or cloud drive.</span></div><div><b>2 · KEEP IT SAFE</b><span>The file is independent of this browser's local storage.</span></div><div><b>3 · RESTORE</b><span>On another computer, open the game and import the JSON file.</span></div></div><div aria-live="polite" class="save-data-status" id="saveDataStatus" role="status">Your browser save continues to update automatically. This page lets you make a separate backup file.</div></div>
@@ -3922,7 +3929,31 @@ async function importSaveDataFile(file){
  if(game&&game.running){toast('Finish or abandon the active match before importing a save.');return}
  if(file.size>5*1024*1024){setSaveDataStatus('This file is too large to be a valid save backup (maximum 5 MB).',true);return}
  try{
-  const raw=JSON.parse(await file.text());
+  await importSaveText(await file.text());
+ }finally{
+  const input=$('#importSaveFile');if(input)input.value='';
+ }
+}
+function decodeSaveCode(text){
+ let t=String(text||'').trim();
+ if(!t)throw new Error('Paste a save code first.');
+ if(t[0]==='{')return JSON.parse(t);
+ t=t.replace(/^IC1:/i,'').replace(/\s+/g,'');
+ let bin;try{bin=atob(t)}catch(e){throw new Error('This is not a valid save code.')}
+ const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
+function encodeSaveCode(){
+ persist();
+ const backup={app:'IRON_CIRCLE_TANK_ROYALE',formatVersion:1,exportedAt:new Date().toISOString(),save:JSON.parse(JSON.stringify(save))};
+ const bytes=new TextEncoder().encode(JSON.stringify(backup));let bin='';
+ for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+ return 'IC1:'+btoa(bin);
+}
+async function importSaveText(text){
+ if(game&&game.running){toast('Finish or abandon the active match before importing a save.');return}
+ try{
+  const raw=decodeSaveCode(text);
   const imported=validateImportedSaveFile(raw);
   const preview={credits:Number(imported.credits).toLocaleString(),level:Number(imported.level).toLocaleString()};
   const ok=confirm('Import this IRON CIRCLE save?\n\nCommander level: '+preview.level+'\nCredits: '+preview.credits+'\n\nThis will REPLACE the current save in this browser. Export your current save first if you want to keep it.');
@@ -3934,13 +3965,34 @@ async function importSaveDataFile(file){
   setTimeout(()=>location.reload(),450);
  }catch(err){
   console.error('Save import failed',err);
-  const msg=err instanceof SyntaxError?'The selected file is not valid JSON.':(err&&err.message?err.message:'Could not read this save file.');
+  const msg=err instanceof SyntaxError?'That is not a valid save file or code.':(err&&err.message?err.message:'Could not read this save.');
   setSaveDataStatus('Import failed: '+msg+' Your current save has not been changed.',true);
   toast('Save import failed');
- }finally{
-  const input=$('#importSaveFile');if(input)input.value='';
  }
 }
+async function readClipboardText(){
+ if(window.AndroidBridge&&AndroidBridge.readClipboard)return AndroidBridge.readClipboard();
+ if(navigator.clipboard&&navigator.clipboard.readText)return navigator.clipboard.readText();
+ throw new Error('no clipboard');
+}
+async function copyTextToClipboard(text,box){
+ if(window.AndroidBridge&&AndroidBridge.copyText){AndroidBridge.copyText(text);return true}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);return true}}catch(e){}
+ try{box.focus();box.select();return document.execCommand('copy')}catch(e){return false}
+}
+$('#pasteSaveCodeBtn').addEventListener('click',async()=>{
+ const box=$('#saveCodeBox');
+ try{const t=await readClipboardText();if(!t){toast('Clipboard is empty');return}box.value=t;toast('Save code pasted')}
+ catch(e){box.focus();toast('Long-press the box and choose Paste')}
+});
+$('#loadSaveCodeBtn').addEventListener('click',()=>importSaveText($('#saveCodeBox').value));
+$('#copySaveCodeBtn').addEventListener('click',async()=>{
+ const box=$('#saveCodeBox');
+ try{const code=encodeSaveCode();box.value=code;const ok=await copyTextToClipboard(code,box);
+  setSaveDataStatus(ok?'Save code copied ('+Math.max(1,Math.round(code.length/1024))+' KB of text). Paste it anywhere to keep it, or into this box on another device.':'Your save code is in the box above. Select it and copy it.');
+  toast(ok?'Save code copied':'Save code ready');
+ }catch(err){console.error('Save code failed',err);setSaveDataStatus('Could not create a save code.',true)}
+});
 $('#exportSaveBtn').addEventListener('click',exportSaveData);
 $('#importSaveBtn').addEventListener('click',()=>$('#importSaveFile').click());
 $('#importSaveFile').addEventListener('change',e=>importSaveDataFile(e.target.files&&e.target.files[0]));
