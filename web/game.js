@@ -194,9 +194,20 @@
     if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
     if (e.code === 'Enter' || e.code === 'Space') onStartPressed();
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    if (e.code === 'KeyG' && state.mode === 'paused') giveUpHold.key = true;
     if (e.code === 'KeyM') Sound.muted = !Sound.muted;
   });
-  window.addEventListener('keyup', e => { if (keyMap[e.code]) input[keyMap[e.code]] = false; });
+  window.addEventListener('keyup', e => {
+    if (keyMap[e.code]) input[keyMap[e.code]] = false;
+    if (e.code === 'KeyG') giveUpHold.key = false;
+  });
+
+  // Pause menu: Resume, and Give Up which must be held to confirm.
+  const RESUME_RECT = { x: W / 2 - 110, y: H / 2 - 4, w: 220, h: 50 };
+  const GIVEUP_RECT = { x: W / 2 - 110, y: H / 2 + 66, w: 220, h: 50 };
+  const GIVEUP_FRAMES = 90; // 1.5 seconds
+  const giveUpHold = { pointer: null, key: false, frames: 0 };
+  const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   if (isTouch) document.body.classList.add('touch');
@@ -259,8 +270,21 @@
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
     }
-    if (state.mode === 'paused') togglePause(); else onStartPressed();
+    if (state.mode === 'paused') {
+      const p = canvasPoint(e);
+      if (inRect(p, GIVEUP_RECT)) { giveUpHold.pointer = e.pointerId; return; }
+      if (inRect(p, RESUME_RECT)) togglePause();
+      return;
+    }
+    onStartPressed();
   });
+  // Give Up only counts while the finger stays on the button.
+  canvas.addEventListener('pointermove', e => {
+    if (giveUpHold.pointer === e.pointerId && !inRect(canvasPoint(e), GIVEUP_RECT)) giveUpHold.pointer = null;
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, e => { if (giveUpHold.pointer === e.pointerId) giveUpHold.pointer = null; });
+  }
   // No long-press menus, text selection or their vibration anywhere in the page.
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('selectstart', e => e.preventDefault());
@@ -428,7 +452,19 @@
     else if (state.mode === 'gameover' && state.timer > 60) state.mode = 'title';
   }
 
+  function giveUp() {
+    giveUpHold.pointer = null; giveUpHold.key = false; giveUpHold.frames = 0;
+    if (player && player.alive) {
+      explode(player.x, player.y, '#ffffff', 40, 4.5);
+      player.alive = false;
+    }
+    Sound.boom();
+    state.lives = 0;
+    state.mode = 'gameover'; state.timer = 0;
+  }
+
   function togglePause() {
+    giveUpHold.pointer = null; giveUpHold.key = false; giveUpHold.frames = 0;
     if (state.mode === 'playing') state.mode = 'paused';
     else if (state.mode === 'paused') state.mode = 'playing';
   }
@@ -747,6 +783,14 @@
 
     if (state.mode === 'title') { sway = Math.sin(state.frame / 60) * 30; return; }
     if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) state.mode = 'title'; return; }
+    if (state.mode === 'paused') {
+      if (giveUpHold.pointer !== null || giveUpHold.key) {
+        if (++giveUpHold.frames >= GIVEUP_FRAMES) giveUp();
+      } else {
+        giveUpHold.frames = Math.max(0, giveUpHold.frames - 4); // let go: the bar drains
+      }
+      return;
+    }
     if (state.mode !== 'playing') return;
 
     const d = difficulty();
@@ -934,9 +978,18 @@
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
     if (state.mode === 'shop') drawShop();
     if (state.mode === 'paused') {
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
-      text('PAUSED', W / 2, H / 2 - 10, '#fff', 30);
-      text(isTouch ? 'TAP TO RESUME' : 'PRESS P TO RESUME', W / 2, H / 2 + 26, '#3aa0ff', 14);
+      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H);
+      text('PAUSED', W / 2, H / 2 - 50, '#fff', 30);
+      const r = RESUME_RECT, g = GIVEUP_RECT;
+      ctx.fillStyle = '#0f3a17'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text(isTouch ? 'RESUME' : 'RESUME (P)', W / 2, r.y + r.h / 2, '#fff', 18);
+      const fill = giveUpHold.frames / GIVEUP_FRAMES;
+      ctx.fillStyle = '#2a0b12'; ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.fillStyle = '#b0203a'; ctx.fillRect(g.x, g.y, g.w * fill, g.h);
+      ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 2; ctx.strokeRect(g.x, g.y, g.w, g.h);
+      text(fill > 0 ? 'KEEP HOLDING…' : 'GIVE UP', W / 2, g.y + g.h / 2, '#fff', 18);
+      text(isTouch ? 'HOLD TO GIVE UP' : 'HOLD G TO GIVE UP', W / 2, g.y + g.h + 16, '#ff9aa8', 11);
     }
     if (state.mode === 'gameover') {
       text('GAME OVER', W / 2, H / 2 - 10, '#ff3b3b', 34);
