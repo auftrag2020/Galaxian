@@ -182,6 +182,13 @@
   };
   window.addEventListener('keydown', e => {
     Sound.init();
+    if (state.mode === 'shop') {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') shopMove(-1);
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') shopMove(1);
+      else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') shopActivate(state.shopSel);
+      e.preventDefault();
+      return;
+    }
     if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
     if (e.code === 'Enter' || e.code === 'Space') onStartPressed();
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
@@ -192,24 +199,63 @@
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   if (isTouch) document.body.classList.add('touch');
 
-  function bindButton(id, onDown, onUp) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const down = e => { e.preventDefault(); Sound.init(); el.classList.add('on'); onDown(); };
-    const up = e => { e.preventDefault(); el.classList.remove('on'); if (onUp) onUp(); };
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-    el.addEventListener('pointerleave', up);
+  // Touch controls. Every touch on the control bar is mapped to the nearest button by its
+  // x position, re-checked on every move. Sliding a finger from one button to another,
+  // landing in the gap between buttons, or holding two buttons at once all keep working.
+  const controlsEl = document.getElementById('controls');
+  const BUTTON_IDS = ['left', 'right', 'pause', 'fire'];
+  const buttonEls = BUTTON_IDS.map(id => document.getElementById(id));
+
+  function buttonAt(x, y) {
+    const bar = controlsEl.getBoundingClientRect();
+    if (y < bar.top - 60) return null; // well above the bar: not a button press
+    let best = null, bestDist = Infinity;
+    for (const el of buttonEls) {
+      const r = el.getBoundingClientRect();
+      const dist = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      if (dist < bestDist) { bestDist = dist; best = el.id; }
+    }
+    return best;
   }
-  bindButton('left', () => { input.left = true; }, () => { input.left = false; });
-  bindButton('right', () => { input.right = true; }, () => { input.right = false; });
-  bindButton('fire', () => { input.fire = true; onStartPressed(); }, () => { input.fire = false; });
-  bindButton('pause', () => togglePause());
+
+  function syncTouches(touches) {
+    const held = { left: false, right: false, fire: false, pause: false };
+    for (const t of touches) {
+      const id = buttonAt(t.clientX, t.clientY);
+      if (id) held[id] = true;
+    }
+    input.left = held.left; input.right = held.right; input.fire = held.fire;
+    for (const el of buttonEls) el.classList.toggle('on', held[el.id]);
+  }
+
+  function onControlsTouch(e) {
+    e.preventDefault();
+    if (e.type === 'touchstart') {
+      Sound.init();
+      for (const t of e.changedTouches) {
+        const id = buttonAt(t.clientX, t.clientY);
+        if (id === 'pause') togglePause();
+        if (id === 'fire') onStartPressed();
+      }
+    }
+    syncTouches(e.touches);
+  }
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    controlsEl.addEventListener(type, onControlsTouch, { passive: false });
+  }
+
+  function canvasPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
+    if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'paused') togglePause(); else onStartPressed();
   });
+  // No long-press menus, text selection or their vibration anywhere in the page.
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.mode === 'playing') togglePause();
   });
@@ -240,7 +286,9 @@
 
   const state = {
     mode: 'title', frame: 0, score: 0, hi: Number(localStorage.getItem(HI_KEY)) || 0,
-    lives: 3, wave: 1, timer: 0, extraGiven: false
+    lives: 3, wave: 1, timer: 0, extraGiven: false,
+    coins: 0, shopSel: 0, shopMsg: '', shopMsgT: 0,
+    up: { rapid: 0, twin: 0, engine: 0, shield: 0 }
   };
   let enemies = [], bullets = [], enemyBullets = [], particles = [], popups = [];
   let player, sway = 0, swayDir = 1, diveTimer = 0, cmdTimer = 0;
@@ -296,6 +344,7 @@
 
   function startGame() {
     state.score = 0; state.lives = 3; state.wave = 1; state.extraGiven = false;
+    state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0 };
     state.mode = 'playing'; state.timer = 0;
     bullets = []; enemyBullets = []; particles = []; popups = [];
     player = newPlayer();
@@ -463,10 +512,22 @@
     }
     if (e.leader && enemies.includes(e.leader)) e.leader.escortsKilled = (e.leader.escortsKilled || 0) + 1;
     addScore(pts);
+    state.coins += (diving ? 2 : 1) + (e.type === 'commander' ? 3 : 0);
     if (diving) popups.push({ x: e.x, y: e.y, text: String(pts), life: 60 });
     explode(e.x, e.y, TYPES[e.type].color);
     Sound.hit();
     enemies.splice(enemies.indexOf(e), 1);
+  }
+
+  function hitPlayer() {
+    if (state.up.shield > 0) {
+      state.up.shield--;
+      player.invuln = 90;
+      explode(player.x, player.y - 4, '#3aa0ff', 24, 3);
+      Sound.tone('triangle', 300, 1200, 0.25, 0.1);
+      return;
+    }
+    killPlayer();
   }
 
   function killPlayer() {
@@ -477,6 +538,96 @@
     Sound.boom();
     state.lives--;
     bullets = [];
+  }
+
+
+  // ---------------------------------------------------------------- shop
+  const SHOP = [
+    { id: 'rapid',  name: 'RAPID FIRE',  desc: 'ONE MORE SHOT ON SCREEN', max: 3, cost: l => 20 + l * 20 },
+    { id: 'twin',   name: 'TWIN CANNON', desc: 'FIRE TWO SHOTS AT ONCE',  max: 1, cost: () => 45 },
+    { id: 'engine', name: 'THRUSTERS',   desc: 'MOVE 18% FASTER',         max: 3, cost: l => 15 + l * 15 },
+    { id: 'shield', name: 'SHIELD',      desc: 'BLOCKS ONE HIT',          max: 1, cost: () => 25 },
+    { id: 'life',   name: 'EXTRA SHIP',  desc: 'ONE MORE LIFE',           max: 9, cost: () => 60 }
+  ];
+  const SHOP_TOP = 132, SHOP_ROW = 66, SHOP_H = 56;
+  const CONTINUE_Y = SHOP_TOP + SHOP.length * SHOP_ROW + 14;
+
+  function itemLevel(item) { return item.id === 'life' ? 0 : state.up[item.id]; }
+  function itemMaxed(item) { return item.id === 'life' ? state.lives >= item.max : itemLevel(item) >= item.max; }
+
+  function openShop() {
+    const bonus = 10 + state.wave * 2;
+    state.coins += bonus;
+    state.mode = 'shop';
+    state.shopSel = 0;
+    state.shopMsg = 'WAVE BONUS +' + bonus; state.shopMsgT = 120;
+    input.fire = false;
+    bullets = []; enemyBullets = [];
+  }
+
+  function leaveShop() {
+    state.wave++; state.timer = 0;
+    state.mode = 'playing';
+    player.invuln = 60;
+    spawnWave();
+    Sound.start();
+  }
+
+  function buy(item) {
+    if (itemMaxed(item)) { state.shopMsg = 'ALREADY MAXED'; state.shopMsgT = 60; return; }
+    const cost = item.cost(itemLevel(item));
+    if (state.coins < cost) { state.shopMsg = 'NOT ENOUGH ◆'; state.shopMsgT = 60; Sound.tone('square', 160, 120, 0.15, 0.06); return; }
+    state.coins -= cost;
+    if (item.id === 'life') state.lives++; else state.up[item.id]++;
+    state.shopMsg = item.name + ' BOUGHT'; state.shopMsgT = 60;
+    Sound.extra();
+  }
+
+  function shopActivate(i) {
+    if (i >= SHOP.length) leaveShop(); else buy(SHOP[i]);
+  }
+  function shopMove(dir) { state.shopSel = (state.shopSel + dir + SHOP.length + 1) % (SHOP.length + 1); }
+  function shopTap(x, y) {
+    if (x < 20 || x > W - 20) return;
+    for (let i = 0; i < SHOP.length; i++) {
+      const top = SHOP_TOP + i * SHOP_ROW;
+      if (y >= top && y <= top + SHOP_H) { state.shopSel = i; buy(SHOP[i]); return; }
+    }
+    if (y >= CONTINUE_Y && y <= CONTINUE_Y + 50) { state.shopSel = SHOP.length; leaveShop(); }
+  }
+
+  function drawShop() {
+    ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(0, 50, W, H - 80);
+    text('UPGRADE SHOP', W / 2, 80, '#ffe14a', 26);
+    text('YOU HAVE ◆ ' + state.coins, W / 2, 110, '#fff', 15);
+    SHOP.forEach((item, i) => {
+      const top = SHOP_TOP + i * SHOP_ROW;
+      const maxed = itemMaxed(item);
+      const cost = item.cost(itemLevel(item));
+      const afford = !maxed && state.coins >= cost;
+      ctx.fillStyle = i === state.shopSel ? '#1d2d6b' : '#0b1230';
+      ctx.fillRect(20, top, W - 40, SHOP_H);
+      ctx.strokeStyle = i === state.shopSel ? '#5d7cff' : '#2b3a66';
+      ctx.lineWidth = 2; ctx.strokeRect(20, top, W - 40, SHOP_H);
+      text(item.name, 34, top + 18, afford ? '#fff' : '#8a94b0', 16, 'left');
+      text(item.desc, 34, top + 39, '#8a94b0', 11, 'left');
+      if (item.max > 1 && item.id !== 'life') {
+        for (let l = 0; l < item.max; l++) {
+          ctx.fillStyle = l < itemLevel(item) ? '#6cff6c' : '#2b3a66';
+          ctx.fillRect(W - 150 + l * 14, top + 34, 10, 8);
+        }
+      }
+      if (item.id === 'shield' && state.up.shield) text('ACTIVE', W - 34, top + 38, '#3aa0ff', 11, 'right');
+      if (item.id === 'life') text('SHIPS ' + state.lives, W - 34, top + 38, '#8a94b0', 11, 'right');
+      text(maxed ? 'MAX' : '◆ ' + cost, W - 34, top + 18, maxed ? '#6cff6c' : afford ? '#ffe14a' : '#ff3b3b', 16, 'right');
+    });
+    const sel = state.shopSel === SHOP.length;
+    ctx.fillStyle = sel ? '#1e6b2a' : '#0f3a17';
+    ctx.fillRect(W / 2 - 110, CONTINUE_Y, 220, 50);
+    ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 110, CONTINUE_Y, 220, 50);
+    text('NEXT WAVE ▶', W / 2, CONTINUE_Y + 25, '#fff', 18);
+    if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, CONTINUE_Y + 74, '#ffe14a', 14); }
+    if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, H - 40, '#8a94b0', 11);
   }
 
   // ---------------------------------------------------------------- update
@@ -498,14 +649,21 @@
 
     // player
     if (player.alive) {
-      if (input.left) player.x -= 3.4;
-      if (input.right) player.x += 3.4;
+      const speed = 3.4 * (1 + 0.18 * state.up.engine);
+      if (input.left) player.x -= speed;
+      if (input.right) player.x += speed;
       player.x = clamp(player.x, 22, W - 22);
       if (player.cooldown > 0) player.cooldown--;
       if (player.invuln > 0) player.invuln--;
-      if (input.fire && bullets.length === 0 && player.cooldown === 0) {
-        bullets.push({ x: player.x, y: player.y - 18 });
-        player.cooldown = 8;
+      const perShot = state.up.twin ? 2 : 1;
+      const maxShots = (1 + state.up.rapid) * perShot;
+      if (input.fire && bullets.length + perShot <= maxShots && player.cooldown === 0) {
+        if (state.up.twin) {
+          bullets.push({ x: player.x - 8, y: player.y - 12 }, { x: player.x + 8, y: player.y - 12 });
+        } else {
+          bullets.push({ x: player.x, y: player.y - 18 });
+        }
+        player.cooldown = 10 - state.up.rapid * 2;
         Sound.shoot();
       }
     } else if (state.lives >= 0) {
@@ -539,13 +697,13 @@
     // collisions: aliens / bullets vs player
     if (player.alive && player.invuln === 0) {
       for (const b of enemyBullets) {
-        if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) { killPlayer(); break; }
+        if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) { hitPlayer(); break; }
       }
     }
     if (player.alive && player.invuln === 0) {
       for (const e of enemies) {
         if (e.state === 'diving' && Math.hypot(e.x - player.x, e.y - player.y) < 24) {
-          killEnemy(e); killPlayer(); break;
+          killEnemy(e); hitPlayer(); break;
         }
       }
     }
@@ -553,7 +711,7 @@
     // wave cleared
     if (enemies.length === 0) {
       state.timer++;
-      if (state.timer > 120) { state.wave++; state.timer = 0; spawnWave(); Sound.start(); }
+      if (state.timer > 120) openShop();
     }
   }
 
@@ -592,6 +750,7 @@
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
     if (state.mode !== 'title') {
       text('WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
+      text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
         ctx.drawImage(LIFE_IMG, 12 + i * 30, H - 28);
       }
@@ -611,6 +770,11 @@
 
     if (player && player.alive && (player.invuln === 0 || Math.floor(player.invuln / 5) % 2 === 0)) {
       drawSprite(PLAYER_IMG, player.x, player.y);
+      if (state.up.shield > 0) {
+        ctx.strokeStyle = `rgba(58,160,255,${0.5 + 0.3 * Math.sin(state.frame / 6)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(player.x, player.y, 26, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     ctx.fillStyle = '#ffe14a';
     for (const b of bullets) ctx.fillRect(b.x - 1, b.y - 6, 3, 12);
@@ -630,6 +794,7 @@
     }
     if (enemies.length === 0 && state.mode === 'playing') text('WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
+    if (state.mode === 'shop') drawShop();
     if (state.mode === 'paused') {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
       text('PAUSED', W / 2, H / 2 - 10, '#fff', 30);
@@ -662,7 +827,8 @@
       text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 470, '#6cff6c', 18);
     }
     text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 510, '#8a94b0', 11);
-    text('BONUS SHIP AT ' + EXTRA_LIFE_AT, W / 2, 536, '#d050ff', 12);
+    text('UPGRADE SHOP AFTER EVERY WAVE', W / 2, 536, '#d050ff', 12);
+    text('BONUS SHIP AT ' + EXTRA_LIFE_AT, W / 2, 556, '#d050ff', 12);
   }
 
   // ---------------------------------------------------------------- main loop
@@ -678,5 +844,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { state, input, update, draw, startGame, get enemies() { return enemies; }, get player() { return player; } };
+  window.__nebula = { state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; } };
 })();

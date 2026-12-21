@@ -37,6 +37,11 @@ public class MainActivity extends Activity {
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
+        // A held button counts as a long press, which made Android vibrate and try to
+        // open a selection menu. The game handles all touches itself.
+        webView.setHapticFeedbackEnabled(false);
+        webView.setLongClickable(false);
+        webView.setOnLongClickListener(v -> true);
         setContentView(webView);
         hideSystemUi();
 
