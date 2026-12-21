@@ -347,9 +347,10 @@
     gameMode: Number.isInteger(savedMode) && savedMode >= 0 && savedMode < 4 && localStorage.getItem(MODE_KEY) !== null ? savedMode : 2,
     lives: 3, wave: 1, timer: 0, extraGiven: false,
     coins: 0, shopSel: 0, shopMsg: '', shopMsgT: 0,
-    up: { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 }
+    up: { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0, scanner: 0, warp: 0, phoenix: 0 }
   };
   state.hi = Number(localStorage.getItem(hiKey(state.gameMode))) || 0;
+  let decoys = []; // Mega Insane fake aliens (not part of the wave)
   let enemies = [], bullets = [], enemyBullets = [], particles = [], popups = [];
   let player, sway = 0, swayDir = 1, diveTimer = 0, cmdTimer = 0;
 
@@ -375,27 +376,42 @@
     { name: 'VERY HARD',    color: '#ffa030' },
     { name: 'EXTREME',      color: '#ff3b3b' },
     { name: 'INSANE',       color: '#d050ff' },
-    { name: 'SUPER INSANE', color: '#ff7ad9' }
+    { name: 'SUPER INSANE', color: '#ff7ad9' },
+    { name: 'MEGA INSANE',  color: '#ff2a2a' }
   ];
+  // Mega Insane (wave 31+) never stops: it gets harder every wave, and its extra
+  // threats switch on one at a time, two waves apart.
+  const MEGA_START = 31;
+  const isMega = (wave = state.wave) => wave >= MEGA_START;
+  const MEGA_FEATURES = [
+    { wave: 31, id: 'decoys', name: 'DECOYS',       desc: 'FAKE ALIENS SWING IN AND FIRE FAKE SHOTS. THEY LOOK REAL.' },
+    { wave: 33, id: 'homing', name: 'HOMING SHOTS', desc: 'SOME ENEMY SHOTS (ORANGE) CURVE TOWARD YOU.' },
+    { wave: 35, id: 'split',  name: 'SPLITTERS',    desc: 'COMMANDERS AND WARDENS BURST INTO 2 FAST DRONES.' },
+    { wave: 37, id: 'cloak',  name: 'CLOAKERS',     desc: 'DIVERS FADE NEARLY INVISIBLE MID-DIVE.' },
+    { wave: 39, id: 'rain',   name: 'BULLET RAIN',  desc: 'SHOTS FALL FROM THE TOP OF THE SCREEN.' }
+  ];
+  const megaOn = id => state.wave >= MEGA_FEATURES.find(x => x.id === id).wave;
   const tierFor = wave => Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
 
   // Effective difficulty: the 5-wave tier scaled by the chosen game mode.
   function effTier(wave = state.wave) {
     const m = MODES[state.gameMode];
-    return tierFor(wave) * m.step + m.head;
+    const ramp = isMega(wave) ? (wave - MEGA_START) * 0.12 : 0; // keeps climbing every wave
+    return (tierFor(wave) + ramp) * m.step + m.head;
   }
 
   function difficulty() {
     const t = effTier();
+    const warp = state.up.warp ? 0.75 : 1;      // Time Warp upgrade
     return {
       tier: tierFor(state.wave),
-      diveEvery: Math.max(20, 150 - t * 25),    // frames between dive attacks
-      maxDivers: Math.round(2 + t * 2),         // aliens attacking at once
-      speed: 2.6 + t * 0.6,                     // dive speed
-      turn: 0.035 + t * 0.012,                  // how sharply divers home in on you
-      fire: 0.012 + t * 0.014,                  // chance per frame a diver shoots
+      diveEvery: Math.max(15, 150 - t * 25),    // frames between dive attacks
+      maxDivers: Math.min(18, Math.round(2 + t * 2)), // aliens attacking at once
+      speed: Math.min(8, 2.6 + t * 0.6) * warp, // dive speed
+      turn: Math.min(0.12, 0.035 + t * 0.012),  // how sharply divers home in on you
+      fire: Math.min(0.2, 0.012 + t * 0.014),   // chance per frame a diver shoots
       maxFired: Math.round(3 + t * 2),          // shots per dive
-      bulletSpeed: 4.3 + t * 0.6,
+      bulletSpeed: Math.min(10, 4.3 + t * 0.6) * warp,
       spreadFire: t >= 3,                       // divers fire 3-shot fans
       formationFire: t >= 1 ? 0.004 + (t - 1) * 0.006 : 0, // aliens shoot from the formation
       cmdEvery: Math.max(150, 700 - t * 100)    // frames between commander attacks
@@ -435,12 +451,13 @@
       });
     });
     diveTimer = 120; cmdTimer = difficulty().cmdEvery;
-    enemyBullets = [];
+    enemyBullets = []; decoys = [];
+    state.phoenixReady = true;
   }
 
   function startGame() {
     state.score = 0; state.lives = MODES[state.gameMode].lives; state.wave = 1; state.extraGiven = false;
-    state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 };
+    state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0, scanner: 0, warp: 0, phoenix: 0 };
     state.mode = 'playing'; state.timer = 0;
     bullets = []; enemyBullets = []; particles = []; popups = [];
     player = newPlayer();
@@ -538,9 +555,43 @@
     const vy = d.bulletSpeed * slow;
     const t = Math.max((player.y - e.y) / vy, 1);
     const vx = clamp((player.x - e.x) / t, -1.8, 1.8);
-    enemyBullets.push({ x: e.x, y: e.y + 10, vx, vy });
+    const fake = !!e.decoy;
+    if (!fake && isMega() && megaOn('homing') && Math.random() < 0.25) {
+      enemyBullets.push({ x: e.x, y: e.y + 10, vx, vy: vy * 0.75, homing: true });
+      return;
+    }
+    enemyBullets.push({ x: e.x, y: e.y + 10, vx, vy, fake });
     if (d.spreadFire && e.state === 'diving') {
-      enemyBullets.push({ x: e.x, y: e.y + 10, vx: vx - 1.3, vy }, { x: e.x, y: e.y + 10, vx: vx + 1.3, vy });
+      enemyBullets.push({ x: e.x, y: e.y + 10, vx: vx - 1.3, vy, fake }, { x: e.x, y: e.y + 10, vx: vx + 1.3, vy, fake });
+    }
+  }
+
+  // ---- Mega Insane extras
+  function updateMega(d) {
+    if (!isMega() || !player.alive) return;
+    const over = state.wave - MEGA_START; // how deep into Mega Insane
+    // decoys: fake aliens that look exactly like real ones
+    if (megaOn('decoys') && enemies.length && Math.random() < Math.min(0.006 + over * 0.0015, 0.03)) {
+      const types = ['drone', 'striker', 'warden', 'commander'];
+      decoys.push({ decoy: true, type: types[Math.floor(Math.random() * 4)], x: rand(30, W - 30), y: -20,
+        angle: Math.PI / 2, speed: d.speed, fired: 0, state: 'diving', wob: Math.random() * 6 });
+    }
+    for (const e of decoys) {
+      let want = Math.atan2(player.y - e.y, player.x - e.x);
+      want = clamp(want, Math.PI / 2 - 1.05, Math.PI / 2 + 1.05);
+      if (e.y < H * 0.7) e.angle += clamp(wrapAngle(want - e.angle), -d.turn, d.turn);
+      e.x = clamp(e.x + Math.cos(e.angle) * e.speed + Math.sin(state.frame / 9 + e.wob) * 1.2, 12, W - 12); // swinging
+      e.y += Math.sin(e.angle) * e.speed;
+      if (e.y > 90 && e.y < H * 0.62 && e.fired < d.maxFired && Math.random() < d.fire) { enemyShoot(e, d); e.fired++; }
+    }
+    decoys = decoys.filter(e => e.y < H + 24);
+    // bullet rain
+    if (megaOn('rain') && Math.random() < Math.min(0.01 + (state.wave - 39) * 0.003, 0.05)) {
+      enemyBullets.push({ x: rand(10, W - 10), y: 40, vx: 0, vy: d.bulletSpeed * 0.8 });
+    }
+    // homing shots steer toward the ship
+    for (const b of enemyBullets) {
+      if (b.homing && b.y < player.y - 40) b.vx = clamp(b.vx + Math.sign(player.x - b.x) * 0.09, -3, 3);
     }
   }
 
@@ -632,6 +683,7 @@
             e.fired++;
           }
         }
+        if (e.y > H + 24 && e.child) { enemies.splice(enemies.indexOf(e), 1); break; }
         if (e.y > H + 24) {
           // fly off the bottom and come back in from the top
           e.y = -24; e.x = clamp(e.x, 20, W - 20);
@@ -658,12 +710,20 @@
     }
     if (e.leader && enemies.includes(e.leader)) e.leader.escortsKilled = (e.leader.escortsKilled || 0) + 1;
     addScore(pts);
-    state.coinFrac = (state.coinFrac || 0) + ((diving ? 2 : 1) + (e.type === 'commander' ? 2 : 0)) * MODES[state.gameMode].coins;
+    state.coinFrac = (state.coinFrac || 0) + ((diving ? 2 : 1) + (e.type === 'commander' ? 2 : 0)) * MODES[state.gameMode].coins * (isMega() ? 2 : 1);
     const whole = Math.floor(state.coinFrac); state.coins += whole; state.coinFrac -= whole;
     if (diving) popups.push({ x: e.x, y: e.y, text: String(pts), life: 60 });
     explode(e.x, e.y, TYPES[e.type].color);
     Sound.hit();
     enemies.splice(enemies.indexOf(e), 1);
+    if (isMega() && megaOn('split') && (e.type === 'commander' || e.type === 'warden')) {
+      const d = difficulty();
+      for (const side of [-1, 1]) {
+        enemies.push({ type: 'drone', row: e.row, col: e.col, state: 'diving', phase: 'attack', child: true,
+          angle: Math.PI / 2 + side * 0.6, x: e.x + side * 10, y: e.y, speed: d.speed * 1.3, hp: 1, flash: 0,
+          leader: null, turned: 0, dir: side, ox: 0, oy: 0, fired: 0 });
+      }
+    }
   }
 
   function hitPlayer() {
@@ -673,6 +733,18 @@
       player.invuln = 90;
       explode(player.x, player.y - 4, '#3aa0ff', 24, 3);
       Sound.tone('triangle', 300, 1200, 0.25, 0.1);
+      return;
+    }
+    if (state.up.phoenix && state.phoenixReady) {
+      // Phoenix: once per wave, a nova saves you and wipes out the attack
+      state.phoenixReady = false;
+      player.invuln = 120;
+      enemyBullets = []; decoys = [];
+      for (const e of enemies.filter(x => x.state === 'diving')) killEnemy(e);
+      explode(player.x, player.y, '#ffa030', 60, 6);
+      explode(player.x, player.y, '#ffe14a', 40, 4);
+      popups.push({ x: player.x, y: player.y - 30, text: 'PHOENIX!', life: 70 });
+      Sound.extra();
       return;
     }
     killPlayer();
@@ -701,16 +773,24 @@
     { id: 'spread',   tier: 2, name: 'SPREAD SHOT', desc: '+2 ANGLED SHOTS',     max: 1, cost: () => 180 },
     { id: 'damper',   tier: 3, name: 'DAMPER',      desc: 'ENEMY SHOTS 20% SLOWER', max: 1, cost: () => 170 },
     { id: 'wingman',  tier: 4, name: 'WINGMAN',     desc: 'ESCORT SHIP FIRES TOO', max: 1, cost: () => 220 },
-    { id: 'recharge', tier: 5, name: 'AUTO SHIELD', desc: 'SHIELD REFILLS EVERY WAVE', max: 1, cost: () => 260 }
+    { id: 'recharge', tier: 5, name: 'AUTO SHIELD', desc: 'SHIELD REFILLS EVERY WAVE', max: 1, cost: () => 260 },
+    { id: 'scanner',  tier: 6, name: 'SCANNER',     desc: 'SHOWS DECOYS + FAKE SHOTS', max: 1, cost: () => 600 },
+    { id: 'warp',     tier: 6, name: 'TIME WARP',   desc: 'ENEMIES + SHOTS 25% SLOWER', max: 1, cost: () => 900 },
+    { id: 'phoenix',  tier: 6, name: 'PHOENIX',     desc: 'ONCE A WAVE: SURVIVE + NOVA', max: 1, cost: () => 1200 }
   ];
 
   // Two-column grid of shop cards.
-  const CARD_W = (W - 52) / 2, CARD_H = 58, CARD_GAP = 6, SHOP_TOP = 150;
-  const CONTINUE_Y = SHOP_TOP + 5 * (CARD_H + CARD_GAP) + 6;
+  const CARD_W = (W - 52) / 2;
+  // Up to 5 rows use roomy cards; Mega Insane's extra items switch to compact ones.
+  const shopRows = () => Math.ceil(shopItems().length / 2);
+  const cardH = () => shopRows() > 5 ? 46 : 58;
+  const cardGap = () => shopRows() > 5 ? 4 : 6;
+  const shopTop = () => shopRows() > 5 ? 140 : 150;
+  const continueY = () => shopTop() + shopRows() * (cardH() + cardGap()) + 6;
   const shopTier = () => tierFor(state.wave + 1); // tier of the wave you're about to play
   const shopItems = () => SHOP.filter(it => it.tier <= shopTier());
   function cardRect(i) {
-    return { x: 20 + (i % 2) * (CARD_W + 12), y: SHOP_TOP + Math.floor(i / 2) * (CARD_H + CARD_GAP), w: CARD_W, h: CARD_H };
+    return { x: 20 + (i % 2) * (CARD_W + 12), y: shopTop() + Math.floor(i / 2) * (cardH() + cardGap()), w: CARD_W, h: cardH() };
   }
 
   function itemLevel(item) { return item.id === 'life' ? 0 : state.up[item.id]; }
@@ -756,7 +836,8 @@
       const r = cardRect(i);
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { state.shopSel = i; buy(items[i]); return; }
     }
-    if (y >= CONTINUE_Y && y <= CONTINUE_Y + 50 && Math.abs(x - W / 2) <= 110) { state.shopSel = items.length; leaveShop(); }
+    const cy = continueY();
+    if (y >= cy && y <= cy + 44 && Math.abs(x - W / 2) <= 110) { state.shopSel = items.length; leaveShop(); }
   }
 
   function drawShop() {
@@ -765,7 +846,13 @@
     text('YOU HAVE ◆ ' + state.coins, W / 2, 100, '#fff', 15);
     const next = TIERS[shopTier()];
     const tierUp = shopTier() > tierFor(state.wave);
-    text((tierUp ? 'DIFFICULTY UP! ' : 'NEXT: ') + next.name + (tierUp ? ' · NEW UPGRADE' : ''), W / 2, 126, next.color, 13);
+    if (isMega(state.wave + 1)) {
+      const f = MEGA_FEATURES.find(x => x.wave === state.wave + 1);
+      if (f && !tierUp) { text('NEXT WAVE: NEW THREAT · ' + f.name, W / 2, 126, '#ff9aa8', 13); }
+    }
+    if (tierUp || !MEGA_FEATURES.some(x => x.wave === state.wave + 1)) {
+      text((tierUp ? 'DIFFICULTY UP! ' : 'NEXT: ') + next.name + (tierUp ? (shopTier() === 6 ? ' · 3 NEW UPGRADES' : ' · NEW UPGRADE') : ''), W / 2, 126, next.color, 13);
+    }
     const items = shopItems();
     items.forEach((item, i) => {
       const r = cardRect(i);
@@ -777,26 +864,28 @@
       ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.strokeStyle = isNew ? '#ff7ad9' : i === state.shopSel ? '#5d7cff' : '#2b3a66';
       ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
-      text(item.name, r.x + 8, r.y + 13, afford ? '#fff' : '#8a94b0', 13, 'left');
-      if (isNew) text('NEW', r.x + r.w - 8, r.y + 13, '#ff7ad9', 11, 'right');
-      text(item.desc, r.x + 8, r.y + 30, '#8a94b0', 9, 'left');
-      text(maxed ? 'MAX' : '◆ ' + cost, r.x + 8, r.y + 47, maxed ? '#6cff6c' : afford ? '#ffe14a' : '#ff3b3b', 13, 'left');
+      const y1 = r.y + r.h * 0.22, y2 = r.y + r.h * 0.51, y3 = r.y + r.h * 0.8;
+      text(item.name, r.x + 8, y1, afford ? '#fff' : '#8a94b0', 13, 'left');
+      if (isNew) text('NEW', r.x + r.w - 8, y1, '#ff7ad9', 11, 'right');
+      text(item.desc, r.x + 8, y2, '#8a94b0', 9, 'left');
+      text(maxed ? 'MAX' : '◆ ' + cost, r.x + 8, y3, maxed ? '#6cff6c' : afford ? '#ffe14a' : '#ff3b3b', 13, 'left');
       if (item.max > 1 && item.id !== 'life') {
         for (let l = 0; l < item.max; l++) {
           ctx.fillStyle = l < itemLevel(item) ? '#6cff6c' : '#2b3a66';
-          ctx.fillRect(r.x + r.w - 10 - (item.max - l) * 12, r.y + 43, 9, 7);
+          ctx.fillRect(r.x + r.w - 10 - (item.max - l) * 12, y3 - 4, 9, 7);
         }
       }
-      if (item.id === 'shield' && state.up.shield) text('ACTIVE', r.x + r.w - 8, r.y + 47, '#3aa0ff', 10, 'right');
-      if (item.id === 'life') text('SHIPS ' + state.lives, r.x + r.w - 8, r.y + 47, '#8a94b0', 10, 'right');
+      if (item.id === 'shield' && state.up.shield) text('ACTIVE', r.x + r.w - 8, y3, '#3aa0ff', 10, 'right');
+      if (item.id === 'life') text('SHIPS ' + state.lives, r.x + r.w - 8, y3, '#8a94b0', 10, 'right');
     });
     const sel = state.shopSel === items.length;
     ctx.fillStyle = sel ? '#1e6b2a' : '#0f3a17';
-    ctx.fillRect(W / 2 - 110, CONTINUE_Y, 220, 50);
-    ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 110, CONTINUE_Y, 220, 50);
-    text('NEXT WAVE ▶', W / 2, CONTINUE_Y + 25, '#fff', 18);
-    if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, CONTINUE_Y + 66, '#ffe14a', 14); }
-    if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, CONTINUE_Y + 86, '#8a94b0', 11);
+    const cy = continueY();
+    ctx.fillRect(W / 2 - 110, cy, 220, 44);
+    ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 110, cy, 220, 44);
+    text('NEXT WAVE ▶', W / 2, cy + 22, '#fff', 18);
+    if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, cy + 58, '#ffe14a', 14); }
+    else if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, cy + 58, '#8a94b0', 11);
   }
 
   // ---------------------------------------------------------------- update
@@ -860,7 +949,11 @@
     } else if (state.lives >= 0) {
       player.respawn--;
       const calm = enemies.every(e => e.state === 'formation' || e.state === 'entering');
-      if (player.respawn <= 0 && calm && enemyBullets.length === 0) {
+      if (isMega() && player.respawn <= 132) {
+        // Mega Insane: instant restart, no waiting for the aliens to calm down
+        if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
+        player = newPlayer(); player.invuln = 120;
+      } else if (player.respawn <= 0 && calm && enemyBullets.length === 0) {
         if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
         player = newPlayer();
       }
@@ -873,9 +966,17 @@
     // enemies
     updateAttacks();
     for (const e of enemies.slice()) updateEnemy(e, d);
+    updateMega(d);
 
     // collisions: player bullet vs aliens
     for (const b of bullets.slice()) {
+      const dec = decoys.find(e => Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13);
+      if (dec) { // shooting a decoy just pops it
+        decoys.splice(decoys.indexOf(dec), 1);
+        explode(dec.x, dec.y, '#8a94b0', 10, 2);
+        if (b.pierce > 0) b.pierce--; else bullets.splice(bullets.indexOf(b), 1);
+        continue;
+      }
       for (const e of enemies) {
         if (Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13) {
           if (b.pierce > 0) b.pierce--; // piercing shots keep going
@@ -890,6 +991,7 @@
     // collisions: aliens / bullets vs player
     if (player.alive && player.invuln === 0) {
       for (const b of enemyBullets) {
+        if (b.fake) continue; // decoy bullets pass right through
         if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) { hitPlayer(); break; }
       }
     }
@@ -963,6 +1065,9 @@
     for (const e of enemies) {
       const f = e.state === 'diving' ? Math.floor(state.frame / 8) % 2 : anim;
       if (e.flash > 0) { e.flash--; ctx.globalAlpha = 0.45; }
+      else if (e.state === 'diving' && isMega() && megaOn('cloak') && e.y > 150 && e.y < H - 150) {
+        ctx.globalAlpha = 0.08 + 0.12 * Math.abs(Math.sin(state.frame / 20 + e.col)); // cloaked
+      }
       drawSprite(TYPES[e.type].frames[f], e.x, e.y, e.angle);
       ctx.globalAlpha = 1;
       if (e.hp > 1) { ctx.fillStyle = '#fff'; for (let k = 1; k < e.hp; k++) ctx.fillRect(e.x - 8 + (k - 1) * 6, e.y - 18, 4, 3); }
@@ -983,8 +1088,15 @@
       ctx.fillStyle = b.wing ? '#6cff6c' : b.pierce > 0 ? '#2ee6d6' : '#ffe14a';
       ctx.fillRect(b.x - 1, b.y - 6, 3, 12);
     }
-    ctx.fillStyle = '#ffffff';
-    for (const b of enemyBullets) ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8);
+    for (const e of decoys) {
+      if (state.up.scanner) ctx.globalAlpha = 0.3 + 0.15 * Math.sin(state.frame / 4); // Scanner reveals fakes
+      drawSprite(TYPES[e.type].frames[Math.floor(state.frame / 8) % 2], e.x, e.y, e.angle);
+      ctx.globalAlpha = 1;
+    }
+    for (const b of enemyBullets) {
+      ctx.fillStyle = b.homing ? '#ffa030' : (b.fake && state.up.scanner) ? '#555b6e' : '#ffffff';
+      ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8);
+    }
 
     for (const p of particles) {
       ctx.globalAlpha = Math.min(1, p.life / 20);
@@ -997,8 +1109,11 @@
     if (state.mode === 'playing' && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
       text('WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
       const tier = TIERS[tierFor(state.wave)];
-      if ((state.wave - 1) % 5 === 0 && state.wave > 1) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
+      if (((state.wave - 1) % 5 === 0 && state.wave > 1 && !isMega()) || state.wave === MEGA_START) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
       text(tier.name, W / 2, H / 2 + 96, tier.color, 20);
+      const feat = MEGA_FEATURES.find(f => f.wave === state.wave);
+      if (feat) { text('NEW THREAT: ' + feat.name, W / 2, H / 2 + 124, '#ff9aa8', 15); text(feat.desc, W / 2, H / 2 + 144, '#fff', 10); }
+      else if (isMega()) text('HARDER EVERY WAVE', W / 2, H / 2 + 124, '#ff9aa8', 13);
     }
     if (enemies.length === 0 && state.mode === 'playing') text('WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
@@ -1071,9 +1186,10 @@
     ['WARDENS TAKE 2 HITS.'],
     ['DIVERS FIRE 3-SHOT FANS.', 'STRIKERS TAKE 2 HITS.'],
     ['COMMANDERS TAKE 3 HITS.'],
-    ['EVERY ALIEN IS ARMORED.']
+    ['EVERY ALIEN IS ARMORED.'],
+    ['ENDLESS: HARDER EVERY WAVE. INSTANT RESPAWN.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
   ];
-  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', 'EVERY 5 WAVES', 'UPGRADES'];
+  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', 'EVERY 5 WAVES', 'UPGRADES', 'MEGA'];
 
   function guideLines(lines, y0, step = 17, size = 11) {
     lines.forEach((l, i) => {
@@ -1087,7 +1203,7 @@
     const page = state.guidePage;
     text('GUIDE', W / 2, 70, '#ffe14a', 24);
     GUIDE_PAGES.forEach((name, i) => {
-      const x = 24 + i * ((W - 48) / 4), w = (W - 48) / 4 - 4;
+      const x = 24 + i * ((W - 48) / GUIDE_PAGES.length), w = (W - 48) / GUIDE_PAGES.length - 4;
       ctx.fillStyle = i === page ? '#1d2d6b' : '#0b1230';
       ctx.fillRect(x, 88, w, 22);
       text(name, x + w / 2, 99, i === page ? '#fff' : '#8a94b0', 9);
@@ -1151,26 +1267,48 @@
         ['ALSO UNLOCK A NEW UPGRADE IN THE SHOP.', '#8a94b0']
       ], 130, 15);
       TIERS.forEach((t, i) => {
-        const y = 206 + i * 52;
+        const y = 196 + i * 46;
         const waves = i === TIERS.length - 1 ? 'WAVE ' + (i * 5 + 1) + '+' : 'WAVES ' + (i * 5 + 1) + '-' + (i * 5 + 5);
         text(waves, 24, y, '#8a94b0', 11, 'left');
         text(t.name, 120, y, t.color, 14, 'left');
-        const unlock = SHOP.find(it => it.tier === i && i > 0);
-        if (unlock) text('NEW: ' + unlock.name, W - 24, y, '#ff7ad9', 11, 'right');
-        TIER_NOTES[i].forEach((n, k) => text(n, 120, y + 16 + k * 14, '#fff', 10, 'left'));
+        const unlocks = SHOP.filter(it => it.tier === i && i > 0);
+        if (unlocks.length) text('NEW: ' + (unlocks.length > 1 ? unlocks.length + ' UPGRADES' : unlocks[0].name), W - 24, y, '#ff7ad9', 11, 'right');
+        TIER_NOTES[i].forEach((n, k) => text(n, 120, y + 15 + k * 12, '#fff', 9, 'left'));
       });
       text('EASY/MEDIUM: SMALLER STEPS · SUPER HARD: BIGGER', W / 2, 530, '#ffe14a', 10);
-    } else {
-      text('PRICE FOR EACH LEVEL · UNLOCKS AT', W / 2, 130, '#8a94b0', 11);
+    } else if (page === 3) {
+      text('PRICE FOR EACH LEVEL · UNLOCKS AT', W / 2, 128, '#8a94b0', 11);
       SHOP.forEach((it, i) => {
-        const y = 156 + i * 37;
+        const y = 150 + i * 29;
         const prices = [];
         const maxShown = it.id === 'life' ? 1 : it.max;
         for (let l = 0; l < maxShown; l++) prices.push(it.cost(l));
-        text(it.name, 24, y, '#fff', 13, 'left');
+        text(it.name, 24, y, '#fff', 12, 'left');
         text('◆ ' + prices.join(' / '), W - 24, y, '#ffe14a', 11, 'right');
         const when = it.tier === 0 ? 'FROM THE START' : TIERS[it.tier].name + ' (WAVE ' + (it.tier * 5 + 1) + ')';
-        text(it.desc + ' · ' + when, 24, y + 15, it.tier ? '#ff7ad9' : '#8a94b0', 9, 'left');
+        text(it.desc + ' · ' + when, 24, y + 12, it.tier === 6 ? '#ff2a2a' : it.tier ? '#ff7ad9' : '#8a94b0', 8, 'left');
+      });
+    } else {
+      text('MEGA INSANE · WAVE ' + MEGA_START + '+', W / 2, 132, '#ff2a2a', 18);
+      guideLines([
+        ['NO MORE 5-WAVE STEPS: IT GETS HARDER EVERY', '#fff'],
+        ['SINGLE WAVE, FOREVER. WHEN YOU DIE YOU', '#fff'],
+        ['RESPAWN INSTANTLY. KILLS PAY DOUBLE COINS.', '#fff'],
+        ['', '#fff'],
+        ['NEW THREATS, ONE AT A TIME:', '#3aa0ff']
+      ], 160, 16);
+      MEGA_FEATURES.forEach((f, i) => {
+        const y = 256 + i * 38;
+        text('WAVE ' + f.wave, 24, y, '#8a94b0', 11, 'left');
+        text(f.name, 100, y, '#ff9aa8', 13, 'left');
+        text(f.desc, 100, y + 15, '#fff', 8, 'left');
+      });
+      text('3 NEW UPGRADES IN THE SHOP:', 24, 456, '#3aa0ff', 11, 'left');
+      SHOP.filter(it => it.tier === 6).forEach((it, i) => {
+        const y = 476 + i * 18;
+        text(it.name, 24, y, '#fff', 11, 'left');
+        text(it.desc, 130, y, '#8a94b0', 8, 'left');
+        text('◆ ' + it.cost(0), W - 24, y, '#ffe14a', 11, 'right');
       });
     }
     text((isTouch ? '◀ ▶ OR TAP: PAGES · II: CLOSE' : '← → PAGES · ESC CLOSE') + '   ' + (page + 1) + '/' + GUIDE_PAGES.length, W / 2, H - 14, '#3aa0ff', 11);
