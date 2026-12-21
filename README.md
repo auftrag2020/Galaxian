@@ -81,6 +81,10 @@ Mega Insane upgrades: **Scanner** reveals decoys and their fake shots, **Time Wa
 | Lancer | 50 / 100 | wave 9 | Snipes fast blue shots from the formation |
 | Guardian | 80 / 200 | wave 12 | Heavy armor (+2 HP), slow ramming dive |
 
+## Cheats
+
+The guide has a **CHEATS** button that opens a keypad for cheat codes. Games started with a cheat show CHEAT in the corner and don't save a high score.
+
 ## Level editor
 
 Tap **EDITOR** on the start screen (E on a keyboard). Pick an alien from the bar under the grid, then tap or drag on the 10x6 grid to place it; tapping a cell that already has that alien erases it, and the X tool erases anything. Set the level's speed (Normal up to Mega Insane), and use Clear, Mirror (copies the left half onto the right) or Classic (the standard formation). There are 6 level slots, saved automatically on the device. Tap **PLAY** to fly your level; clearing it or losing takes you back to the editor. Your own levels don't count toward the high score.

@@ -305,7 +305,9 @@
       e.preventDefault();
       return;
     }
+    if (state.mode === 'cheat') { cheatKey(e); return; }
     if (state.mode === 'guide') {
+      if (e.code === 'KeyC') { openCheats(); e.preventDefault(); return; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') guideTurn(-1);
       else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Space' || e.code === 'Enter') guideTurn(1);
       else if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'KeyH') state.mode = 'title';
@@ -395,8 +397,10 @@
     if (state.mode === 'invade') { invadePointerDown(e); return; }
     if (state.mode === 'editor') { editorPointerDown(e); return; }
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
+    if (state.mode === 'cheat') { cheatPointerDown(canvasPoint(e)); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
+      if (inRect(p, { x: CHEAT_BTN.x - 4, y: CHEAT_BTN.y - 6, w: CHEAT_BTN.w + 8, h: CHEAT_BTN.h + 10 })) { openCheats(); return; }
       guideTurn(p.x < W / 3 ? -1 : 1); // tap left side: back, elsewhere: next
       return;
     }
@@ -605,7 +609,7 @@
   }
 
   function startGame(custom = null) {
-    state.custom = custom;
+    state.custom = custom; state.cheat = false;
     state.score = 0; state.lives = MODES[state.gameMode].lives; state.wave = 1; state.extraGiven = false;
     state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0, scanner: 0, warp: 0, phoenix: 0 };
     state.mode = 'playing'; state.timer = 0; state.hits = 0;
@@ -638,6 +642,7 @@
 
   function onStartPressed() {
     if (state.mode === 'guide') { state.mode = 'title'; return; }
+    if (state.mode === 'cheat') return;
     if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else startGame(); }
     else if (state.mode === 'gameover' && state.timer > 60) { if (state.custom) openEditor(); else state.mode = 'title'; }
     else if (state.mode === 'customDone' && state.timer > 40) openEditor();
@@ -661,6 +666,7 @@
     // On the start screen the pause button opens the guide instead.
     if (state.mode === 'title') { state.mode = 'guide'; state.guidePage = 0; return; }
     if (state.mode === 'guide') { state.mode = 'title'; return; }
+    if (state.mode === 'cheat') { state.mode = 'guide'; return; }
     if (state.mode === 'playing' || state.mode === 'invade') { state.pausedFrom = state.mode; state.mode = 'paused'; if (inv) inv.drag = null; }
     else if (state.mode === 'paused') state.mode = state.pausedFrom || 'playing';
   }
@@ -670,7 +676,7 @@
     if (!state.extraGiven && state.score >= EXTRA_LIFE_AT) {
       state.extraGiven = true; state.lives++; Sound.extra();
     }
-    if (!state.custom && state.score > state.hi) { state.hi = state.score; localStorage.setItem(hiKey(state.gameMode), String(state.hi)); }
+    if (!state.custom && !state.cheat && state.score > state.hi) { state.hi = state.score; localStorage.setItem(hiKey(state.gameMode), String(state.hi)); }
   }
 
   function explode(x, y, color, n = 16, power = 3) {
@@ -1058,6 +1064,80 @@
     text('NEXT WAVE ▶', W / 2, cy + 22, '#fff', 18);
     if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, cy + 58, '#ffe14a', 14); }
     else if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, cy + 58, '#8a94b0', 11);
+  }
+
+  // ---------------------------------------------------------------- cheat menu
+  // Opened from the guide. Typing 1+1=1+1 jumps to the last difficulty (Mega Insane)
+  // with every shop upgrade already bought. Cheat runs don't save a high score.
+  const CHEAT_CODE = '1+1=1+1';
+  const CHEAT_BTN = { x: W - 100, y: 58, w: 84, h: 24 };
+  const CK_W = 80, CK_H = 54, CK_GAP = 10, CK_X = (W - (4 * CK_W + 3 * CK_GAP)) / 2, CK_Y = 206;
+  const CHEAT_KEYS = [['1', '2', '3', '+'], ['4', '5', '6', '='], ['7', '8', '9', '-'], ['DEL', '0', 'CLR', 'OK']];
+  const CHEAT_BACK = { x: CK_X, y: CK_Y + 4 * (CK_H + CK_GAP) + 6, w: 4 * CK_W + 3 * CK_GAP, h: 40 };
+  const cheat = { code: '', msg: '', msgT: 0, bad: 0 };
+  const ckRect = (r, c) => ({ x: CK_X + c * (CK_W + CK_GAP), y: CK_Y + r * (CK_H + CK_GAP), w: CK_W, h: CK_H });
+
+  function openCheats() { state.mode = 'cheat'; cheat.code = ''; cheat.msgT = 0; Sound.tone('square', 300, 900, 0.1, 0.05); }
+
+  function cheatPress(k) {
+    if (k === 'DEL') cheat.code = cheat.code.slice(0, -1);
+    else if (k === 'CLR') cheat.code = '';
+    else if (k === 'OK') return cheatSubmit();
+    else if (cheat.code.length < 14) cheat.code += k;
+    Sound.tone('square', 600 + '0123456789+=-'.indexOf(k) * 40, 600, 0.04, 0.04);
+  }
+
+  function cheatSubmit() {
+    if (cheat.code !== CHEAT_CODE) {
+      cheat.msg = 'WRONG CODE'; cheat.msgT = 80; cheat.bad = 16; cheat.code = '';
+      Sound.tone('sawtooth', 220, 110, 0.25, 0.06);
+      return;
+    }
+    Sound.extra();
+    state.gameType = 'defend';
+    startGame();
+    state.cheat = true;
+    state.wave = MEGA_START;
+    for (const it of SHOP) if (it.id !== 'life') state.up[it.id] = it.max;
+    state.lives = Math.max(state.lives, SHOP.find(it => it.id === 'life').max);
+    spawnWave();
+  }
+
+  function cheatPointerDown(p) {
+    if (inRect(p, CHEAT_BACK)) { state.mode = 'guide'; return; }
+    CHEAT_KEYS.forEach((row, r) => row.forEach((k, c) => { if (inRect(p, ckRect(r, c))) cheatPress(k); }));
+  }
+
+  function cheatKey(e) {
+    if (e.key === 'Escape') state.mode = 'guide';
+    else if (e.key === 'Enter') cheatSubmit();
+    else if (e.key === 'Backspace') cheatPress('DEL');
+    else if ('0123456789+=-'.includes(e.key) && e.key.length === 1) cheatPress(e.key);
+    else return;
+    e.preventDefault();
+  }
+
+  function drawCheats() {
+    ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillRect(0, 44, W, H - 44);
+    text('CHEAT CODES', W / 2, 84, '#ff3b3b', 24);
+    const shake = cheat.bad > 0 ? Math.sin(cheat.bad--) * 6 : 0;
+    const bx = 49 + shake;
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(bx, 118, 350, 44);
+    ctx.strokeStyle = cheat.bad > 0 ? '#ff3b3b' : '#5d7cff'; ctx.lineWidth = 2; ctx.strokeRect(bx, 118, 350, 44);
+    const cursor = Math.floor(state.frame / 20) % 2 ? '_' : ' ';
+    text(cheat.code + cursor, bx + 175, 141, '#fff', 24);
+    if (cheat.msgT > 0) { cheat.msgT--; text(cheat.msg, W / 2, 184, '#ff9aa8', 14); }
+    else text('TYPE A CODE AND PRESS OK', W / 2, 184, '#8a94b0', 11);
+    CHEAT_KEYS.forEach((row, r) => row.forEach((k, c) => {
+      const b = ckRect(r, c), ok = k === 'OK';
+      ctx.fillStyle = ok ? '#0f3a17' : '#0b1230'; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = ok ? '#6cff6c' : k.length > 1 ? '#ff5d7c' : '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+      text(k, b.x + b.w / 2, b.y + b.h / 2 + 1, '#fff', k.length > 1 ? 16 : 24);
+    }));
+    const bk = CHEAT_BACK;
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(bk.x, bk.y, bk.w, bk.h);
+    ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(bk.x, bk.y, bk.w, bk.h);
+    text('◀ BACK TO GUIDE', W / 2, bk.y + bk.h / 2 + 1, '#fff', 14);
   }
 
   // ---------------------------------------------------------------- level editor
@@ -1795,7 +1875,7 @@
     particles = particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy *= 0.97; return --p.life > 0; });
     popups = popups.filter(p => { p.y -= 0.3; return --p.life > 0; });
 
-    if (state.mode === 'title' || state.mode === 'guide') { sway = Math.sin(state.frame / 60) * 30; return; }
+    if (state.mode === 'title' || state.mode === 'guide' || state.mode === 'cheat') { sway = Math.sin(state.frame / 60) * 30; return; }
     if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom) openEditor(); else state.mode = 'title'; } return; }
     if (state.mode === 'customDone') { state.timer++; return; }
     if (state.mode === 'editor') return;
@@ -1963,12 +2043,12 @@
     text(String(state.score).padStart(6, '0'), 16, 34, '#fff', 16, 'left');
     text('HIGH SCORE', W / 2, 16, '#ff3b3b', 14);
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
-    if (state.mode !== 'title' && state.mode !== 'guide') {
+    if (state.mode !== 'title' && state.mode !== 'guide' && state.mode !== 'cheat') {
       text(state.custom ? 'LEVEL ' + (state.custom.slot + 1) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
       if (state.custom) text('MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
-      else text(MODES[state.gameMode].name, 16, 52, MODES[state.gameMode].color, 11, 'left');
+      else text(MODES[state.gameMode].name + (state.cheat ? ' · CHEAT' : ''), 16, 52, state.cheat ? '#ff3b3b' : MODES[state.gameMode].color, 11, 'left');
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
         ctx.drawImage(LIFE_IMG, 12 + i * 30, H - 28);
@@ -1981,6 +2061,7 @@
 
     if (state.mode === 'title') { drawTitle(); return; }
     if (state.mode === 'guide') { drawGuide(); return; }
+    if (state.mode === 'cheat') { drawCheats(); return; }
 
     const anim = Math.floor(state.frame / 20) % 2;
     for (const e of enemies) {
@@ -2164,6 +2245,9 @@
     ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(0, 44, W, H - 44);
     const page = state.guidePage;
     text('GUIDE', W / 2, 70, '#ffe14a', 24);
+    ctx.fillStyle = '#2a0b12'; ctx.fillRect(CHEAT_BTN.x, CHEAT_BTN.y, CHEAT_BTN.w, CHEAT_BTN.h);
+    ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 2; ctx.strokeRect(CHEAT_BTN.x, CHEAT_BTN.y, CHEAT_BTN.w, CHEAT_BTN.h);
+    text(isTouch ? 'CHEATS' : 'CHEATS (C)', CHEAT_BTN.x + CHEAT_BTN.w / 2, CHEAT_BTN.y + CHEAT_BTN.h / 2 + 1, '#ff9aa8', isTouch ? 11 : 9);
     GUIDE_PAGES.forEach((name, i) => {
       const x = 24 + i * ((W - 48) / GUIDE_PAGES.length), w = (W - 48) / GUIDE_PAGES.length - 4;
       ctx.fillStyle = i === page ? '#1d2d6b' : '#0b1230';
@@ -2311,7 +2395,7 @@
   // The II button doubles as the guide button on the start screen: label it so.
   const pauseBtn = document.getElementById('pause');
   function syncPauseLabel() {
-    const label = state.mode === 'title' ? 'GUIDE' : state.mode === 'guide' ? 'CLOSE' : 'II';
+    const label = state.mode === 'title' ? 'GUIDE' : state.mode === 'guide' ? 'CLOSE' : state.mode === 'cheat' ? 'BACK' : 'II';
     if (pauseBtn && pauseBtn.textContent !== label) {
       pauseBtn.textContent = label;
       pauseBtn.classList.toggle('word', label !== 'II');
@@ -2329,5 +2413,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress };
 })();
