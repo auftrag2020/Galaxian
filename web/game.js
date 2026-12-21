@@ -124,6 +124,82 @@
       '.y.y.yy.y.y.',
       '.y........y.'
     ]],
+    weaver: [[
+      '..g......g..',
+      '...g....g...',
+      '..gggggggg..',
+      '.ggwggggwgg.',
+      'gggggggggggg',
+      'g.g.g..g.g.g',
+      '.g.g....g.g.',
+      'g..........g'
+    ], [
+      '.g........g.',
+      '..g......g..',
+      '..gggggggg..',
+      '.ggwggggwgg.',
+      'gggggggggggg',
+      '.g.g.gg.g.g.',
+      'g.g......g.g',
+      '.g........g.'
+    ]],
+    bomber: [[
+      '....oooo....',
+      '..oooooooo..',
+      '.oowoooowoo.',
+      'oooooooooooo',
+      'oo.oyyyyo.oo',
+      'o..oyyyyo..o',
+      '....oyyo....',
+      '.....yy.....'
+    ], [
+      '....oooo....',
+      '..oooooooo..',
+      '.oowoooowoo.',
+      'oooooooooooo',
+      '.o.oyyyyo.o.',
+      '.o.oyyyyo.o.',
+      '..o.oyyo.o..',
+      '.....yy.....'
+    ]],
+    lancer: [[
+      '.....ww.....',
+      '.....bb.....',
+      '....bbbb....',
+      '.b.bwbbwb.b.',
+      '.bbbbbbbbbb.',
+      '..bb.bb.bb..',
+      '..b..bb..b..',
+      '.....bb.....'
+    ], [
+      '.....ww.....',
+      '.....bb.....',
+      '.b..bbbb..b.',
+      '.bbbwbbwbbb.',
+      '..bbbbbbbb..',
+      '..b..bb..b..',
+      '.b...bb...b.',
+      '.....bb.....'
+    ]],
+    guardian: [[
+      '..ssssssss..',
+      '.sswsssswss.',
+      'sssskkkkssss',
+      'swssskksssws',
+      'ssssssssssss',
+      's.ss.ss.ss.s',
+      's..s....s..s',
+      '...s....s...'
+    ], [
+      '..ssssssss..',
+      '.sswsssswss.',
+      'sssskkkkssss',
+      'swssskksssws',
+      'ssssssssssss',
+      '.s.ss..ss.s.',
+      '.s.s....s.s.',
+      '..s......s..'
+    ]],
     player: [
       '......w......',
       '......w......',
@@ -143,8 +219,24 @@
     drone:     { frames: ART.drone.map(a => makeSprite(a)),     pts: [30, 60],   color: '#2ee6d6' },
     striker:   { frames: ART.striker.map(a => makeSprite(a)),   pts: [40, 80],   color: '#d050ff' },
     warden:    { frames: ART.warden.map(a => makeSprite(a)),    pts: [50, 100],  color: '#ff3b3b' },
-    commander: { frames: ART.commander.map(a => makeSprite(a)), pts: [60, 150],  color: '#ffe14a' }
+    commander: { frames: ART.commander.map(a => makeSprite(a)), pts: [60, 150],  color: '#ffe14a' },
+    weaver:    { frames: ART.weaver.map(a => makeSprite(a)),    pts: [40, 90],   color: '#6cff6c' },
+    bomber:    { frames: ART.bomber.map(a => makeSprite(a)),    pts: [50, 120],  color: '#ffa030' },
+    lancer:    { frames: ART.lancer.map(a => makeSprite(a)),    pts: [50, 100],  color: '#3aa0ff' },
+    guardian:  { frames: ART.guardian.map(a => makeSprite(a)),  pts: [80, 200],  color: '#c8d0e0' }
   };
+  // What each alien does, and the wave where it first joins the normal game.
+  const ALIEN_INFO = {
+    drone:     { name: 'DRONE',     wave: 1,  desc: 'THE BASIC DIVER.' },
+    weaver:    { name: 'WEAVER',    wave: 3,  desc: 'ZIGZAGS SIDE TO SIDE WHILE IT DIVES.' },
+    striker:   { name: 'STRIKER',   wave: 1,  desc: 'A QUICKER, TOUGHER DIVER.' },
+    bomber:    { name: 'BOMBER',    wave: 6,  desc: 'DROPS BIG SLOW BOMBS STRAIGHT DOWN.' },
+    warden:    { name: 'WARDEN',    wave: 1,  desc: 'ESCORTS COMMANDERS ON THEIR DIVES.' },
+    lancer:    { name: 'LANCER',    wave: 9,  desc: 'SNIPES FAST SHOTS FROM THE FORMATION.' },
+    commander: { name: 'COMMANDER', wave: 1,  desc: 'DIVES WITH 2 ESCORTS FOR BIG POINTS.' },
+    guardian:  { name: 'GUARDIAN',  wave: 12, desc: 'HEAVY ARMOR (+2 HP), SLOW RAMMING DIVE.' }
+  };
+  const NEW_ALIENS = Object.entries(ALIEN_INFO).filter(([, i]) => i.wave > 1).map(([t, i]) => ({ type: t, wave: i.wave }));
   const PLAYER_IMG = makeSprite(ART.player);
   const LIFE_IMG = makeSprite(ART.player, 2);
 
@@ -201,6 +293,8 @@
   window.addEventListener('keydown', e => {
     Sound.init();
     if (state.mode === 'invade') { invadeKey(e); return; }
+    if (state.mode === 'editor') { editorKey(e); return; }
+    if (state.mode === 'title' && e.code === 'KeyE') { openEditor(); return; }
     if (state.mode === 'title' && ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
       setGameType(state.gameType === 'invade' ? 'defend' : 'invade'); e.preventDefault(); return;
     }
@@ -299,6 +393,7 @@
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
     if (state.mode === 'invade') { invadePointerDown(e); return; }
+    if (state.mode === 'editor') { editorPointerDown(e); return; }
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
@@ -309,6 +404,7 @@
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
       const g = gameAt(p);
+      if (g === 2) { openEditor(); return; }
       if (g >= 0) { setGameType(g ? 'invade' : 'defend'); return; }
       const t = TEXT_TOGGLE;
       if (p.x >= t.x - 6 && p.x <= t.x + t.w + 6 && p.y >= t.y - 6 && p.y <= t.y + t.h + 6) { toggleTextMode(); return; }
@@ -324,12 +420,14 @@
   // Give Up only counts while the finger stays on the button.
   canvas.addEventListener('pointermove', e => {
     invadePointerMove(e);
+    editorPointerMove(e);
     if (giveUpHold.pointer === e.pointerId && !inRect(canvasPoint(e), GIVEUP_RECT)) giveUpHold.pointer = null;
   });
   for (const type of ['pointerup', 'pointercancel']) {
     window.addEventListener(type, e => {
       if (giveUpHold.pointer === e.pointerId) giveUpHold.pointer = null;
       if (type === 'pointerup') invadePointerUp(e); else if (inv) inv.drag = null;
+      if (ed.paint && ed.paint.id === e.pointerId) ed.paint = null;
     });
   }
   // No long-press menus, text selection or their vibration anywhere in the page.
@@ -414,7 +512,7 @@
   // Mega Insane (wave 31+) never stops: it gets harder every wave, and its extra
   // threats switch on one at a time, two waves apart.
   const MEGA_START = 31;
-  const isMega = (wave = state.wave) => wave >= MEGA_START;
+  const isMega = (wave = state.wave) => !state.custom && wave >= MEGA_START;
   const MEGA_FEATURES = [
     { wave: 31, id: 'decoys', name: 'DECOYS',       desc: 'FAKE ALIENS SWING IN AND FIRE FAKE SHOTS. THEY LOOK REAL.' },
     { wave: 33, id: 'homing', name: 'HOMING SHOTS', desc: 'SOME ENEMY SHOTS (ORANGE) CURVE TOWARD YOU.' },
@@ -423,10 +521,11 @@
     { wave: 39, id: 'rain',   name: 'BULLET RAIN',  desc: 'SHOTS FALL FROM THE TOP OF THE SCREEN.' }
   ];
   const megaOn = id => state.wave >= MEGA_FEATURES.find(x => x.id === id).wave;
-  const tierFor = wave => Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
+  const tierFor = wave => state.custom ? state.custom.tier : Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
 
   // Effective difficulty: the 5-wave tier scaled by the chosen game mode.
   function effTier(wave = state.wave) {
+    if (state.custom) return state.custom.tier; // editor levels use the speed set in the editor
     const m = MODES[state.gameMode];
     const ramp = isMega(wave) ? (wave - MEGA_START) * 0.12 : 0; // keeps climbing every wave
     return (tierFor(wave) + ramp) * m.step + m.head;
@@ -452,7 +551,8 @@
 
   // Armored aliens at higher tiers take more than one hit.
   function hpFor(type, t) {
-    const rank = { drone: 0, striker: 1, warden: 2, commander: 3 }[type];
+    if (type === 'guardian') return 2 + hpFor('commander', t); // heavy armor
+    const rank = { drone: 0, weaver: 1, striker: 1, bomber: 2, warden: 2, lancer: 2, commander: 3 }[type];
     if (t >= 6) return rank === 3 ? 4 : rank >= 2 ? 3 : 2;
     if (t >= 5) return rank === 3 ? 3 : 2;            // everything armored
     if (t >= 4) return rank === 3 ? 3 : rank >= 1 ? 2 : 1;
@@ -466,28 +566,46 @@
     return { x: W / 2, y: H - 56, alive: true, respawn: 0, cooldown: 0, invuln: 90 };
   }
 
+  // The normal waves bring in one new alien type at a time.
+  function waveLayout(wave) {
+    const out = [];
+    FORMATION.forEach((rowDef, row) => rowDef.cols.forEach(col => {
+      let type = rowDef.type;
+      if (wave >= 3 && row === 3 && (col <= 1 || col >= 8)) type = 'weaver';
+      if (wave >= 6 && row === 2 && (col === 1 || col === 8)) type = 'bomber';
+      if (wave >= 9 && row === 1 && (col === 2 || col === 7)) type = 'lancer';
+      if (wave >= 12 && row === 0 && (col === 3 || col === 6)) type = 'guardian';
+      if (wave >= 16 && row === 4 && (col === 0 || col === 9)) type = 'weaver';
+      if (wave >= 20 && row === 2 && (col === 3 || col === 6)) type = 'bomber';
+      out.push({ type, row, col });
+    }));
+    return out;
+  }
+
   function spawnWave() {
     enemies = [];
     sway = 0; swayDir = 1;
-    FORMATION.forEach((rowDef, row) => {
-      rowDef.cols.forEach(col => {
+    const layout = state.custom ? levelLayout(state.custom.slot) : waveLayout(state.wave);
+    layout.forEach(({ type, row, col }) => {
+      {
         const e = {
-          type: rowDef.type, row, col, state: 'entering', angle: Math.PI / 2,
+          type, row, col, state: 'entering', angle: Math.PI / 2,
           delay: row * 8 + Math.abs(col - 4.5) * 4, x: 0, y: 0, leader: null,
           phase: '', turned: 0, dir: 1, speed: 0, ox: 0, oy: 0,
-          hp: hpFor(rowDef.type, Math.floor(effTier() + 1e-9)), flash: 0
+          hp: hpFor(type, Math.floor(effTier() + 1e-9)), flash: 0
         };
         const s = slotPos(e);
         e.x = s.x; e.y = s.y - 420;
         enemies.push(e);
-      });
+      }
     });
     diveTimer = 120; cmdTimer = difficulty().cmdEvery;
     enemyBullets = []; decoys = [];
     state.phoenixReady = true;
   }
 
-  function startGame() {
+  function startGame(custom = null) {
+    state.custom = custom;
     state.score = 0; state.lives = MODES[state.gameMode].lives; state.wave = 1; state.extraGiven = false;
     state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0, scanner: 0, warp: 0, phoenix: 0 };
     state.mode = 'playing'; state.timer = 0; state.hits = 0;
@@ -521,7 +639,8 @@
   function onStartPressed() {
     if (state.mode === 'guide') { state.mode = 'title'; return; }
     if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else startGame(); }
-    else if (state.mode === 'gameover' && state.timer > 60) state.mode = 'title';
+    else if (state.mode === 'gameover' && state.timer > 60) { if (state.custom) openEditor(); else state.mode = 'title'; }
+    else if (state.mode === 'customDone' && state.timer > 40) openEditor();
     else if (state.mode === 'invadeOver' && state.timer > 60) { state.mode = 'title'; setInvading(false); }
   }
 
@@ -551,7 +670,7 @@
     if (!state.extraGiven && state.score >= EXTRA_LIFE_AT) {
       state.extraGiven = true; state.lives++; Sound.extra();
     }
-    if (state.score > state.hi) { state.hi = state.score; localStorage.setItem(hiKey(state.gameMode), String(state.hi)); }
+    if (!state.custom && state.score > state.hi) { state.hi = state.score; localStorage.setItem(hiKey(state.gameMode), String(state.hi)); }
   }
 
   function explode(x, y, color, n = 16, power = 3) {
@@ -570,7 +689,7 @@
     e.angle = -Math.PI / 2;
     e.turned = 0;
     e.dir = e.x < W / 2 ? -1 : 1;
-    e.speed = difficulty().speed;
+    e.speed = difficulty().speed * (e.type === 'guardian' ? 0.7 : 1);
     e.fired = 0;
   }
 
@@ -591,6 +710,14 @@
     const t = Math.max((player.y - e.y) / vy, 1);
     const vx = clamp((player.x - e.x) / t, -1.8, 1.8);
     const fake = !!e.decoy;
+    if (e.type === 'bomber' && !fake) { // a big slow bomb, straight down
+      enemyBullets.push({ x: e.x, y: e.y + 12, vx: 0, vy: vy * 0.55, bomb: true });
+      return;
+    }
+    if (e.type === 'lancer' && !fake) { // a fast aimed lance
+      enemyBullets.push({ x: e.x, y: e.y + 12, vx: vx * 1.4, vy: vy * 1.5, lance: true });
+      return;
+    }
     if (!fake && isMega() && megaOn('homing') && Math.random() < 0.25) {
       enemyBullets.push({ x: e.x, y: e.y + 10, vx, vy: vy * 0.75, homing: true });
       return;
@@ -635,6 +762,11 @@
     const alive = enemies.length;
     const divers = enemies.filter(e => e.state === 'diving' || e.state === 'returning').length;
     if (!player.alive) return; // aliens stay home while the player respawns
+
+    const lancers = enemies.filter(e => e.type === 'lancer' && e.state === 'formation');
+    if (lancers.length && Math.random() < Math.min(0.012, 0.0025 * lancers.length) * (1 + effTier() * 0.25)) {
+      enemyShoot(lancers[Math.floor(Math.random() * lancers.length)], d);
+    }
 
     if (d.formationFire && Math.random() < d.formationFire) {
       const home = enemies.filter(e => e.state === 'formation');
@@ -711,6 +843,7 @@
           }
           e.x += Math.cos(e.angle) * e.speed;
           e.y += Math.sin(e.angle) * e.speed;
+          if (e.type === 'weaver') e.x += Math.sin((state.frame + e.col * 7) / 7) * 2.6; // zigzag
           if (e.x < 14 || e.x > W - 14) { e.x = clamp(e.x, 14, W - 14); e.angle = Math.PI - e.angle; }
           // fire at the player
           if (player.alive && e.y > 110 && e.y < H * 0.62 && e.fired < d.maxFired && Math.random() < d.fire) {
@@ -925,6 +1058,187 @@
     text('NEXT WAVE ▶', W / 2, cy + 22, '#fff', 18);
     if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, cy + 58, '#ffe14a', 14); }
     else if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, cy + 58, '#8a94b0', 11);
+  }
+
+  // ---------------------------------------------------------------- level editor
+  // Paint your own formation on a 10x6 grid, pick its speed, and play it. Six level
+  // slots are saved on the device.
+  const LEVELS_KEY = 'nebulaSwarmLevels';
+  const ED_TYPES = ['drone', 'weaver', 'striker', 'bomber', 'warden', 'lancer', 'commander', 'guardian'];
+  const ED_CODE = { drone: 'd', weaver: 'v', striker: 's', bomber: 'b', warden: 'w', lancer: 'l', commander: 'c', guardian: 'g' };
+  const ED_FROM_CODE = Object.fromEntries(Object.entries(ED_CODE).map(([k, v]) => [v, k]));
+  const ED_ROWS = 6, ED_COLS = 10, ED_SLOTS = 6;
+  const ED_X = 24, ED_Y = 76, ED_CW = 40, ED_CH = 34;
+  const ED_PAL_Y = 294, ED_PAL_W = 44, ED_PAL_GAP = 3, ED_PAL_X = 12;
+  const ED_BACK = { x: 6, y: 6, w: 70, h: 26 };
+  const ED_SPEED_L = { x: 150, y: 388, w: 40, h: 30 }, ED_SPEED_R = { x: 364, y: 388, w: 40, h: 30 };
+  const ED_TOOLS = [
+    { id: 'clear',   label: 'CLEAR',   x: 24,  y: 430, w: 124, h: 32 },
+    { id: 'mirror',  label: 'MIRROR',  x: 162, y: 430, w: 124, h: 32 },
+    { id: 'classic', label: 'CLASSIC', x: 300, y: 430, w: 124, h: 32 }
+  ];
+  const ED_PLAY = { x: 24, y: 476, w: 400, h: 48 };
+  const edSlotRect = i => ({ x: 74 + i * 50, y: 40, w: 44, h: 26 });
+  const emptyGrid = () => Array.from({ length: ED_ROWS }, () => '.'.repeat(ED_COLS));
+  const classicGrid = () => ['...cccc...', '..wwwwww..', '.ssssssss.', 'dddddddddd', 'dddddddddd', '..........'];
+
+  function loadLevels() {
+    let lv = null;
+    try { lv = JSON.parse(localStorage.getItem(LEVELS_KEY)); } catch (e) { lv = null; }
+    const ok = Array.isArray(lv) && lv.length === ED_SLOTS && lv.every(l => l && Array.isArray(l.grid) && l.grid.length === ED_ROWS &&
+      l.grid.every(r => typeof r === 'string' && r.length === ED_COLS) && Number.isInteger(l.tier));
+    if (ok) return lv;
+    return Array.from({ length: ED_SLOTS }, (_, i) => ({ grid: i === 0 ? classicGrid() : emptyGrid(), tier: 0 }));
+  }
+  const levels = loadLevels();
+  const saveLevels = () => localStorage.setItem(LEVELS_KEY, JSON.stringify(levels));
+  const ed = { slot: 0, tool: 0, paint: null };
+
+  function levelLayout(slot) {
+    const out = [];
+    levels[slot].grid.forEach((row, r) => {
+      for (let c = 0; c < ED_COLS; c++) if (ED_FROM_CODE[row[c]]) out.push({ type: ED_FROM_CODE[row[c]], row: r, col: c });
+    });
+    return out;
+  }
+  const levelCount = slot => levelLayout(slot).length;
+
+  function openEditor() {
+    state.mode = 'editor'; state.custom = null; state.timer = 0;
+    ed.paint = null;
+    setInvading(true);
+  }
+
+  function startCustom(slot) {
+    if (!levelCount(slot)) { ed.msg = 'PLACE SOME ALIENS FIRST'; ed.msgT = 90; Sound.tone('square', 200, 150, 0.12, 0.05); return; }
+    setInvading(false);
+    startGame({ slot, tier: levels[slot].tier });
+  }
+
+  function setCell(r, c, ch) {
+    const row = levels[ed.slot].grid[r];
+    if (row[c] === ch) return;
+    levels[ed.slot].grid[r] = row.slice(0, c) + ch + row.slice(c + 1);
+    saveLevels();
+    if (ch !== '.') Sound.tone('square', 500 + ED_TYPES.indexOf(ED_FROM_CODE[ch]) * 80, 500, 0.03, 0.03);
+  }
+
+  function edCell(p) {
+    const c = Math.floor((p.x - ED_X) / ED_CW), r = Math.floor((p.y - ED_Y) / ED_CH);
+    return r >= 0 && r < ED_ROWS && c >= 0 && c < ED_COLS ? { r, c } : null;
+  }
+  const edToolChar = () => ed.tool < ED_TYPES.length ? ED_CODE[ED_TYPES[ed.tool]] : '.';
+  const palRect = i => ({ x: ED_PAL_X + i * (ED_PAL_W + ED_PAL_GAP), y: ED_PAL_Y, w: ED_PAL_W, h: 44 });
+
+  function editorTool(id) {
+    const g = levels[ed.slot].grid;
+    if (id === 'clear') levels[ed.slot].grid = emptyGrid();
+    if (id === 'classic') levels[ed.slot].grid = classicGrid();
+    if (id === 'mirror') levels[ed.slot].grid = g.map(row => row.slice(0, ED_COLS / 2) + row.slice(0, ED_COLS / 2).split('').reverse().join(''));
+    saveLevels();
+    Sound.tone('triangle', 600, 900, 0.08, 0.06);
+  }
+
+  function editorPointerDown(e) {
+    const p = canvasPoint(e);
+    if (inRect(p, ED_BACK)) { state.mode = 'title'; setInvading(false); return; }
+    for (let i = 0; i < ED_SLOTS; i++) if (inRect(p, edSlotRect(i))) { ed.slot = i; Sound.tone('square', 700, 700, 0.04, 0.04); return; }
+    const cell = edCell(p);
+    if (cell) {
+      // tapping a cell that already holds the chosen alien erases it; dragging paints
+      const ch = levels[ed.slot].grid[cell.r][cell.c] === edToolChar() ? '.' : edToolChar();
+      ed.paint = { id: e.pointerId, ch };
+      setCell(cell.r, cell.c, ch);
+      return;
+    }
+    for (let i = 0; i <= ED_TYPES.length; i++) if (inRect(p, palRect(i))) { ed.tool = i; Sound.tone('square', 800, 800, 0.04, 0.04); return; }
+    const lv = levels[ed.slot];
+    if (inRect(p, ED_SPEED_L)) { lv.tier = Math.max(0, lv.tier - 1); saveLevels(); return; }
+    if (inRect(p, ED_SPEED_R)) { lv.tier = Math.min(TIERS.length - 1, lv.tier + 1); saveLevels(); return; }
+    for (const t of ED_TOOLS) if (inRect(p, t)) { editorTool(t.id); return; }
+    if (inRect(p, ED_PLAY)) startCustom(ed.slot);
+  }
+  function editorPointerMove(e) {
+    if (state.mode !== 'editor' || !ed.paint || ed.paint.id !== e.pointerId) return;
+    const cell = edCell(canvasPoint(e));
+    if (cell) setCell(cell.r, cell.c, ed.paint.ch);
+  }
+  function editorKey(e) {
+    const k = e.code;
+    if (k === 'Escape' || k === 'Backspace') { state.mode = 'title'; setInvading(false); }
+    else if (k >= 'Digit1' && k <= 'Digit9') ed.tool = Number(k.slice(5)) - 1;
+    else if (k === 'Enter') startCustom(ed.slot);
+    else if (k === 'ArrowLeft') ed.slot = (ed.slot + ED_SLOTS - 1) % ED_SLOTS;
+    else if (k === 'ArrowRight') ed.slot = (ed.slot + 1) % ED_SLOTS;
+    else if (k === 'ArrowUp') { levels[ed.slot].tier = Math.min(TIERS.length - 1, levels[ed.slot].tier + 1); saveLevels(); }
+    else if (k === 'ArrowDown') { levels[ed.slot].tier = Math.max(0, levels[ed.slot].tier - 1); saveLevels(); }
+    else return;
+    e.preventDefault();
+  }
+
+  function edButton(r, label, color, fill = '#0b1230', size = 13) {
+    ctx.fillStyle = fill; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    text(label, r.x + r.w / 2, r.y + r.h / 2 + 1, '#fff', size);
+  }
+
+  function drawEditor() {
+    const lv = levels[ed.slot], anim = Math.floor(state.frame / 20) % 2;
+    text('LEVEL EDITOR', W / 2 + 30, 19, '#ffe14a', 18);
+    edButton(ED_BACK, '◀ BACK', '#2b3a66', '#0b1230', 11);
+    text('LEVEL', 16, 53, '#3aa0ff', 12, 'left');
+    for (let i = 0; i < ED_SLOTS; i++) {
+      const r = edSlotRect(i), on = i === ed.slot;
+      ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? '#ffe14a' : levelCount(i) ? '#5d7cff' : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text(String(i + 1), r.x + r.w / 2, r.y + r.h / 2 + 1, on ? '#fff' : '#8a94b0', 14);
+    }
+    // grid
+    ctx.fillStyle = 'rgba(11,18,48,0.75)'; ctx.fillRect(ED_X, ED_Y, ED_COLS * ED_CW, ED_ROWS * ED_CH);
+    ctx.strokeStyle = '#1a2550'; ctx.lineWidth = 1;
+    for (let r = 0; r <= ED_ROWS; r++) { ctx.beginPath(); ctx.moveTo(ED_X, ED_Y + r * ED_CH); ctx.lineTo(ED_X + ED_COLS * ED_CW, ED_Y + r * ED_CH); ctx.stroke(); }
+    for (let c = 0; c <= ED_COLS; c++) { ctx.beginPath(); ctx.moveTo(ED_X + c * ED_CW, ED_Y); ctx.lineTo(ED_X + c * ED_CW, ED_Y + ED_ROWS * ED_CH); ctx.stroke(); }
+    lv.grid.forEach((row, r) => {
+      for (let c = 0; c < ED_COLS; c++) {
+        const t = ED_FROM_CODE[row[c]];
+        if (t) drawSprite(TYPES[t].frames[anim], ED_X + c * ED_CW + ED_CW / 2, ED_Y + r * ED_CH + ED_CH / 2);
+      }
+    });
+    // palette
+    for (let i = 0; i <= ED_TYPES.length; i++) {
+      const r = palRect(i), on = i === ed.tool;
+      ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? '#ffe14a' : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      if (i < ED_TYPES.length) {
+        ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.scale(0.85, 0.85);
+        drawSprite(TYPES[ED_TYPES[i]].frames[anim], 0, 0); ctx.restore();
+      } else {
+        ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 3; ctx.beginPath();
+        ctx.moveTo(r.x + 13, r.y + 13); ctx.lineTo(r.x + r.w - 13, r.y + r.h - 13);
+        ctx.moveTo(r.x + r.w - 13, r.y + 13); ctx.lineTo(r.x + 13, r.y + r.h - 13); ctx.stroke();
+      }
+    }
+    if (ed.tool < ED_TYPES.length) {
+      const t = ED_TYPES[ed.tool], info = ALIEN_INFO[t];
+      text(info.name, 24, 354, TYPES[t].color, 14, 'left');
+      text('HP ' + hpFor(t, 0) + ' · ' + TYPES[t].pts.join(' / ') + ' PTS', W - 24, 354, '#8a94b0', 11, 'right');
+      text(info.desc, 24, 372, '#fff', 10, 'left');
+    } else {
+      text('ERASER', 24, 354, '#ff5d7c', 14, 'left');
+      text('TAP OR DRAG OVER ALIENS TO REMOVE THEM', 24, 372, '#fff', 10, 'left');
+    }
+    // speed
+    text('SPEED', 24, 404, '#3aa0ff', 13, 'left');
+    edButton(ED_SPEED_L, '◀', '#2b3a66', '#0b1230', 14);
+    edButton(ED_SPEED_R, '▶', '#2b3a66', '#0b1230', 14);
+    const tier = TIERS[lv.tier];
+    text(tier.name, (ED_SPEED_L.x + ED_SPEED_L.w + ED_SPEED_R.x) / 2, 404, tier.color, 14);
+    for (const t of ED_TOOLS) edButton(t, t.label, '#5d7cff');
+    const n = levelCount(ed.slot);
+    edButton(ED_PLAY, n ? 'PLAY LEVEL ' + (ed.slot + 1) + '  (' + n + ' ALIENS)' : 'PLACE ALIENS TO PLAY', n ? '#6cff6c' : '#2b3a66', n ? '#0f3a17' : '#0b1230', 16);
+    if (ed.msgT > 0) { ed.msgT--; text(ed.msg, W / 2, 540, '#ff9aa8', 13); }
+    else text('TAP OR DRAG ON THE GRID · TAP AGAIN TO ERASE', W / 2, 540, '#8a94b0', 10);
+    text('SAVED AUTOMATICALLY ON THIS DEVICE', W / 2, 558, '#5a6380', 9);
   }
 
   // ---------------------------------------------------------------- invade mode
@@ -1482,7 +1796,9 @@
     popups = popups.filter(p => { p.y -= 0.3; return --p.life > 0; });
 
     if (state.mode === 'title' || state.mode === 'guide') { sway = Math.sin(state.frame / 60) * 30; return; }
-    if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) state.mode = 'title'; return; }
+    if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom) openEditor(); else state.mode = 'title'; } return; }
+    if (state.mode === 'customDone') { state.timer++; return; }
+    if (state.mode === 'editor') return;
     if (state.mode === 'paused') {
       if (giveUpHold.pointer !== null || giveUpHold.key) {
         if (++giveUpHold.frames >= GIVEUP_FRAMES) giveUp();
@@ -1580,7 +1896,7 @@
     if (player.alive && player.invuln === 0) {
       for (const b of enemyBullets) {
         if (b.fake) continue; // decoy bullets pass right through
-        if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) {
+        if (Math.abs(b.x - player.x) < (b.bomb ? 16 : 12) && Math.abs(b.y - player.y) < (b.bomb ? 16 : 14)) {
           enemyBullets.splice(enemyBullets.indexOf(b), 1); // a bullet can only hit you once
           hitPlayer(); break;
         }
@@ -1597,7 +1913,10 @@
     // wave cleared
     if (enemies.length === 0) {
       state.timer++;
-      if (state.timer > 120) openShop();
+      if (state.timer > 120) {
+        if (state.custom) { state.mode = 'customDone'; state.timer = 0; Sound.extra(); }
+        else openShop();
+      }
     }
   }
 
@@ -1632,6 +1951,7 @@
     }
     ctx.globalAlpha = 1;
 
+    if (state.mode === 'editor') { drawEditor(); return; }
     if (inv && (state.mode === 'invade' || state.mode === 'invadeOver' || (state.mode === 'paused' && state.pausedFrom === 'invade'))) {
       drawInvade();
       if (state.mode === 'paused') drawPauseOverlay();
@@ -1644,10 +1964,11 @@
     text('HIGH SCORE', W / 2, 16, '#ff3b3b', 14);
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
     if (state.mode !== 'title' && state.mode !== 'guide') {
-      text('WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
+      text(state.custom ? 'LEVEL ' + (state.custom.slot + 1) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
-      text(MODES[state.gameMode].name, 16, 52, MODES[state.gameMode].color, 11, 'left');
+      if (state.custom) text('MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
+      else text(MODES[state.gameMode].name, 16, 52, MODES[state.gameMode].color, 11, 'left');
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
         ctx.drawImage(LIFE_IMG, 12 + i * 30, H - 28);
@@ -1694,6 +2015,12 @@
       ctx.globalAlpha = 1;
     }
     for (const b of enemyBullets) {
+      if (b.bomb) {
+        ctx.fillStyle = '#ffa030'; ctx.fillRect(b.x - 4, b.y - 5, 8, 10);
+        ctx.fillStyle = state.frame % 10 < 5 ? '#ffe14a' : '#ff3b3b'; ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+        continue;
+      }
+      if (b.lance) { ctx.fillStyle = '#3aa0ff'; ctx.fillRect(b.x - 1, b.y - 8, 3, 16); continue; }
       ctx.fillStyle = b.homing ? '#ffa030' : (b.fake && state.up.scanner) ? '#555b6e' : '#ffffff';
       ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8);
     }
@@ -1707,15 +2034,25 @@
     for (const p of popups) text(p.text, p.x, p.y, '#ffe14a', 14);
 
     if (state.mode === 'playing' && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
-      text('WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
+      text(state.custom ? 'LEVEL ' + (state.custom.slot + 1) : 'WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
       const tier = TIERS[tierFor(state.wave)];
-      if (((state.wave - 1) % 5 === 0 && state.wave > 1 && !isMega()) || state.wave === MEGA_START) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
+      if (!state.custom && ((state.wave - 1) % 5 === 0 && state.wave > 1 && !isMega()) || state.wave === MEGA_START) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
       text(tier.name, W / 2, H / 2 + 96, tier.color, 20);
       const feat = MEGA_FEATURES.find(f => f.wave === state.wave);
-      if (feat) { text('NEW THREAT: ' + feat.name, W / 2, H / 2 + 124, '#ff9aa8', 15); text(feat.desc, W / 2, H / 2 + 144, '#fff', 10); }
+      const na = state.custom ? null : NEW_ALIENS.find(a => a.wave === state.wave);
+      if (na && !feat) {
+        text('NEW ALIEN: ' + ALIEN_INFO[na.type].name, W / 2, H / 2 + 124, TYPES[na.type].color, 15);
+        text(ALIEN_INFO[na.type].desc, W / 2, H / 2 + 144, '#fff', 10);
+      } else if (feat) { text('NEW THREAT: ' + feat.name, W / 2, H / 2 + 124, '#ff9aa8', 15); text(feat.desc, W / 2, H / 2 + 144, '#fff', 10); }
       else if (isMega()) text('HARDER EVERY WAVE', W / 2, H / 2 + 124, '#ff9aa8', 13);
     }
-    if (enemies.length === 0 && state.mode === 'playing') text('WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
+    if (enemies.length === 0 && state.mode === 'playing') text(state.custom ? 'LEVEL CLEARED' : 'WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
+    if (state.mode === 'customDone') {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+      text('LEVEL ' + (state.custom.slot + 1) + ' CLEARED!', W / 2, H / 2 - 30, '#6cff6c', 28);
+      text('SCORE ' + state.score + ' · SHIPS LEFT ' + state.lives, W / 2, H / 2 + 10, '#fff', 14);
+      if (state.timer > 40) text(isTouch ? 'TAP TO GO BACK TO THE EDITOR' : 'PRESS ENTER FOR THE EDITOR', W / 2, H / 2 + 50, '#ffe14a', 13);
+    }
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
     if (state.mode === 'shop') drawShop();
     if (state.mode === 'paused') drawPauseOverlay();
@@ -1740,10 +2077,10 @@
       text(isTouch ? 'HOLD TO GIVE UP' : 'HOLD G TO GIVE UP', W / 2, g.y + g.h + 16, '#ff9aa8', 11);
   }
 
-  const GAME_Y = 166, GAME_H = 52, GAME_W = 190;
-  const gameX = i => W / 2 - GAME_W - 5 + i * (GAME_W + 10);
+  const GAME_Y = 166, GAME_H = 52, GAME_W = 136;
+  const gameX = i => 12 + i * (GAME_W + 8);
   function gameAt(p) {
-    for (let i = 0; i < 2; i++) if (inRect(p, { x: gameX(i) - 3, y: GAME_Y - 4, w: GAME_W + 6, h: GAME_H + 8 })) return i;
+    for (let i = 0; i < 3; i++) if (inRect(p, { x: gameX(i) - 3, y: GAME_Y - 4, w: GAME_W + 6, h: GAME_H + 8 })) return i;
     return -1;
   }
 
@@ -1752,27 +2089,21 @@
     text('SWARM', W / 2, 110, '#ff3b3b', 46);
     text('CHOOSE GAME', W / 2, 150, '#3aa0ff', 14);
     const invading = state.gameType === 'invade';
-    [['DEFEND', 'YOU FLY THE SHIP', '#6cff6c'], ['INVADE', 'YOU SEND THE ALIENS', '#ff7ad9']].forEach(([name, sub, c], i) => {
-      const x = gameX(i), on = (i === 1) === invading;
+    [['DEFEND', 'FLY THE SHIP', '#6cff6c'], ['INVADE', 'SEND THE ALIENS', '#ff7ad9'], ['EDITOR', 'BUILD LEVELS', '#ffe14a']].forEach(([name, sub, c], i) => {
+      const x = gameX(i), on = i < 2 && (i === 1) === invading;
       ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(x, GAME_Y, GAME_W, GAME_H);
       ctx.strokeStyle = on ? c : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(x, GAME_Y, GAME_W, GAME_H);
       text(name, x + GAME_W / 2, GAME_Y + 19, on ? c : '#8a94b0', 18);
       text(sub, x + GAME_W / 2, GAME_Y + 39, on ? '#fff' : '#5a6380', 10);
     });
-    if (!isTouch) text('↑ ↓ TO SWITCH', W / 2, GAME_Y + GAME_H + 12, '#5a6380', 10);
+    if (!isTouch) text('↑ ↓ TO SWITCH · E = EDITOR', W / 2, GAME_Y + GAME_H + 12, '#5a6380', 10);
     const anim = Math.floor(state.frame / 20) % 2;
     if (!invading) {
       text('SCORE: IN FORMATION / DIVING', W / 2, 252, '#3aa0ff', 13);
-      const rows = [
-        ['commander', '60 / 150-800'],
-        ['warden', '50 / 100'],
-        ['striker', '40 / 80'],
-        ['drone', '30 / 60']
-      ];
-      rows.forEach(([t, pts], i) => {
-        const y = 282 + i * 32;
-        drawSprite(TYPES[t].frames[anim], W / 2 - 100, y);
-        text(pts, W / 2 + 40, y, '#fff', 16);
+      ['commander', 'warden', 'striker', 'drone', 'guardian', 'lancer', 'bomber', 'weaver'].forEach((t, i) => {
+        const x = i < 4 ? 50 : 250, y = 280 + (i % 4) * 30;
+        drawSprite(TYPES[t].frames[anim], x, y);
+        text(t === 'commander' ? '60 / 150-800' : TYPES[t].pts.join(' / '), x + 32, y, '#fff', 13, 'left');
       });
     } else {
       [['YOU CONTROL THE ALIENS. A BOT FLIES THE SHIP.', '#fff'],
@@ -1820,7 +2151,7 @@
     ['EVERY ALIEN IS ARMORED.'],
     ['ENDLESS: HARDER EVERY WAVE. INSTANT RESPAWN.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
   ];
-  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', '5 WAVES', 'UPGRADES', 'MEGA', 'INVADE'];
+  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', '5 WAVES', 'UPGRADES', 'MEGA', 'INVADE', 'ALIENS'];
 
   function guideLines(lines, y0, step = 17, size = 11) {
     lines.forEach((l, i) => {
@@ -1837,7 +2168,7 @@
       const x = 24 + i * ((W - 48) / GUIDE_PAGES.length), w = (W - 48) / GUIDE_PAGES.length - 4;
       ctx.fillStyle = i === page ? '#1d2d6b' : '#0b1230';
       ctx.fillRect(x, 88, w, 22);
-      text(name, x + w / 2, 99, i === page ? '#fff' : '#8a94b0', 9);
+      text(name, x + w / 2, 99, i === page ? '#fff' : '#8a94b0', 8);
     });
 
     if (page === 0) {
@@ -1919,6 +2250,17 @@
         const when = it.tier === 0 ? 'FROM THE START' : TIERS[it.tier].name + ' (WAVE ' + (it.tier * 5 + 1) + ')';
         text(it.desc + ' · ' + when, 24, y + 12, it.tier === 6 ? '#ff2a2a' : it.tier ? '#ff7ad9' : '#8a94b0', 8, 'left');
       });
+    } else if (page === 6) {
+      const anim = Math.floor(state.frame / 20) % 2;
+      ED_TYPES.forEach((t, i) => {
+        const y = 132 + i * 46, info = ALIEN_INFO[t];
+        drawSprite(TYPES[t].frames[anim], 42, y + 6);
+        text(info.name, 72, y, TYPES[t].color, 13, 'left');
+        text(TYPES[t].pts.join(' / ') + ' PTS', W - 24, y, '#fff', 11, 'right');
+        text(info.desc, 72, y + 14, '#fff', 9, 'left');
+        text(info.wave > 1 ? 'JOINS AT WAVE ' + info.wave : 'FROM WAVE 1', W - 24, y + 14, '#8a94b0', 9, 'right');
+      });
+      text('BUILD YOUR OWN WAVES: START SCREEN ▶ EDITOR', W / 2, 512, '#ffe14a', 10);
     } else if (page === 5) {
       text('INVADE MODE', W / 2, 130, '#ff7ad9', 18);
       guideLines([
@@ -1987,5 +2329,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop };
 })();

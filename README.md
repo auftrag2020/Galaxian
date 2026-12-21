@@ -68,6 +68,23 @@ From wave 31 the game never stops getting harder: every single wave is tougher t
 
 Mega Insane upgrades: **Scanner** reveals decoys and their fake shots, **Time Warp** slows aliens and their shots by 25%, and **Phoenix** saves you once per wave with a nova that wipes out the attack. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
 
+## Aliens
+
+| Alien | Points (formation / diving) | Joins at | What it does |
+| --- | --- | --- | --- |
+| Drone | 30 / 60 | wave 1 | The basic diver |
+| Striker | 40 / 80 | wave 1 | A quicker, tougher diver |
+| Warden | 50 / 100 | wave 1 | Escorts commanders on their dives |
+| Commander | 60 / 150-800 | wave 1 | Dives with 2 escorts for big points |
+| Weaver | 40 / 90 | wave 3 | Zigzags side to side while it dives |
+| Bomber | 50 / 120 | wave 6 | Drops big slow bombs straight down |
+| Lancer | 50 / 100 | wave 9 | Snipes fast blue shots from the formation |
+| Guardian | 80 / 200 | wave 12 | Heavy armor (+2 HP), slow ramming dive |
+
+## Level editor
+
+Tap **EDITOR** on the start screen (E on a keyboard). Pick an alien from the bar under the grid, then tap or drag on the 10x6 grid to place it; tapping a cell that already has that alien erases it, and the X tool erases anything. Set the level's speed (Normal up to Mega Insane), and use Clear, Mirror (copies the left half onto the right) or Classic (the standard formation). There are 6 level slots, saved automatically on the device. Tap **PLAY** to fly your level; clearing it or losing takes you back to the editor. Your own levels don't count toward the high score.
+
 ## Invade mode
 
 Pick **INVADE** on the start screen to swap sides: you send the aliens and a bot flies the ship. Destroy all of the ship's lives before the 3:00 clock runs out. The difficulty buttons set how good the bot is (Easy 7 ships, Medium 7, Hard 8, Super Hard 9, and it dodges and aims better at each step).
