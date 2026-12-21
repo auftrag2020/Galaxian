@@ -929,7 +929,18 @@
   // the clock runs out. The difficulty buttons set how good the bot is.
   const INV_TIME = 180 * 60;            // 3 minute match
   const INV_OVERDRIVE = 60 * 60;        // last minute: energy fills twice as fast
-  const INV_MAX_E = 10, INV_REGEN = 84; // frames per energy point
+  const INV_MAX_E = 10, INV_REGEN = 36; // frames per energy point
+  // The ship gets a new upgrade every 20 seconds.
+  const BOT_UPGRADES = [
+    { at: 20,  name: 'THRUSTERS',     apply: s => { s.engine = 1; } },
+    { at: 40,  name: 'TWIN CANNON',   apply: s => { s.twin = true; } },
+    { at: 60,  name: 'SHIELD',        apply: s => { s.shield = 1; } },
+    { at: 80,  name: 'RAPID FIRE',    apply: s => { s.rapid = 1; } },
+    { at: 100, name: 'SPREAD SHOT',   apply: s => { s.spread = true; } },
+    { at: 120, name: 'WINGMAN + SHIELD', apply: s => { s.wing = true; s.shield = 1; } },
+    { at: 140, name: 'PIERCER',       apply: s => { s.pierce = 1; } },
+    { at: 160, name: 'MAX POWER + SHIELD', apply: s => { s.rapid = 2; s.engine = 2; s.shield = 1; } }
+  ];
   const TRAY_Y = 436, SHIP_Y = 398, ZONE_TOP = 66, ZONE_BOT = 300;
   const IC_W = 86, IC_H = 96, IC_Y = 472, IC_GAP = 6;
   const NEXT_RECT = { x: 10 + 4 * (IC_W + IC_GAP), y: 492, w: 58, h: 72 };
@@ -939,10 +950,10 @@
   // Bot skill per difficulty: look = frames it predicts ahead, think = frames between
   // decisions, aim = how close (px) a target must line up before it shoots.
   const BOTS = [
-    { lives: 3, look: 12, think: 16, aim: 22, wobble: 40, speed: 2.8, trigger: 0.3 },
-    { lives: 3, look: 20, think: 9,  aim: 15, wobble: 24, speed: 3.1, trigger: 0.5 },
-    { lives: 4, look: 28, think: 5,  aim: 10, wobble: 12, speed: 3.4, trigger: 0.7 },
-    { lives: 5, look: 38, think: 2,  aim: 7,  wobble: 4,  speed: 3.7, trigger: 0.9 }
+    { lives: 7, look: 12, think: 16, aim: 22, wobble: 40, speed: 2.8, trigger: 0.3 },
+    { lives: 7, look: 20, think: 9,  aim: 15, wobble: 24, speed: 3.1, trigger: 0.5 },
+    { lives: 8, look: 28, think: 5,  aim: 10, wobble: 12, speed: 3.4, trigger: 0.7 },
+    { lives: 9, look: 38, think: 2,  aim: 7,  wobble: 4,  speed: 3.7, trigger: 0.9 }
   ];
   const CARDS = [
     { id: 'drone',   name: 'DRONE',    cost: 1, icon: 'drone',     desc: '1 DRONE DIVES AT THE SHIP' },
@@ -977,9 +988,9 @@
     const bot = BOTS[state.gameMode];
     const deck = CARDS.map(c => c.id).sort(() => Math.random() - 0.5);
     inv = {
-      t: INV_TIME, energy: 5, regen: 0, hand: deck.slice(0, 4), queue: deck.slice(4),
+      t: INV_TIME, energy: 8, regen: 0, hand: deck.slice(0, 4), queue: deck.slice(4),
       sel: -1, drag: null, aimX: W / 2, played: 0, kills: 0, won: false, msg: '', msgT: 0,
-      ship: { x: W / 2, y: SHIP_Y, lives: bot.lives, invuln: 90, cd: 0, jam: 0, shield: 0, twin: false, rapid: 0, target: W / 2, plan: 0, wob: 0 }
+      ship: { x: W / 2, y: SHIP_Y, lives: bot.lives, invuln: 90, cd: 0, jam: 0, shield: 0, twin: false, rapid: 0, spread: false, wing: false, pierce: 0, engine: 0, ups: 0, wingCd: 0, target: W / 2, plan: 0, wob: 0 }
     };
     units = []; rainQueue = []; bullets = []; enemyBullets = []; particles = []; popups = [];
     state.mode = 'invade'; state.timer = 0;
@@ -1123,7 +1134,7 @@
   }
 
   function dangerFor(cx, bot) {
-    const sh = inv.ship, sp = bot.speed * (sh.jam ? 1 : 1);
+    const sh = inv.ship, sp = bot.speed * (1 + 0.15 * sh.engine);
     let x = sh.x, cost = 0;
     for (let t = 1; t <= bot.look; t += 2) {
       x += clamp(cx - x, -sp * 2, sp * 2);
@@ -1174,17 +1185,28 @@
       const stay = dangerFor(sh.x, bot) + Math.abs(sh.x - want) * 0.08;
       sh.target = stay <= bestCost ? sh.x : best;
     }
-    sh.x = clamp(sh.x + clamp(sh.target - sh.x, -bot.speed, bot.speed), 22, W - 22);
+    const spd = bot.speed * (1 + 0.15 * sh.engine);
+    sh.x = clamp(sh.x + clamp(sh.target - sh.x, -spd, spd), 22, W - 22);
     // shoot
     if (sh.jam > 0) return;
-    const maxShots = (1 + sh.rapid) * (sh.twin ? 2 : 1);
-    if (sh.cd === 0 && bullets.length < maxShots) {
-      const lined = units.some(u => u.y < sh.y - 30 && Math.abs(leadX(u) - sh.x) < bot.aim);
-      if (lined && Math.random() < bot.trigger) {
-        if (sh.twin) bullets.push({ x: sh.x - 8, y: sh.y - 12, vx: 0 }, { x: sh.x + 8, y: sh.y - 12, vx: 0 });
-        else bullets.push({ x: sh.x, y: sh.y - 18, vx: 0 });
-        sh.cd = 12 - sh.rapid * 3;
-        Sound.shoot();
+    const perShot = (sh.twin ? 2 : 1) + (sh.spread ? 2 : 0);
+    const maxShots = (1 + sh.rapid) * perShot;
+    const mine = bullets.filter(b => !b.wing).length;
+    const lined = units.some(u => u.y < sh.y - 30 && Math.abs(leadX(u) - sh.x) < bot.aim);
+    if (sh.cd === 0 && mine + perShot <= maxShots && lined && Math.random() < bot.trigger) {
+      const pierce = sh.pierce;
+      if (sh.twin) bullets.push({ x: sh.x - 8, y: sh.y - 12, vx: 0, pierce }, { x: sh.x + 8, y: sh.y - 12, vx: 0, pierce });
+      else bullets.push({ x: sh.x, y: sh.y - 18, vx: 0, pierce });
+      if (sh.spread) bullets.push({ x: sh.x - 6, y: sh.y - 10, vx: -2.2, pierce }, { x: sh.x + 6, y: sh.y - 10, vx: 2.2, pierce });
+      sh.cd = 12 - sh.rapid * 3;
+      Sound.shoot();
+    }
+    // wingman: fires at whatever is above it
+    if (sh.wing) {
+      if (sh.wingCd > 0) sh.wingCd--;
+      const wx = clamp(sh.x - 32, 12, W - 12);
+      if (!sh.wingCd && !bullets.some(b => b.wing) && units.some(u => u.y < sh.y - 30 && Math.abs(leadX(u) - wx) < 14)) {
+        bullets.push({ x: wx, y: sh.y - 8, vx: 0, pierce: 0, wing: true }); sh.wingCd = 14;
       }
     }
   }
@@ -1210,9 +1232,13 @@
     inv.t--;
     // the ship powers up as the match goes on
     const elapsed = INV_TIME - inv.t;
-    if (elapsed === 60 * 60) { sh.twin = true; inv.msg = 'SHIP UPGRADE: TWIN CANNON'; inv.msgT = 120; Sound.extra(); }
-    if (elapsed === 120 * 60) { sh.rapid = 1; sh.shield = 1; inv.msg = 'SHIP UPGRADE: RAPID FIRE + SHIELD'; inv.msgT = 120; Sound.extra(); }
-    if (inv.t === INV_OVERDRIVE) { inv.msg = 'OVERDRIVE: ENERGY x2'; inv.msgT = 120; Sound.extra(); }
+    const nextUp = BOT_UPGRADES[sh.ups];
+    if (nextUp && elapsed >= nextUp.at * 60) {
+      nextUp.apply(sh); sh.ups++;
+      inv.msg = 'SHIP UPGRADE: ' + nextUp.name; inv.msgT = 120; Sound.extra();
+      explode(sh.x, sh.y, '#3aa0ff', 20, 3);
+    }
+    if (inv.t === INV_OVERDRIVE) Sound.extra();
     if (inv.msgT > 0) inv.msgT--;
     // energy
     if (inv.energy < INV_MAX_E) {
@@ -1224,7 +1250,7 @@
     rainQueue = rainQueue.filter(r => r.at > 0);
 
     updateBot();
-    bullets = bullets.filter(b => { b.y -= 9; return b.y > -10; });
+    bullets = bullets.filter(b => { b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10; });
     enemyBullets = enemyBullets.filter(b => { b.x += b.vx; b.y += b.vy; return b.y < TRAY_Y; });
     for (const u of units.slice()) updateUnit(u);
     units = units.filter(u => u.y < TRAY_Y + 10 && u.y > -40);
@@ -1233,7 +1259,7 @@
     for (const b of bullets.slice()) {
       const u = units.find(u => Math.abs(b.x - u.x) < 15 && Math.abs(b.y - u.y) < 13);
       if (!u) continue;
-      bullets.splice(bullets.indexOf(b), 1);
+      if (b.pierce > 0) b.pierce--; else bullets.splice(bullets.indexOf(b), 1);
       if (u.fake) { units.splice(units.indexOf(u), 1); explode(u.x, u.y, '#8a94b0', 10, 2); continue; }
       if (--u.hp > 0) { u.flash = 8; Sound.tone('square', 900, 600, 0.06, 0.04); continue; }
       units.splice(units.indexOf(u), 1);
@@ -1339,7 +1365,10 @@
     text(fmtTime(inv.t), W / 2, 20, od && Math.floor(state.frame / 15) % 2 ? '#ff7ad9' : '#fff', 24);
     if (od) text('OVERDRIVE', W / 2, 42, '#ff7ad9', 10);
     text('SHIP', W - 58, 14, '#ff3b3b', 11, 'right');
-    for (let i = 0; i < sh.lives; i++) ctx.drawImage(LIFE_IMG, W - 64 - (i + 1) * 22, 24, 20, 20 * LIFE_IMG.height / LIFE_IMG.width);
+    ctx.drawImage(LIFE_IMG, W - 112, 22, 20, 20 * LIFE_IMG.height / LIFE_IMG.width);
+    text('x' + sh.lives, W - 88, 32, '#fff', 16, 'left');
+    const nu = BOT_UPGRADES[sh.ups];
+    if (nu) text('UPGRADE IN ' + Math.max(0, Math.ceil(nu.at - (INV_TIME - inv.t) / 60)) + 'S', W - 8, 50, '#3aa0ff', 9, 'right');
     // pause button
     const pb = INV_PAUSE;
     ctx.fillStyle = '#0b1230'; ctx.fillRect(pb.x, pb.y, pb.w, pb.h);
@@ -1365,6 +1394,7 @@
     }
     if (sh.lives > 0 && (sh.invuln === 0 || Math.floor(sh.invuln / 5) % 2 === 0)) {
       drawSprite(PLAYER_IMG, sh.x, sh.y);
+      if (sh.wing) drawSprite(LIFE_IMG, clamp(sh.x - 32, 12, W - 12), sh.y + 4);
       if (sh.shield > 0) {
         ctx.strokeStyle = `rgba(58,160,255,${0.5 + 0.3 * Math.sin(state.frame / 6)})`; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(sh.x, sh.y, 26, 0, Math.PI * 2); ctx.stroke();
@@ -1374,13 +1404,14 @@
         for (let k = 0; k < 3; k++) ctx.fillRect(sh.x + rand(-14, 14), sh.y + rand(-16, 10), 3, 3);
       }
     }
-    for (const b of bullets) { ctx.fillStyle = '#ffe14a'; ctx.fillRect(b.x - 1, b.y - 6, 3, 12); }
+    for (const b of bullets) { ctx.fillStyle = b.wing ? '#6cff6c' : b.pierce > 0 ? '#2ee6d6' : '#ffe14a'; ctx.fillRect(b.x - 1, b.y - 6, 3, 12); }
     for (const b of enemyBullets) { ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8); }
     for (const p of particles) {
       ctx.globalAlpha = Math.min(1, p.life / 20); ctx.fillStyle = p.color; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
     }
     ctx.globalAlpha = 1;
     for (const p of popups) text(p.text, p.x, p.y, '#ffe14a', 14);
+    if (inv.t <= INV_OVERDRIVE && inv.t > INV_OVERDRIVE - 150) text('OVERDRIVE: ENERGY x2', W / 2, 356, '#ff7ad9', 16);
     if (inv.msgT > 0) text(inv.msg, W / 2, 330, inv.msg.startsWith('NOT') ? '#ff9aa8' : '#ffe14a', 14);
     if (state.mode === 'invade' && inv.t > INV_TIME - 150) {
       text('DESTROY THE SHIP!', W / 2, 200, '#ff7ad9', 22);
@@ -1888,10 +1919,10 @@
         'THE ALIENS AND A BOT FLIES THE SHIP. DESTROY',
         'ALL ITS SHIPS BEFORE THE 3:00 CLOCK RUNS OUT.',
         ['BOT SHIPS: ' + MODES.map((m, i) => m.name + ' ' + BOTS[i].lives).join(' · '), '#8a94b0'],
-        ['ENERGY +1 EVERY 1.4S (MAX 10), x2 IN THE LAST MINUTE.', '#d050ff'],
+        ['ENERGY +1 EVERY ' + (INV_REGEN / 60).toFixed(1) + 'S (MAX 10), x2 IN THE LAST MINUTE.', '#d050ff'],
         'TAP A CARD, THEN TAP OR DRAG WHERE TO DROP IT.',
-        ['SHIP UPGRADES: TWIN CANNON AT 2:00 LEFT,', '#ff9aa8'],
-        ['RAPID FIRE + SHIELD AT 1:00 LEFT.', '#ff9aa8']
+        ['THE SHIP GETS A NEW UPGRADE EVERY 20S: THRUSTERS,', '#ff9aa8'],
+        ['TWIN, SHIELD, RAPID, SPREAD, WINGMAN, PIERCER, MAX.', '#ff9aa8']
       ], 154, 15, 10);
       CARDS.forEach((c, i) => {
         const y = 290 + i * 28;

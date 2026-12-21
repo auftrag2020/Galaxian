@@ -68,9 +68,11 @@ Mega Insane upgrades: **Scanner** reveals decoys and their fake shots, **Time Wa
 
 ## Invade mode
 
-Pick **INVADE** on the start screen to swap sides: you send the aliens and a bot flies the ship. Destroy all of the ship's lives before the 3:00 clock runs out. The difficulty buttons set how good the bot is (Easy 3 ships, Medium 3, Hard 4, Super Hard 5, and it dodges and aims better at each step).
+Pick **INVADE** on the start screen to swap sides: you send the aliens and a bot flies the ship. Destroy all of the ship's lives before the 3:00 clock runs out. The difficulty buttons set how good the bot is (Easy 7 ships, Medium 7, Hard 8, Super Hard 9, and it dodges and aims better at each step).
 
-Energy fills by 1 every 1.4 seconds (max 10) and twice as fast in the last minute. Tap a card, then tap (or drag it) anywhere above the ship to drop it there. You hold 4 cards; a played card goes to the back of the deck and the NEXT card takes its place. The ship gets a twin cannon with 2:00 left, then rapid fire and a shield with 1:00 left.
+You start with 8 energy, and it fills by 1 every 0.6 seconds (max 10), twice as fast in the last minute. Tap a card, then tap (or drag it) anywhere above the ship to drop it there. You hold 4 cards; a played card goes to the back of the deck and the NEXT card takes its place.
+
+The ship gets a new upgrade every 20 seconds (a countdown shows the next one): thrusters, twin cannon, shield, rapid fire, spread shot, wingman + shield, piercing shots, then max power + shield.
 
 | Card | Energy | What it does |
 | --- | --- | --- |
