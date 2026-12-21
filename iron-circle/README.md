@@ -32,7 +32,7 @@ During a battle the arena fills the whole screen.
 
 Hull and shield bars and the battle map sit in the top left corner. Back on the menus, the phone's Back button returns to the main menu, and from there closes the app.
 
-A save file is kept in [`saves/`](saves/). To load it on your phone, download [iron-circle-save-2026-12-21.json](https://github.com/auftrag2020/Galaxian/raw/main/iron-circle/saves/iron-circle-save-2026-12-21.json), then in the game open **Save Data**, tap **Choose save file** and pick it.
+A save file is kept in [`saves/`](saves/). To load it on your phone, download [iron-circle-save-2026-12-21.zip](https://raw.githubusercontent.com/auftrag2020/Galaxian/main/iron-circle/saves/iron-circle-save-2026-12-21.zip) and unzip it (tap it in your Files app, then Extract). Then in the game open **Save Data**, tap **Choose save file** and pick the .json file.
 
 Save backups made in the **Save Data** page go to your phone's **Downloads** folder, and **Choose save file** opens the phone's file picker.
 
