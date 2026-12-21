@@ -3,6 +3,9 @@ package com.ironcircle.tankroyale;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
@@ -26,6 +29,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** Hosts the HTML5 game from the app's assets in a full-screen WebView. */
 public class MainActivity extends Activity {
@@ -91,8 +96,33 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Called from the page (mobile.js) to save a backup or crash report. */
+    /** Called from the page: clipboard for save codes, and saving backup files. */
     private class Bridge {
+        @JavascriptInterface
+        public String readClipboard() {
+            final String[] out = {""};
+            final CountDownLatch done = new CountDownLatch(1);
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData clip = cm != null ? cm.getPrimaryClip() : null;
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence t = clip.getItemAt(0).coerceToText(MainActivity.this);
+                    out[0] = t != null ? t.toString() : "";
+                }
+                done.countDown();
+            });
+            try { done.await(2, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+            return out[0];
+        }
+
+        @JavascriptInterface
+        public void copyText(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Iron Circle save code", text));
+            });
+        }
+
         @JavascriptInterface
         public void saveFile(String name, String text) {
             String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
