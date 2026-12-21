@@ -885,9 +885,9 @@ function afterChange() { lastHtml = ''; renderSheet(); updateHud(true); }
 // ---------------------------------------------------------------- UI
 const $ = id => document.getElementById(id);
 const sheetWrap = $('sheetWrap'), sheetBody = $('sheetBody'), sheetTitle = $('sheetTitle');
-let panel = null, panelArg = null, lastHtml = '';
+let panel = null, panelArg = null, lastHtml = '', openedAt = 0;
 function openPanel(p, arg) {
-  panel = p; panelArg = arg || null; lastHtml = '';
+  panel = p; panelArg = arg || null; lastHtml = ''; openedAt = performance.now();
   sheetWrap.classList.add('show');
   renderSheet();
   sheetBody.scrollTop = 0;
@@ -895,7 +895,12 @@ function openPanel(p, arg) {
 }
 function closeSheet() { panel = null; sheetWrap.classList.remove('show'); }
 $('sheetClose').onclick = closeSheet;
-sheetWrap.addEventListener('click', e => { if (e.target === sheetWrap) closeSheet(); });
+// Close on a backdrop tap only when the whole tap happened on the backdrop. The tap
+// that opened the panel (on the canvas) is followed by a click on the new backdrop,
+// which used to close the panel straight away.
+let backdropDown = false;
+sheetWrap.addEventListener('pointerdown', e => { backdropDown = e.target === sheetWrap && performance.now() - openedAt > 350; });
+sheetWrap.addEventListener('click', e => { if (e.target === sheetWrap && backdropDown) closeSheet(); backdropDown = false; });
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { if (panel === b.dataset.panel) closeSheet(); else openPanel(b.dataset.panel); });
 
 function btn(act, label, cost, opts) {
