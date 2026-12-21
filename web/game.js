@@ -200,6 +200,10 @@
   };
   window.addEventListener('keydown', e => {
     Sound.init();
+    if (state.mode === 'invade') { invadeKey(e); return; }
+    if (state.mode === 'title' && ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
+      setGameType(state.gameType === 'invade' ? 'defend' : 'invade'); e.preventDefault(); return;
+    }
     if (state.mode === 'shop') {
       if (e.code === 'ArrowUp' || e.code === 'KeyW') shopMove(-1);
       else if (e.code === 'ArrowDown' || e.code === 'KeyS') shopMove(1);
@@ -294,6 +298,7 @@
   }
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
+    if (state.mode === 'invade') { invadePointerDown(e); return; }
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
@@ -303,6 +308,8 @@
     if (state.mode === 'title') {
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
+      const g = gameAt(p);
+      if (g >= 0) { setGameType(g ? 'invade' : 'defend'); return; }
       const t = TEXT_TOGGLE;
       if (p.x >= t.x - 6 && p.x <= t.x + t.w + 6 && p.y >= t.y - 6 && p.y <= t.y + t.h + 6) { toggleTextMode(); return; }
     }
@@ -316,16 +323,20 @@
   });
   // Give Up only counts while the finger stays on the button.
   canvas.addEventListener('pointermove', e => {
+    invadePointerMove(e);
     if (giveUpHold.pointer === e.pointerId && !inRect(canvasPoint(e), GIVEUP_RECT)) giveUpHold.pointer = null;
   });
   for (const type of ['pointerup', 'pointercancel']) {
-    window.addEventListener(type, e => { if (giveUpHold.pointer === e.pointerId) giveUpHold.pointer = null; });
+    window.addEventListener(type, e => {
+      if (giveUpHold.pointer === e.pointerId) giveUpHold.pointer = null;
+      if (type === 'pointerup') invadePointerUp(e); else if (inv) inv.drag = null;
+    });
   }
   // No long-press menus, text selection or their vibration anywhere in the page.
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('selectstart', e => e.preventDefault());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.mode === 'playing') togglePause();
+    if (document.hidden && (state.mode === 'playing' || state.mode === 'invade')) togglePause();
   });
 
   // ---------------------------------------------------------------- layout
@@ -509,12 +520,14 @@
 
   function onStartPressed() {
     if (state.mode === 'guide') { state.mode = 'title'; return; }
-    if (state.mode === 'title') startGame();
+    if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else startGame(); }
     else if (state.mode === 'gameover' && state.timer > 60) state.mode = 'title';
+    else if (state.mode === 'invadeOver' && state.timer > 60) { state.mode = 'title'; setInvading(false); }
   }
 
   function giveUp() {
     giveUpHold.pointer = null; giveUpHold.key = false; giveUpHold.frames = 0;
+    if (state.pausedFrom === 'invade') { endInvade(false); return; }
     if (player && player.alive) {
       explode(player.x, player.y, '#ffffff', 40, 4.5);
       player.alive = false;
@@ -529,8 +542,8 @@
     // On the start screen the pause button opens the guide instead.
     if (state.mode === 'title') { state.mode = 'guide'; state.guidePage = 0; return; }
     if (state.mode === 'guide') { state.mode = 'title'; return; }
-    if (state.mode === 'playing') state.mode = 'paused';
-    else if (state.mode === 'paused') state.mode = 'playing';
+    if (state.mode === 'playing' || state.mode === 'invade') { state.pausedFrom = state.mode; state.mode = 'paused'; if (inv) inv.drag = null; }
+    else if (state.mode === 'paused') state.mode = state.pausedFrom || 'playing';
   }
 
   function addScore(n) {
@@ -910,6 +923,522 @@
     else if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, cy + 58, '#8a94b0', 11);
   }
 
+  // ---------------------------------------------------------------- invade mode
+  // You command the swarm, a bot flies the ship. Energy fills over time; spend it on
+  // cards and drop each one wherever you like above the ship. Destroy the ship before
+  // the clock runs out. The difficulty buttons set how good the bot is.
+  const INV_TIME = 180 * 60;            // 3 minute match
+  const INV_OVERDRIVE = 60 * 60;        // last minute: energy fills twice as fast
+  const INV_MAX_E = 10, INV_REGEN = 84; // frames per energy point
+  const TRAY_Y = 436, SHIP_Y = 398, ZONE_TOP = 66, ZONE_BOT = 300;
+  const IC_W = 86, IC_H = 96, IC_Y = 472, IC_GAP = 6;
+  const NEXT_RECT = { x: 10 + 4 * (IC_W + IC_GAP), y: 492, w: 58, h: 72 };
+  const INV_PAUSE = { x: W - 44, y: 4, w: 38, h: 32 };
+  const INV_WINS_KEY = 'nebulaSwarmInvadeWins_';
+  const GAME_KEY = 'nebulaSwarmGameType';
+  // Bot skill per difficulty: look = frames it predicts ahead, think = frames between
+  // decisions, aim = how close (px) a target must line up before it shoots.
+  const BOTS = [
+    { lives: 3, look: 12, think: 16, aim: 22, wobble: 40, speed: 2.8, trigger: 0.3 },
+    { lives: 3, look: 20, think: 9,  aim: 15, wobble: 24, speed: 3.1, trigger: 0.5 },
+    { lives: 4, look: 28, think: 5,  aim: 10, wobble: 12, speed: 3.4, trigger: 0.7 },
+    { lives: 5, look: 38, think: 2,  aim: 7,  wobble: 4,  speed: 3.7, trigger: 0.9 }
+  ];
+  const CARDS = [
+    { id: 'drone',   name: 'DRONE',    cost: 1, icon: 'drone',     desc: '1 DRONE DIVES AT THE SHIP' },
+    { id: 'swarm',   name: 'SWARM',    cost: 3, icon: 'drone',     desc: '5 DRONES IN A V' },
+    { id: 'strike',  name: 'STRIKERS', cost: 3, icon: 'striker',   desc: '2 FAST LOOPING HUNTERS' },
+    { id: 'gunner',  name: 'GUNNER',   cost: 4, icon: 'warden',    desc: 'HOVERS 9S, SHOOTS NONSTOP (3 HP)' },
+    { id: 'tank',    name: 'TANK',     cost: 5, icon: 'commander', desc: 'SLOW, 7 HP, FIRES 3-SHOT FANS' },
+    { id: 'raid',    name: 'RAID',     cost: 6, icon: 'commander', desc: 'COMMANDER + 2 ESCORTS' },
+    { id: 'rain',    name: 'RAIN',     cost: 3, icon: 'rain',      desc: 'SHOWER OF SHOTS AROUND THE DROP' },
+    { id: 'decoys',  name: 'DECOYS',   cost: 2, icon: 'decoys',    desc: '4 FAKES THE BOT WASTES SHOTS ON' },
+    { id: 'emp',     name: 'EMP',      cost: 4, icon: 'emp',       desc: 'JAMS THE SHIP\'S GUN FOR 4S' }
+  ];
+  const cardById = id => CARDS.find(c => c.id === id);
+
+  state.gameType = localStorage.getItem(GAME_KEY) === 'invade' ? 'invade' : 'defend';
+  let inv = null;      // the running invade match
+  let units = [];      // your aliens in invade mode
+  let rainQueue = [];  // pending RAIN shots
+
+  function setGameType(t) {
+    state.gameType = t;
+    localStorage.setItem(GAME_KEY, t);
+    Sound.tone('square', t === 'invade' ? 900 : 500, t === 'invade' ? 900 : 500, 0.06, 0.05);
+  }
+  function setInvading(on) {
+    document.body.classList.toggle('invading', on);
+    resize();
+  }
+  const invWins = () => Number(localStorage.getItem(INV_WINS_KEY + state.gameMode)) || 0;
+
+  function startInvade() {
+    const bot = BOTS[state.gameMode];
+    const deck = CARDS.map(c => c.id).sort(() => Math.random() - 0.5);
+    inv = {
+      t: INV_TIME, energy: 5, regen: 0, hand: deck.slice(0, 4), queue: deck.slice(4),
+      sel: -1, drag: null, aimX: W / 2, played: 0, kills: 0, won: false, msg: '', msgT: 0,
+      ship: { x: W / 2, y: SHIP_Y, lives: bot.lives, invuln: 90, cd: 0, jam: 0, shield: 0, twin: false, rapid: 0, target: W / 2, plan: 0, wob: 0 }
+    };
+    units = []; rainQueue = []; bullets = []; enemyBullets = []; particles = []; popups = [];
+    state.mode = 'invade'; state.timer = 0;
+    setInvading(true);
+    Sound.start();
+  }
+
+  function endInvade(won) {
+    inv.won = won;
+    state.mode = 'invadeOver'; state.timer = 0;
+    if (won) {
+      localStorage.setItem(INV_WINS_KEY + state.gameMode, String(invWins() + 1));
+      explode(inv.ship.x, inv.ship.y, '#ffffff', 60, 5);
+      explode(inv.ship.x, inv.ship.y, '#ff3b3b', 40, 4);
+      Sound.boom(); Sound.extra();
+    } else {
+      Sound.tone('sawtooth', 500, 120, 0.8, 0.08);
+    }
+  }
+
+  // ---- your cards
+  function cardRectInv(i) { return { x: 10 + i * (IC_W + IC_GAP), y: IC_Y, w: IC_W, h: IC_H }; }
+  function cardAtInv(p) {
+    for (let i = 0; i < 4; i++) if (inRect(p, cardRectInv(i))) return i;
+    return -1;
+  }
+  const dropPoint = p => ({ x: clamp(p.x, 18, W - 18), y: clamp(p.y, ZONE_TOP, ZONE_BOT) });
+
+  function selectCard(i) {
+    inv.sel = inv.sel === i ? -1 : i;
+    Sound.tone('square', 700, 700, 0.04, 0.04);
+  }
+
+  function playCard(i, at) {
+    const card = cardById(inv.hand[i]);
+    if (inv.energy < card.cost) {
+      inv.msg = 'NOT ENOUGH ENERGY'; inv.msgT = 50;
+      Sound.tone('square', 200, 150, 0.12, 0.05);
+      return false;
+    }
+    inv.energy -= card.cost;
+    inv.queue.push(card.id);
+    inv.hand[i] = inv.queue.shift();
+    inv.sel = -1; inv.played++;
+    deploy(card.id, at.x, at.y);
+    return true;
+  }
+
+  function newUnit(type, x, y, o = {}) {
+    return Object.assign({ type, x, y, angle: Math.PI / 2, speed: 3, turn: 0.045, hp: 1, ai: 'dive',
+      shots: 1, fired: 0, cd: 20, fan: false, fake: false, life: 0, flash: 0, turned: 0, dir: x < W / 2 ? 1 : -1 }, o);
+  }
+
+  function deploy(id, x, y) {
+    explode(x, y, '#5d7cff', 12, 2);
+    Sound.dive();
+    switch (id) {
+      case 'drone': units.push(newUnit('drone', x, y, { speed: 3.3, shots: 1 })); break;
+      case 'swarm':
+        [[0, 0], [-22, -16], [22, -16], [-44, -32], [44, -32]].forEach(([dx, dy]) =>
+          units.push(newUnit('drone', clamp(x + dx, 14, W - 14), y + dy, { speed: 2.7, turn: 0.03, shots: 1 })));
+        break;
+      case 'strike':
+        for (const s of [-1, 1]) units.push(newUnit('striker', clamp(x + s * 16, 14, W - 14), y,
+          { ai: 'loop', dir: s, speed: 3.9, turn: 0.075, shots: 2, angle: -Math.PI / 2 }));
+        break;
+      case 'gunner': units.push(newUnit('warden', x, y, { ai: 'hover', hp: 3, hx: x, hy: y, life: 540, cd: 30, shots: 99 })); break;
+      case 'tank': units.push(newUnit('commander', x, y, { speed: 1.35, turn: 0.03, hp: 7, shots: 99, fan: true, cd: 40 })); break;
+      case 'raid': {
+        const lead = newUnit('commander', x, y, { speed: 3.1, turn: 0.055, hp: 3, shots: 3, fan: true });
+        units.push(lead);
+        for (const s of [-1, 1]) units.push(newUnit('warden', x + s * 26, y - 14, { ai: 'escort', leader: lead, ox: s * 26, oy: -14, hp: 2, speed: 3.1, turn: 0.055, shots: 2 }));
+        break;
+      }
+      case 'rain':
+        for (let k = 0; k < 16; k++) rainQueue.push({ at: k * 4, x: clamp(x + rand(-70, 70), 6, W - 6), y });
+        break;
+      case 'decoys': {
+        const types = ['drone', 'striker', 'warden', 'commander'];
+        for (let k = 0; k < 4; k++) units.push(newUnit(types[k], clamp(x + (k - 1.5) * 30, 14, W - 14), y - Math.abs(k - 1.5) * 10,
+          { fake: true, speed: 2.6, turn: 0.04, shots: 2, wob: Math.random() * 6 }));
+        break;
+      }
+      case 'emp':
+        inv.ship.jam = 240;
+        for (let k = 0; k < 3; k++) explode(inv.ship.x, inv.ship.y, '#ffe14a', 14, 3);
+        Sound.tone('sawtooth', 1800, 60, 0.5, 0.08);
+        break;
+    }
+  }
+
+  function unitShoot(u) {
+    const sh = inv.ship, vy = 4.6;
+    const t = Math.max((sh.y - u.y) / vy, 1);
+    const vx = clamp((sh.x - u.x) / t, -1.9, 1.9);
+    enemyBullets.push({ x: u.x, y: u.y + 10, vx, vy, fake: u.fake });
+    if (u.fan) enemyBullets.push({ x: u.x, y: u.y + 10, vx: vx - 1.3, vy, fake: u.fake }, { x: u.x, y: u.y + 10, vx: vx + 1.3, vy, fake: u.fake });
+  }
+
+  function updateUnit(u) {
+    const sh = inv.ship;
+    if (u.flash > 0) u.flash--;
+    if (u.cd > 0) u.cd--;
+    if (u.ai === 'escort') {
+      const L = u.leader;
+      if (L && units.includes(L)) {
+        const ca = Math.cos(L.angle - Math.PI / 2), sa = Math.sin(L.angle - Math.PI / 2);
+        u.x = L.x + u.ox * ca - u.oy * sa; u.y = L.y + u.ox * sa + u.oy * ca; u.angle = L.angle;
+      } else u.ai = 'dive';
+    } else if (u.ai === 'loop') {
+      u.angle += u.dir * 0.09; u.turned += 0.09;
+      u.x += Math.cos(u.angle) * u.speed * 0.8; u.y += Math.sin(u.angle) * u.speed * 0.8;
+      if (u.turned >= Math.PI * 1.5) { u.ai = 'dive'; u.angle = wrapAngle(u.angle); }
+    } else if (u.ai === 'hover') {
+      u.x = clamp(u.hx + Math.sin(state.frame / 40 + u.hy) * 110, 16, W - 16);
+      u.y += (u.hy - u.y) * 0.1;
+      if (u.cd <= 0) { unitShoot(u); u.cd = 42; }
+      if (--u.life <= 0) u.ai = 'leave';
+    } else if (u.ai === 'leave') {
+      u.y -= 3; u.angle = -Math.PI / 2;
+    } else {
+      if (u.y < sh.y - 40) {
+        let want = Math.atan2(sh.y - u.y, sh.x - u.x);
+        want = clamp(want, Math.PI / 2 - 1.1, Math.PI / 2 + 1.1);
+        u.angle += clamp(wrapAngle(want - u.angle), -u.turn, u.turn);
+      }
+      u.x += Math.cos(u.angle) * u.speed + (u.fake ? Math.sin(state.frame / 9 + u.wob) * 1.1 : 0);
+      u.y += Math.sin(u.angle) * u.speed;
+      if (u.x < 14 || u.x > W - 14) { u.x = clamp(u.x, 14, W - 14); u.angle = Math.PI - u.angle; }
+      if (u.y < sh.y - 70 && u.fired < u.shots && u.cd <= 0 && Math.random() < (u.fan ? 0.05 : 0.035)) {
+        unitShoot(u); u.fired++; u.cd = u.fan ? 60 : 26;
+      }
+    }
+  }
+
+  // ---- the bot pilot
+  function predict(u, t) {
+    if (u.ai === 'hover') return { x: u.x, y: u.y };
+    if (u.ai === 'leave') return { x: u.x, y: u.y - 3 * t };
+    return { x: u.x + Math.cos(u.angle) * u.speed * t, y: u.y + Math.sin(u.angle) * u.speed * t };
+  }
+
+  function dangerFor(cx, bot) {
+    const sh = inv.ship, sp = bot.speed * (sh.jam ? 1 : 1);
+    let x = sh.x, cost = 0;
+    for (let t = 1; t <= bot.look; t += 2) {
+      x += clamp(cx - x, -sp * 2, sp * 2);
+      for (const b of enemyBullets) {
+        const by = b.y + b.vy * t;
+        if (Math.abs(by - sh.y) > 16) continue;
+        if (Math.abs(b.x + b.vx * t - x) < 16) cost += 900 / (t + 6);
+      }
+      for (const u of units) {
+        const p = predict(u, t);
+        if (Math.abs(p.y - sh.y) < 30 && Math.abs(p.x - x) < 30) cost += 1200 / (t + 6);
+      }
+    }
+    return cost;
+  }
+
+  function pickTarget() {
+    const sh = inv.ship;
+    let best = null, bestScore = -Infinity;
+    for (const u of units) {
+      if (u.y > sh.y - 30 || u.y < 30) continue;
+      const score = u.y - Math.abs(u.x - sh.x) * 0.6; // closest threats first
+      if (score > bestScore) { bestScore = score; best = u; }
+    }
+    return best;
+  }
+
+  function leadX(u) {
+    const t = (inv.ship.y - 14 - u.y) / 9;
+    return predict(u, t).x;
+  }
+
+  function updateBot() {
+    const sh = inv.ship, bot = BOTS[state.gameMode];
+    if (sh.invuln > 0) sh.invuln--;
+    if (sh.jam > 0) sh.jam--;
+    if (sh.cd > 0) sh.cd--;
+    if (--sh.plan <= 0) {
+      sh.plan = bot.think;
+      if (Math.random() < 0.1) sh.wob = rand(-bot.wobble, bot.wobble);
+      const target = pickTarget();
+      const want = target ? leadX(target) + sh.wob : W / 2 + sh.wob;
+      let best = sh.x, bestCost = Infinity;
+      for (let cx = 22; cx <= W - 22; cx += 18) {
+        const c = dangerFor(cx, bot) + Math.abs(cx - want) * 0.08 + Math.abs(cx - sh.x) * 0.01;
+        if (c < bestCost) { bestCost = c; best = cx; }
+      }
+      const stay = dangerFor(sh.x, bot) + Math.abs(sh.x - want) * 0.08;
+      sh.target = stay <= bestCost ? sh.x : best;
+    }
+    sh.x = clamp(sh.x + clamp(sh.target - sh.x, -bot.speed, bot.speed), 22, W - 22);
+    // shoot
+    if (sh.jam > 0) return;
+    const maxShots = (1 + sh.rapid) * (sh.twin ? 2 : 1);
+    if (sh.cd === 0 && bullets.length < maxShots) {
+      const lined = units.some(u => u.y < sh.y - 30 && Math.abs(leadX(u) - sh.x) < bot.aim);
+      if (lined && Math.random() < bot.trigger) {
+        if (sh.twin) bullets.push({ x: sh.x - 8, y: sh.y - 12, vx: 0 }, { x: sh.x + 8, y: sh.y - 12, vx: 0 });
+        else bullets.push({ x: sh.x, y: sh.y - 18, vx: 0 });
+        sh.cd = 12 - sh.rapid * 3;
+        Sound.shoot();
+      }
+    }
+  }
+
+  function hitShip() {
+    const sh = inv.ship;
+    if (sh.shield > 0) {
+      sh.shield--; sh.invuln = 90;
+      explode(sh.x, sh.y - 4, '#3aa0ff', 24, 3);
+      Sound.tone('triangle', 300, 1200, 0.25, 0.1);
+      return;
+    }
+    sh.lives--; sh.invuln = 120;
+    explode(sh.x, sh.y, '#ffffff', 30, 4);
+    explode(sh.x, sh.y, '#ff3b3b', 20, 3);
+    popups.push({ x: sh.x, y: sh.y - 34, text: 'HIT!', life: 50 });
+    Sound.boom();
+    if (sh.lives <= 0) endInvade(true);
+  }
+
+  function updateInvade() {
+    const sh = inv.ship;
+    inv.t--;
+    // the ship powers up as the match goes on
+    const elapsed = INV_TIME - inv.t;
+    if (elapsed === 60 * 60) { sh.twin = true; inv.msg = 'SHIP UPGRADE: TWIN CANNON'; inv.msgT = 120; Sound.extra(); }
+    if (elapsed === 120 * 60) { sh.rapid = 1; sh.shield = 1; inv.msg = 'SHIP UPGRADE: RAPID FIRE + SHIELD'; inv.msgT = 120; Sound.extra(); }
+    if (inv.t === INV_OVERDRIVE) { inv.msg = 'OVERDRIVE: ENERGY x2'; inv.msgT = 120; Sound.extra(); }
+    if (inv.msgT > 0) inv.msgT--;
+    // energy
+    if (inv.energy < INV_MAX_E) {
+      inv.regen += inv.t <= INV_OVERDRIVE ? 2 : 1;
+      if (inv.regen >= INV_REGEN) { inv.regen -= INV_REGEN; inv.energy++; }
+    } else inv.regen = 0;
+
+    for (const r of rainQueue) if (--r.at <= 0) enemyBullets.push({ x: r.x, y: r.y, vx: rand(-0.3, 0.3), vy: 5.2 });
+    rainQueue = rainQueue.filter(r => r.at > 0);
+
+    updateBot();
+    bullets = bullets.filter(b => { b.y -= 9; return b.y > -10; });
+    enemyBullets = enemyBullets.filter(b => { b.x += b.vx; b.y += b.vy; return b.y < TRAY_Y; });
+    for (const u of units.slice()) updateUnit(u);
+    units = units.filter(u => u.y < TRAY_Y + 10 && u.y > -40);
+
+    // ship shots vs your aliens
+    for (const b of bullets.slice()) {
+      const u = units.find(u => Math.abs(b.x - u.x) < 15 && Math.abs(b.y - u.y) < 13);
+      if (!u) continue;
+      bullets.splice(bullets.indexOf(b), 1);
+      if (u.fake) { units.splice(units.indexOf(u), 1); explode(u.x, u.y, '#8a94b0', 10, 2); continue; }
+      if (--u.hp > 0) { u.flash = 8; Sound.tone('square', 900, 600, 0.06, 0.04); continue; }
+      units.splice(units.indexOf(u), 1);
+      inv.kills++;
+      explode(u.x, u.y, TYPES[u.type].color);
+      Sound.hit();
+    }
+    // your shots and rams vs the ship
+    if (sh.invuln === 0) {
+      const b = enemyBullets.find(b => !b.fake && Math.abs(b.x - sh.x) < 12 && Math.abs(b.y - sh.y) < 14);
+      if (b) { enemyBullets.splice(enemyBullets.indexOf(b), 1); hitShip(); }
+    }
+    if (state.mode === 'invade' && sh.invuln === 0) {
+      const u = units.find(u => !u.fake && Math.hypot(u.x - sh.x, u.y - sh.y) < 24);
+      if (u) { units.splice(units.indexOf(u), 1); explode(u.x, u.y, TYPES[u.type].color); hitShip(); }
+    }
+    if (state.mode === 'invade' && inv.t <= 0) endInvade(false);
+  }
+
+  // ---- input
+  function invadePointerDown(e) {
+    const p = canvasPoint(e);
+    if (inRect(p, { x: INV_PAUSE.x - 6, y: 0, w: INV_PAUSE.w + 12, h: INV_PAUSE.h + 10 })) { togglePause(); return; }
+    const c = cardAtInv(p);
+    if (c >= 0) {
+      if (inv.sel !== c) selectCard(c);
+      inv.drag = { id: e.pointerId, card: c, x: p.x, y: p.y, moved: false, wasSel: inv.sel === c };
+      return;
+    }
+    if (p.y < TRAY_Y && inv.sel >= 0) playCard(inv.sel, dropPoint(p));
+  }
+  function invadePointerMove(e) {
+    if (!inv || !inv.drag || inv.drag.id !== e.pointerId) return;
+    const p = canvasPoint(e);
+    inv.drag.x = p.x; inv.drag.y = p.y;
+    if (p.y < TRAY_Y) inv.drag.moved = true;
+  }
+  function invadePointerUp(e) {
+    if (!inv || !inv.drag || inv.drag.id !== e.pointerId) return;
+    const d = inv.drag; inv.drag = null;
+    if (state.mode !== 'invade') return;
+    if (d.y < TRAY_Y) playCard(d.card, dropPoint(d));
+  }
+  function invadeKey(e) {
+    const k = e.code;
+    if (k >= 'Digit1' && k <= 'Digit4') selectCard(Number(k.slice(5)) - 1);
+    else if (k === 'ArrowLeft' || k === 'KeyA') inv.aimX = clamp(inv.aimX - 24, 18, W - 18);
+    else if (k === 'ArrowRight' || k === 'KeyD') inv.aimX = clamp(inv.aimX + 24, 18, W - 18);
+    else if ((k === 'Space' || k === 'Enter') && inv.sel >= 0) playCard(inv.sel, { x: inv.aimX, y: 120 });
+    else if (k === 'KeyP' || k === 'Escape') togglePause();
+    else if (k === 'KeyM') Sound.muted = !Sound.muted;
+    else return;
+    e.preventDefault();
+  }
+
+  // ---- drawing
+  function fmtTime(f) {
+    const s = Math.max(0, Math.ceil(f / 60));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function drawCardIcon(id, cx, cy, alpha) {
+    const card = cardById(id);
+    ctx.globalAlpha = alpha;
+    const f = Math.floor(state.frame / 20) % 2;
+    if (card.icon === 'rain') {
+      ctx.fillStyle = '#fff';
+      for (let k = 0; k < 7; k++) ctx.fillRect(cx - 18 + k * 6, cy - 12 + ((k * 7 + state.frame / 2) % 22), 2, 7);
+    } else if (card.icon === 'emp') {
+      ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx + 4, cy - 15); ctx.lineTo(cx - 6, cy + 1); ctx.lineTo(cx + 4, cy + 1); ctx.lineTo(cx - 4, cy + 15); ctx.stroke();
+    } else if (card.icon === 'decoys') {
+      ctx.globalAlpha = alpha * 0.55;
+      drawSprite(TYPES.striker.frames[f], cx - 8, cy);
+      drawSprite(TYPES.drone.frames[f], cx + 10, cy + 4);
+      ctx.globalAlpha = alpha;
+      text('?', cx, cy - 2, '#fff', 18);
+    } else if (id === 'swarm') {
+      drawSprite(TYPES.drone.frames[f], cx, cy + 6);
+      ctx.globalAlpha = alpha * 0.7;
+      drawSprite(TYPES.drone.frames[f], cx - 16, cy - 6);
+      drawSprite(TYPES.drone.frames[f], cx + 16, cy - 6);
+    } else if (id === 'raid') {
+      drawSprite(TYPES.commander.frames[f], cx, cy + 4);
+      ctx.globalAlpha = alpha * 0.7;
+      drawSprite(TYPES.warden.frames[f], cx - 20, cy - 6);
+      drawSprite(TYPES.warden.frames[f], cx + 20, cy - 6);
+    } else if (id === 'strike') {
+      drawSprite(TYPES.striker.frames[f], cx - 10, cy);
+      drawSprite(TYPES.striker.frames[f], cx + 10, cy);
+    } else {
+      drawSprite(TYPES[card.icon].frames[f], cx, cy);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawInvade() {
+    const sh = inv.ship;
+    // HUD
+    text('INVADE', 12, 14, '#ff7ad9', 13, 'left');
+    text('VS ' + MODES[state.gameMode].name + ' BOT', 12, 32, MODES[state.gameMode].color, 10, 'left');
+    const od = inv.t <= INV_OVERDRIVE;
+    text(fmtTime(inv.t), W / 2, 20, od && Math.floor(state.frame / 15) % 2 ? '#ff7ad9' : '#fff', 24);
+    if (od) text('OVERDRIVE', W / 2, 42, '#ff7ad9', 10);
+    text('SHIP', W - 58, 14, '#ff3b3b', 11, 'right');
+    for (let i = 0; i < sh.lives; i++) ctx.drawImage(LIFE_IMG, W - 64 - (i + 1) * 22, 24, 20, 20 * LIFE_IMG.height / LIFE_IMG.width);
+    // pause button
+    const pb = INV_PAUSE;
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(pb.x, pb.y, pb.w, pb.h);
+    ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(pb.x, pb.y, pb.w, pb.h);
+    ctx.fillStyle = '#9fb6ff'; ctx.fillRect(pb.x + 13, pb.y + 9, 4, 14); ctx.fillRect(pb.x + 21, pb.y + 9, 4, 14);
+
+    // drop zone while a card is chosen
+    if (state.mode === 'invade' && inv.sel >= 0) {
+      ctx.fillStyle = 'rgba(93,124,255,0.08)'; ctx.fillRect(4, ZONE_TOP, W - 8, ZONE_BOT - ZONE_TOP);
+      ctx.strokeStyle = 'rgba(93,124,255,0.6)'; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
+      ctx.strokeRect(4, ZONE_TOP, W - 8, ZONE_BOT - ZONE_TOP); ctx.setLineDash([]);
+      text(isTouch ? 'TAP OR DRAG HERE TO DROP' : 'CLICK HERE TO DROP (OR SPACE)', W / 2, ZONE_BOT - 12, '#5d7cff', 11);
+      if (!isTouch) { ctx.fillStyle = '#5d7cff'; ctx.fillRect(inv.aimX - 1, 112, 3, 16); }
+    }
+
+    const anim = Math.floor(state.frame / 8) % 2;
+    for (const u of units) {
+      if (u.flash > 0) ctx.globalAlpha = 0.45;
+      drawSprite(TYPES[u.type].frames[anim], u.x, u.y, u.angle);
+      ctx.globalAlpha = 1;
+      if (u.hp > 1) { ctx.fillStyle = '#fff'; for (let k = 1; k < u.hp; k++) ctx.fillRect(u.x - 10 + (k - 1) * 5, u.y - 18, 3, 3); }
+      if (u.fake) { ctx.fillStyle = '#ff7ad9'; ctx.fillRect(u.x - 1, u.y - 20, 3, 3); } // only you can see which are fake
+    }
+    if (sh.lives > 0 && (sh.invuln === 0 || Math.floor(sh.invuln / 5) % 2 === 0)) {
+      drawSprite(PLAYER_IMG, sh.x, sh.y);
+      if (sh.shield > 0) {
+        ctx.strokeStyle = `rgba(58,160,255,${0.5 + 0.3 * Math.sin(state.frame / 6)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, 26, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (sh.jam > 0 && state.frame % 6 < 3) {
+        ctx.fillStyle = '#ffe14a';
+        for (let k = 0; k < 3; k++) ctx.fillRect(sh.x + rand(-14, 14), sh.y + rand(-16, 10), 3, 3);
+      }
+    }
+    for (const b of bullets) { ctx.fillStyle = '#ffe14a'; ctx.fillRect(b.x - 1, b.y - 6, 3, 12); }
+    for (const b of enemyBullets) { ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8); }
+    for (const p of particles) {
+      ctx.globalAlpha = Math.min(1, p.life / 20); ctx.fillStyle = p.color; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+    for (const p of popups) text(p.text, p.x, p.y, '#ffe14a', 14);
+    if (inv.msgT > 0) text(inv.msg, W / 2, 330, inv.msg.startsWith('NOT') ? '#ff9aa8' : '#ffe14a', 14);
+    if (state.mode === 'invade' && inv.t > INV_TIME - 150) {
+      text('DESTROY THE SHIP!', W / 2, 200, '#ff7ad9', 22);
+      text('TAP A CARD, THEN TAP WHERE TO DROP IT', W / 2, 228, '#fff', 11);
+    }
+
+    // card tray
+    ctx.fillStyle = '#05081a'; ctx.fillRect(0, TRAY_Y, W, H - TRAY_Y);
+    ctx.fillStyle = '#2b3a66'; ctx.fillRect(0, TRAY_Y, W, 2);
+    // energy
+    const ex = 40, ew = W - ex - 12, seg = ew / INV_MAX_E;
+    ctx.fillStyle = '#d050ff'; ctx.beginPath(); ctx.arc(20, 456, 13, 0, Math.PI * 2); ctx.fill();
+    text(String(inv.energy), 20, 457, '#fff', 15);
+    for (let i = 0; i < INV_MAX_E; i++) {
+      ctx.fillStyle = '#1a1030'; ctx.fillRect(ex + i * seg + 1, 448, seg - 2, 16);
+      let fill = i < inv.energy ? 1 : i === inv.energy ? inv.regen / INV_REGEN : 0;
+      if (fill > 0) { ctx.fillStyle = fill === 1 ? (od ? '#ff7ad9' : '#d050ff') : '#5a2a7a'; ctx.fillRect(ex + i * seg + 1, 448, (seg - 2) * fill, 16); }
+    }
+    // hand
+    for (let i = 0; i < 4; i++) {
+      const r = cardRectInv(i), card = cardById(inv.hand[i]);
+      const ok = inv.energy >= card.cost, sel = inv.sel === i;
+      const y = r.y - (sel ? 6 : 0);
+      ctx.fillStyle = sel ? '#1d2d6b' : '#0b1230'; ctx.fillRect(r.x, y, r.w, r.h);
+      ctx.strokeStyle = sel ? '#ffe14a' : ok ? '#5d7cff' : '#2b3a66'; ctx.lineWidth = sel ? 3 : 2; ctx.strokeRect(r.x, y, r.w, r.h);
+      drawCardIcon(card.id, r.x + r.w / 2, y + 42, ok ? 1 : 0.35);
+      text(card.name, r.x + r.w / 2, y + 78, ok ? '#fff' : '#5a6380', card.name.length > 7 ? 11 : 12);
+      ctx.fillStyle = ok ? '#d050ff' : '#3a2a50'; ctx.beginPath(); ctx.arc(r.x + 14, y + 14, 11, 0, Math.PI * 2); ctx.fill();
+      text(String(card.cost), r.x + 14, y + 15, '#fff', 13);
+      if (!isTouch) text(String(i + 1), r.x + r.w - 10, y + 12, '#5a6380', 10);
+      if (!ok) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(r.x, y + r.h - 6, r.w, 6);
+        ctx.fillStyle = '#d050ff'; ctx.fillRect(r.x, y + r.h - 6, r.w * clamp((inv.energy + inv.regen / INV_REGEN) / card.cost, 0, 1), 6);
+      }
+    }
+    const n = NEXT_RECT;
+    text('NEXT', n.x + n.w / 2, n.y - 8, '#8a94b0', 10);
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(n.x, n.y, n.w, n.h);
+    ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(n.x, n.y, n.w, n.h);
+    drawCardIcon(inv.queue[0], n.x + n.w / 2, n.y + 30, 0.7);
+    text(String(cardById(inv.queue[0]).cost), n.x + n.w / 2, n.y + n.h - 12, '#d050ff', 12);
+    // dragged card ghost
+    if (inv.drag && inv.drag.y < TRAY_Y && state.mode === 'invade') {
+      const dp = dropPoint(inv.drag);
+      drawCardIcon(inv.hand[inv.drag.card], dp.x, dp.y, 0.6);
+    }
+
+    if (state.mode === 'invadeOver') {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, TRAY_Y);
+      text(inv.won ? 'SHIP DESTROYED!' : 'THE SHIP SURVIVED', W / 2, 150, inv.won ? '#6cff6c' : '#ff3b3b', 28);
+      text(inv.won ? 'YOU WIN' : 'YOU LOSE', W / 2, 190, '#fff', 22);
+      if (inv.won) text('TIME LEFT ' + fmtTime(inv.t), W / 2, 230, '#ffe14a', 14);
+      text('CARDS PLAYED ' + inv.played + ' · ALIENS LOST ' + inv.kills, W / 2, 256, '#8a94b0', 12);
+      text('WINS VS ' + MODES[state.gameMode].name + ' BOT: ' + invWins(), W / 2, 282, MODES[state.gameMode].color, 13);
+      if (state.timer > 60) text(isTouch ? 'TAP TO CONTINUE' : 'PRESS ENTER', W / 2, 330, '#fff', 14);
+    }
+  }
+
   // ---------------------------------------------------------------- update
   function update() {
     state.frame++;
@@ -927,6 +1456,8 @@
       }
       return;
     }
+    if (state.mode === 'invade') { updateInvade(); return; }
+    if (state.mode === 'invadeOver') { state.timer++; return; }
     if (state.mode !== 'playing') return;
 
     const d = difficulty();
@@ -1063,6 +1594,12 @@
     }
     ctx.globalAlpha = 1;
 
+    if (inv && (state.mode === 'invade' || state.mode === 'invadeOver' || (state.mode === 'paused' && state.pausedFrom === 'invade'))) {
+      drawInvade();
+      if (state.mode === 'paused') drawPauseOverlay();
+      return;
+    }
+
     // HUD
     text('SCORE', 16, 16, '#ff3b3b', 14, 'left');
     text(String(state.score).padStart(6, '0'), 16, 34, '#fff', 16, 'left');
@@ -1143,7 +1680,14 @@
     if (enemies.length === 0 && state.mode === 'playing') text('WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
     if (state.mode === 'shop') drawShop();
-    if (state.mode === 'paused') {
+    if (state.mode === 'paused') drawPauseOverlay();
+    if (state.mode === 'gameover') {
+      text('GAME OVER', W / 2, H / 2 - 10, '#ff3b3b', 34);
+      if (state.timer > 60) text(isTouch ? 'TAP TO CONTINUE' : 'PRESS ENTER', W / 2, H / 2 + 30, '#fff', 14);
+    }
+  }
+
+  function drawPauseOverlay() {
       ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H);
       text('PAUSED', W / 2, H / 2 - 50, '#fff', 30);
       const r = RESUME_RECT, g = GIVEUP_RECT;
@@ -1156,32 +1700,53 @@
       ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 2; ctx.strokeRect(g.x, g.y, g.w, g.h);
       text(fill > 0 ? 'KEEP HOLDING…' : 'GIVE UP', W / 2, g.y + g.h / 2, '#fff', 18);
       text(isTouch ? 'HOLD TO GIVE UP' : 'HOLD G TO GIVE UP', W / 2, g.y + g.h + 16, '#ff9aa8', 11);
-    }
-    if (state.mode === 'gameover') {
-      text('GAME OVER', W / 2, H / 2 - 10, '#ff3b3b', 34);
-      if (state.timer > 60) text(isTouch ? 'TAP TO CONTINUE' : 'PRESS ENTER', W / 2, H / 2 + 30, '#fff', 14);
-    }
+  }
+
+  const GAME_Y = 166, GAME_H = 52, GAME_W = 190;
+  const gameX = i => W / 2 - GAME_W - 5 + i * (GAME_W + 10);
+  function gameAt(p) {
+    for (let i = 0; i < 2; i++) if (inRect(p, { x: gameX(i) - 3, y: GAME_Y - 4, w: GAME_W + 6, h: GAME_H + 8 })) return i;
+    return -1;
   }
 
   function drawTitle() {
-    text('NEBULA', W / 2, 96, '#ffe14a', 52);
-    text('SWARM', W / 2, 148, '#ff3b3b', 52);
-    text('SCORE ADVANCE TABLE', W / 2, 206, '#3aa0ff', 16);
-    text('IN FORMATION / DIVING', W / 2, 228, '#8a94b0', 12);
-    const rows = [
-      ['commander', '60 / 150-800'],
-      ['warden', '50 / 100'],
-      ['striker', '40 / 80'],
-      ['drone', '30 / 60']
-    ];
-    const anim = Math.floor(state.frame / 20) % 2;
-    rows.forEach(([t, pts], i) => {
-      const y = 262 + i * 36;
-      drawSprite(TYPES[t].frames[anim], W / 2 - 100, y);
-      text(pts, W / 2 + 40, y, '#fff', 16);
+    text('NEBULA', W / 2, 64, '#ffe14a', 46);
+    text('SWARM', W / 2, 110, '#ff3b3b', 46);
+    text('CHOOSE GAME', W / 2, 150, '#3aa0ff', 14);
+    const invading = state.gameType === 'invade';
+    [['DEFEND', 'YOU FLY THE SHIP', '#6cff6c'], ['INVADE', 'YOU SEND THE ALIENS', '#ff7ad9']].forEach(([name, sub, c], i) => {
+      const x = gameX(i), on = (i === 1) === invading;
+      ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(x, GAME_Y, GAME_W, GAME_H);
+      ctx.strokeStyle = on ? c : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(x, GAME_Y, GAME_W, GAME_H);
+      text(name, x + GAME_W / 2, GAME_Y + 19, on ? c : '#8a94b0', 18);
+      text(sub, x + GAME_W / 2, GAME_Y + 39, on ? '#fff' : '#5a6380', 10);
     });
+    if (!isTouch) text('↑ ↓ TO SWITCH', W / 2, GAME_Y + GAME_H + 12, '#5a6380', 10);
+    const anim = Math.floor(state.frame / 20) % 2;
+    if (!invading) {
+      text('SCORE: IN FORMATION / DIVING', W / 2, 252, '#3aa0ff', 13);
+      const rows = [
+        ['commander', '60 / 150-800'],
+        ['warden', '50 / 100'],
+        ['striker', '40 / 80'],
+        ['drone', '30 / 60']
+      ];
+      rows.forEach(([t, pts], i) => {
+        const y = 282 + i * 32;
+        drawSprite(TYPES[t].frames[anim], W / 2 - 100, y);
+        text(pts, W / 2 + 40, y, '#fff', 16);
+      });
+    } else {
+      [['YOU CONTROL THE ALIENS. A BOT FLIES THE SHIP.', '#fff'],
+       ['ENERGY FILLS UP OVER TIME: SPEND IT ON CARDS.', '#fff'],
+       ['TAP A CARD, THEN TAP WHERE TO DROP IT.', '#fff'],
+       ['DESTROY THE SHIP BEFORE THE 3:00 CLOCK RUNS OUT.', '#ffe14a']].forEach(([l, c], i) => text(l, W / 2, 250 + i * 20, c, 11));
+      ['drone', 'striker', 'warden', 'commander'].forEach((t, i) => drawSprite(TYPES[t].frames[anim], W / 2 - 96 + i * 44, 350 + Math.sin(state.frame / 15 + i) * 4));
+      drawSprite(PLAYER_IMG, W / 2 + 96, 356);
+      text('WINS VS ' + MODES[state.gameMode].name + ' BOT: ' + invWins(), W / 2, 392, MODES[state.gameMode].color, 12);
+    }
 
-    text('CHOOSE DIFFICULTY', W / 2, MODE_Y - 16, '#3aa0ff', 14);
+    text(invading ? 'CHOOSE BOT SKILL' : 'CHOOSE DIFFICULTY', W / 2, MODE_Y - 16, '#3aa0ff', 14);
     MODES.forEach((m, i) => {
       const x = modeX(i), on = i === state.gameMode;
       ctx.fillStyle = on ? '#1d2d6b' : '#0b1230';
@@ -1192,7 +1757,7 @@
       text(m.name, x + MODE_W / 2, MODE_Y + MODE_H / 2 + 1, on ? m.color : '#8a94b0', m.name.length > 6 ? 12 : 14);
     });
     const cur = MODES[state.gameMode];
-    text(cur.lives + ' SHIPS · ' + (isTouch ? '◀ ▶ OR TAP TO CHANGE' : '← → TO CHANGE'), W / 2, MODE_Y + MODE_H + 16, '#8a94b0', 11);
+    text((invading ? 'BOT HAS ' + BOTS[state.gameMode].lives : cur.lives) + ' SHIPS · ' + (isTouch ? '◀ ▶ OR TAP TO CHANGE' : '← → TO CHANGE'), W / 2, MODE_Y + MODE_H + 16, '#8a94b0', 11);
 
     if (Math.floor(state.frame / 30) % 2 === 0) {
       text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 546, '#6cff6c', 18);
@@ -1217,7 +1782,7 @@
     ['EVERY ALIEN IS ARMORED.'],
     ['ENDLESS: HARDER EVERY WAVE. INSTANT RESPAWN.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
   ];
-  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', 'EVERY 5 WAVES', 'UPGRADES', 'MEGA'];
+  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', '5 WAVES', 'UPGRADES', 'MEGA', 'INVADE'];
 
   function guideLines(lines, y0, step = 17, size = 11) {
     lines.forEach((l, i) => {
@@ -1316,6 +1881,24 @@
         const when = it.tier === 0 ? 'FROM THE START' : TIERS[it.tier].name + ' (WAVE ' + (it.tier * 5 + 1) + ')';
         text(it.desc + ' · ' + when, 24, y + 12, it.tier === 6 ? '#ff2a2a' : it.tier ? '#ff7ad9' : '#8a94b0', 8, 'left');
       });
+    } else if (page === 5) {
+      text('INVADE MODE', W / 2, 130, '#ff7ad9', 18);
+      guideLines([
+        'PICK INVADE ON THE START SCREEN: YOU SEND',
+        'THE ALIENS AND A BOT FLIES THE SHIP. DESTROY',
+        'ALL ITS SHIPS BEFORE THE 3:00 CLOCK RUNS OUT.',
+        ['BOT SHIPS: ' + MODES.map((m, i) => m.name + ' ' + BOTS[i].lives).join(' · '), '#8a94b0'],
+        ['ENERGY +1 EVERY 1.4S (MAX 10), x2 IN THE LAST MINUTE.', '#d050ff'],
+        'TAP A CARD, THEN TAP OR DRAG WHERE TO DROP IT.',
+        ['SHIP UPGRADES: TWIN CANNON AT 2:00 LEFT,', '#ff9aa8'],
+        ['RAPID FIRE + SHIELD AT 1:00 LEFT.', '#ff9aa8']
+      ], 154, 15, 10);
+      CARDS.forEach((c, i) => {
+        const y = 290 + i * 28;
+        text(String(c.cost), 30, y + 5, '#d050ff', 14);
+        text(c.name, 48, y, '#fff', 12, 'left');
+        text(c.desc, 48, y + 12, '#8a94b0', 9, 'left');
+      });
     } else {
       text('MEGA INSANE · WAVE ' + MEGA_START + '+', W / 2, 132, '#ff2a2a', 18);
       guideLines([
@@ -1366,5 +1949,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; } };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS };
 })();
