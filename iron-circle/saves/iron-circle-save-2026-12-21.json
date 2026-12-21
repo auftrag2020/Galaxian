@@ -1,0 +1,284 @@
+{
+  "app": "IRON_CIRCLE_TANK_ROYALE",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-21T17:40:13.873Z",
+  "save": {
+    "credits": 1094771,
+    "scrap": 30974,
+    "scrapUpgrades": {
+      "sharpSnipe": 5,
+      "sharpBullet": 5,
+      "quickTrigger": 5,
+      "scrapMagnet": 5
+    },
+    "superStylesOwned": [
+      "standard",
+      "inferno",
+      "solar",
+      "thunder",
+      "void",
+      "plasma"
+    ],
+    "superAttackStyle": "inferno",
+    "shards": 678,
+    "level": 266,
+    "xp": 15313,
+    "rankRewards": [
+      5,
+      10,
+      20,
+      35,
+      50,
+      65,
+      80,
+      100,
+      125,
+      250
+    ],
+    "kills": 1234,
+    "wins": 98,
+    "matches": 214,
+    "best": 1,
+    "totalLoot": 11230,
+    "selectedTank": "superior",
+    "selectedWeapon": "cannon",
+    "equippedWeapons": [
+      "cannon",
+      "scatter",
+      "maincannon"
+    ],
+    "abilities": [
+      "repair",
+      "emp",
+      "artillery"
+    ],
+    "unlockedTanks": [
+      "warden",
+      "jackal",
+      "mortar",
+      "phantom",
+      "bastion",
+      "voltage",
+      "godly",
+      "superior"
+    ],
+    "unlockedWeapons": [
+      "cannon",
+      "minigun",
+      "scatter",
+      "mortar",
+      "plasma",
+      "rocket",
+      "rail",
+      "maincannon"
+    ],
+    "weaponEvolutions": {
+      "maincannon": 3,
+      "cannon": 3,
+      "minigun": 0,
+      "rail": 0,
+      "rocket": 0,
+      "scatter": 0,
+      "cryo": 0,
+      "plasma": 0,
+      "mortar": 0,
+      "pet_sniper": 0
+    },
+    "weaponMastery": {
+      "unlocked": {
+        "maincannon": [
+          "void"
+        ],
+        "cannon": [],
+        "minigun": [],
+        "rail": [],
+        "rocket": [],
+        "scatter": [],
+        "cryo": [],
+        "plasma": [],
+        "mortar": [],
+        "pet_sniper": []
+      },
+      "equipped": {
+        "maincannon": "void",
+        "cannon": "standard",
+        "minigun": "standard",
+        "rail": "standard",
+        "rocket": "standard",
+        "scatter": "standard",
+        "cryo": "standard",
+        "plasma": "standard",
+        "mortar": "standard",
+        "pet_sniper": "standard"
+      }
+    },
+    "superiorCoreRank": 5,
+    "superiorCoreFragments": 92,
+    "unlockedSkins": [
+      "olive",
+      "gold",
+      "royal",
+      "ember",
+      "desert",
+      "arctic",
+      "midnight",
+      "toxic"
+    ],
+    "skin": "gold",
+    "backgroundPower": "lifestealer",
+    "backgroundOwned": [
+      "superfreeze",
+      "lifestealer",
+      "missiles",
+      "pets",
+      "godmode",
+      "hydration"
+    ],
+    "backgroundResetV1": true,
+    "backgroundResetV2": true,
+    "backgroundResetV3": true,
+    "backgroundUpgrades": {
+      "instantReady": true,
+      "fullArmor": true,
+      "superSaver": true,
+      "quickDodge": true,
+      "superShield": true,
+      "brainDamage": true,
+      "overCharge": true,
+      "aura": true,
+      "superStealer": true,
+      "iceCold": true,
+      "superReload": true,
+      "superZoomOut": true,
+      "missileWarhead": true,
+      "missileGuidance": true,
+      "missileMultiRack": true,
+      "missileBlast": true,
+      "missileCycle": true,
+      "petHealer": true,
+      "petSniper": true,
+      "petSacrifice": true,
+      "petSmartBlock": true,
+      "petCollectors": true,
+      "hydrationDrain": false,
+      "hydrationDuration": false,
+      "hydrationCramp": false,
+      "hydrationSuper": false,
+      "hydrationLeech": false
+    },
+    "backgroundUpgradeEnabled": {
+      "petHealer": true,
+      "petSniper": true,
+      "petSacrifice": true,
+      "petCollectors": true,
+      "petSmartBlock": true,
+      "superZoomOut": true
+    },
+    "petCreditGrantV1": true,
+    "hardMissionCompletions": [
+      "colossus-protocol",
+      "long-night"
+    ],
+    "matchChallengeCompletions": [
+      "no-left-click"
+    ],
+    "modules": {
+      "armor": 8,
+      "engine": 8,
+      "loader": 8,
+      "scavenger": 8,
+      "capacitor": 8,
+      "salvage": 8,
+      "supercoil": 8
+    },
+    "moduleCapExpansion": true,
+    "tech": [
+      "fieldplates",
+      "shields",
+      "fortify",
+      "kinetics",
+      "quickhands",
+      "overpressure",
+      "thrusters",
+      "drift",
+      "scout",
+      "economy",
+      "salvage",
+      "bounty"
+    ],
+    "stats": {
+      "damage": 4166334.884318712,
+      "time": 14917.306111999145,
+      "builds": 26
+    },
+    "contractProgress": {
+      "elim3": 3,
+      "loot8": 8,
+      "storm2": 120
+    },
+    "milestones": [
+      "collector",
+      "firstblood",
+      "veteran",
+      "bounty",
+      "champion",
+      "ace"
+    ],
+    "tutorial": false,
+    "tutorialLevels": [
+      "drive",
+      "gunnery",
+      "loadout",
+      "supply",
+      "super",
+      "skirmish"
+    ],
+    "tutorialFailures": {},
+    "settings": {
+      "sound": true,
+      "shake": true,
+      "exactDamageNumbers": true,
+      "highlightHitProjectiles": true,
+      "simpleBullets": true,
+      "music": false,
+      "musicVolume": 0.38,
+      "experimentalEvolutionWheel": false
+    },
+    "recentRewards": [],
+    "duelStreak": 4,
+    "duelBeaterUnlocked": true,
+    "unlockedTitles": [
+      "1v1 Beater"
+    ],
+    "trophies": [
+      "module-armor",
+      "module-capacitor",
+      "module-engine",
+      "module-loader",
+      "module-salvage",
+      "module-scavenger",
+      "module-supercoil",
+      "modules-all",
+      "limit-break-all",
+      "background-lifestealer",
+      "background-superfreeze",
+      "background-missiles",
+      "background-pets",
+      "background-all",
+      "research-offense",
+      "research-defense",
+      "research-mobility",
+      "research-support",
+      "research-all",
+      "fleet-all",
+      "cosmetics-all",
+      "superfx-all",
+      "scrap-sharpSnipe",
+      "scrap-sharpBullet",
+      "scrap-quickTrigger",
+      "scrap-scrapMagnet",
+      "scrap-all"
+    ],
+    "godlyTestCreditGrantV1": true
+  }
+}
