@@ -56,7 +56,7 @@ Every 5 waves the difficulty goes up a tier: Normal, Hard, Very Hard, Extreme, I
 
 ### Mega Insane
 
-From wave 31 the game never stops getting harder: every single wave is tougher than the last. Dying respawns you instantly, and kills pay double coins. You can carry at most 3 ships (spares are refunded as coins when you enter wave 31), and Auto Shield and Phoenix only recharge every 3rd wave. From Insane (wave 21) on, every death also costs you one random upgrade. New threats switch on one at a time:
+From wave 31 the game never stops getting harder: every single wave is tougher than the last. Dying respawns you instantly, and kills pay double coins. You can carry at most 3 ships (spares are refunded as coins when you enter wave 31), and Auto Shield and Phoenix only recharge every 3rd wave. From Insane (wave 21) on, every death also costs you one random upgrade. In Mega Insane every alien takes at least 3 hits: drones, strikers and weavers 3, wardens, bombers and lancers 4, commanders 5, guardians 7 (decoys and splitter drones too). New threats switch on one at a time:
 
 | Wave | Threat |
 | --- | --- |

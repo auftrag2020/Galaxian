@@ -557,7 +557,7 @@
   function hpFor(type, t) {
     if (type === 'guardian') return 2 + hpFor('commander', t); // heavy armor
     const rank = { drone: 0, weaver: 1, striker: 1, bomber: 2, warden: 2, lancer: 2, commander: 3 }[type];
-    if (t >= 6) return rank === 3 ? 4 : rank >= 2 ? 3 : 2;
+    if (t >= 6) return rank === 3 ? 5 : rank >= 2 ? 4 : 3; // Mega Insane: every alien takes at least 3 hits
     if (t >= 5) return rank === 3 ? 3 : 2;            // everything armored
     if (t >= 4) return rank === 3 ? 3 : rank >= 1 ? 2 : 1;
     if (t >= 3) return rank >= 1 ? 2 : 1;
@@ -741,8 +741,9 @@
     // decoys: fake aliens that look exactly like real ones
     if (megaOn('decoys') && enemies.length && Math.random() < Math.min(0.006 + over * 0.0015, 0.03)) {
       const types = ['drone', 'striker', 'warden', 'commander'];
-      decoys.push({ decoy: true, type: types[Math.floor(Math.random() * 4)], x: rand(30, W - 30), y: -20,
-        angle: Math.PI / 2, speed: d.speed, fired: 0, state: 'diving', wob: Math.random() * 6 });
+      const dt = types[Math.floor(Math.random() * 4)];
+      decoys.push({ decoy: true, type: dt, x: rand(30, W - 30), y: -20,
+        angle: Math.PI / 2, speed: d.speed, fired: 0, state: 'diving', wob: Math.random() * 6, hp: hpFor(dt, 6), flash: 0 });
     }
     for (const e of decoys) {
       let want = Math.atan2(player.y - e.y, player.x - e.x);
@@ -894,7 +895,7 @@
       const d = difficulty();
       for (const side of [-1, 1]) {
         enemies.push({ type: 'drone', row: e.row, col: e.col, state: 'diving', phase: 'attack', child: true,
-          angle: Math.PI / 2 + side * 0.6, x: e.x + side * 10, y: e.y, speed: d.speed * 1.3, hp: 1, flash: 0,
+          angle: Math.PI / 2 + side * 0.6, x: e.x + side * 10, y: e.y, speed: d.speed * 1.3, hp: hpFor('drone', 6), flash: 0,
           leader: null, turned: 0, dir: side, ox: 0, oy: 0, fired: 0 });
       }
     }
@@ -1971,10 +1972,11 @@
     // collisions: player bullet vs aliens
     for (const b of bullets.slice()) {
       const dec = decoys.find(e => Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13);
-      if (dec) { // shooting a decoy just pops it
+      if (dec) { // decoys soak hits like real armored aliens, then pop for no points
+        if (b.pierce > 0) b.pierce--; else bullets.splice(bullets.indexOf(b), 1);
+        if (--dec.hp > 0) { dec.flash = 8; Sound.tone('square', 900, 600, 0.06, 0.04); continue; }
         decoys.splice(decoys.indexOf(dec), 1);
         explode(dec.x, dec.y, '#8a94b0', 10, 2);
-        if (b.pierce > 0) b.pierce--; else bullets.splice(bullets.indexOf(b), 1);
         continue;
       }
       for (const e of enemies) {
@@ -2110,6 +2112,8 @@
       if (state.up.scanner) ctx.globalAlpha = 0.3 + 0.15 * Math.sin(state.frame / 4); // Scanner reveals fakes
       drawSprite(TYPES[e.type].frames[Math.floor(state.frame / 8) % 2], e.x, e.y, e.angle);
       ctx.globalAlpha = 1;
+      if (e.flash > 0) e.flash--;
+      if (e.hp > 1 && !state.up.scanner) { ctx.fillStyle = '#fff'; for (let k = 1; k < e.hp; k++) ctx.fillRect(e.x - 8 + (k - 1) * 6, e.y - 18, 4, 3); }
     }
     for (const b of enemyBullets) {
       if (b.bomb) {
@@ -2246,7 +2250,7 @@
     ['DIVERS FIRE 3-SHOT FANS.', 'STRIKERS TAKE 2 HITS.'],
     ['COMMANDERS TAKE 3 HITS.', 'DYING NOW ALSO COSTS YOU AN UPGRADE.'],
     ['EVERY ALIEN IS ARMORED.'],
-    ['ENDLESS: HARDER EVERY WAVE. INSTANT RESPAWN.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
+    ['ENDLESS, HARDER EVERY WAVE. EVERY ALIEN TAKES 3+ HITS.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
   ];
   const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', '5 WAVES', 'UPGRADES', 'MEGA', 'INVADE', 'ALIENS'];
 
