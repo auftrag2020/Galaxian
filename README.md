@@ -1,0 +1,44 @@
+# Nebula Swarm
+
+An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
+
+It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so it runs on Android phones and in any desktop browser.
+
+## Install on Android
+
+1. Open the [latest release](../../releases/latest) on your phone and download `NebulaSwarm.apk`.
+2. Open the downloaded file. Android will ask you to allow installs from your browser or file manager ("Install unknown apps"); allow it once.
+3. Tap **Install**, then open **Nebula Swarm**.
+
+## Play in a browser
+
+Open `web/index.html` in any browser.
+
+## How to play
+
+| Action | Phone | Keyboard |
+| --- | --- | --- |
+| Move | ◀ ▶ buttons | Arrow keys or A / D |
+| Fire | FIRE button (hold to keep firing) | Space, Z or Up |
+| Pause | II button | P or Esc |
+| Mute | | M |
+
+You can only have one shot on screen at a time, so aim carefully. Aliens are worth double while diving. A commander is worth 150 alone, 300 with its escorts, and 800 if you shoot both escorts first. You get a bonus ship at 7,000 points. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
+
+## Build the APK yourself
+
+Requires JDK 17+ and the Android SDK (set `ANDROID_HOME` or `sdk.dir` in `local.properties`).
+
+```sh
+./gradlew assembleRelease
+# -> app/build/outputs/apk/release/app-release.apk
+```
+
+Every push also builds the APK on GitHub Actions (see the **Build APK** workflow artifacts).
+
+The release is signed with `app/nebula-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
+
+## Layout
+
+- `web/` holds the game (`index.html`, `game.js`). The Android app loads it from its assets.
+- `app/` holds the Android WebView wrapper.
