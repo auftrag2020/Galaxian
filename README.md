@@ -25,7 +25,17 @@ Open `web/index.html` in any browser.
 
 You can only have one shot on screen at a time, so aim carefully. Aliens are worth double while diving. A commander is worth 150 alone, 300 with its escorts, and 800 if you shoot both escorts first. You get a bonus ship at 7,000 points.
 
-After each wave an upgrade shop opens. Spend the ◆ coins you earned from kills on rapid fire, a twin cannon, faster thrusters, a shield that blocks one hit, or an extra ship. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
+After each wave an upgrade shop opens. Spend the ◆ coins you earned from kills on rapid fire, a twin cannon, faster thrusters, a shield that blocks one hit, or an extra ship.
+
+Every 5 waves the difficulty goes up a tier: Normal, Hard, Very Hard, Extreme, Insane, then Super Insane from wave 26 on. Aliens dive faster, more often and in bigger groups, and shoot more and faster. Kills pay more coins at higher tiers, and each new tier unlocks a new upgrade in the shop:
+
+| Tier (waves) | New upgrade |
+| --- | --- |
+| Hard (6-10) | Piercer: shots pass through aliens (2 levels) |
+| Very Hard (11-15) | Spread Shot: two extra angled shots |
+| Extreme (16-20) | Damper: enemy shots 30% slower |
+| Insane (21-25) | Wingman: an escort ship that fires with you |
+| Super Insane (26+) | Auto Shield: your shield refills every wave | Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
 
 ## Build the APK yourself
 

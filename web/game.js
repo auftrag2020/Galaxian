@@ -288,7 +288,7 @@
     mode: 'title', frame: 0, score: 0, hi: Number(localStorage.getItem(HI_KEY)) || 0,
     lives: 3, wave: 1, timer: 0, extraGiven: false,
     coins: 0, shopSel: 0, shopMsg: '', shopMsgT: 0,
-    up: { rapid: 0, twin: 0, engine: 0, shield: 0 }
+    up: { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 }
   };
   let enemies = [], bullets = [], enemyBullets = [], particles = [], popups = [];
   let player, sway = 0, swayDir = 1, diveTimer = 0, cmdTimer = 0;
@@ -308,14 +308,28 @@
     return { x: W / 2 + (e.col - (COLS - 1) / 2) * COL_SP + sway, y: FORM_TOP + e.row * ROW_SP };
   }
 
+  // Difficulty goes up one tier every 5 waves and stays there for those 5 waves.
+  const TIERS = [
+    { name: 'NORMAL',       color: '#6cff6c' },
+    { name: 'HARD',         color: '#ffe14a' },
+    { name: 'VERY HARD',    color: '#ffa030' },
+    { name: 'EXTREME',      color: '#ff3b3b' },
+    { name: 'INSANE',       color: '#d050ff' },
+    { name: 'SUPER INSANE', color: '#ff7ad9' }
+  ];
+  const tierFor = wave => Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
+
   function difficulty() {
-    const w = state.wave;
+    const t = tierFor(state.wave);
     return {
-      diveEvery: Math.max(45, 160 - w * 14),
-      maxDivers: Math.min(2 + Math.floor(w / 2), 7),
-      speed: Math.min(2.5 + w * 0.15, 4.2),
-      fire: Math.min(0.012 + w * 0.003, 0.04),
-      cmdEvery: Math.max(320, 720 - w * 40)
+      tier: t,
+      diveEvery: 150 - t * 20,          // frames between dive attacks
+      maxDivers: 2 + t,                 // aliens attacking at once
+      speed: 2.6 + t * 0.35,            // dive speed
+      fire: 0.012 + t * 0.006,          // chance per frame a diver shoots
+      maxFired: 3 + t,                  // shots per dive
+      bulletSpeed: 4.3 + t * 0.35,
+      cmdEvery: 700 - t * 70            // frames between commander attacks
     };
   }
 
@@ -344,7 +358,7 @@
 
   function startGame() {
     state.score = 0; state.lives = 3; state.wave = 1; state.extraGiven = false;
-    state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0 };
+    state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0 };
     state.mode = 'playing'; state.timer = 0;
     bullets = []; enemyBullets = []; particles = []; popups = [];
     player = newPlayer();
@@ -479,8 +493,9 @@
           e.y += Math.sin(e.angle) * e.speed;
           if (e.x < 14 || e.x > W - 14) { e.x = clamp(e.x, 14, W - 14); e.angle = Math.PI - e.angle; }
           // fire at the player
-          if (player.alive && e.y > 110 && e.y < H * 0.62 && e.fired < 3 && Math.random() < d.fire) {
-            const vy = 4.3;
+          if (player.alive && e.y > 110 && e.y < H * 0.62 && e.fired < d.maxFired && Math.random() < d.fire) {
+            const slow = state.up.damper ? 0.7 : 1;
+            const vy = d.bulletSpeed * slow;
             const t = Math.max((player.y - e.y) / vy, 1);
             enemyBullets.push({ x: e.x, y: e.y + 10, vx: clamp((player.x - e.x) / t, -1.6, 1.6), vy });
             e.fired++;
@@ -512,7 +527,8 @@
     }
     if (e.leader && enemies.includes(e.leader)) e.leader.escortsKilled = (e.leader.escortsKilled || 0) + 1;
     addScore(pts);
-    state.coins += (diving ? 2 : 1) + (e.type === 'commander' ? 3 : 0);
+    const coinMult = 1 + tierFor(state.wave) * 0.25;
+    state.coins += Math.round(((diving ? 2 : 1) + (e.type === 'commander' ? 3 : 0)) * coinMult);
     if (diving) popups.push({ x: e.x, y: e.y, text: String(pts), life: 60 });
     explode(e.x, e.y, TYPES[e.type].color);
     Sound.hit();
@@ -542,15 +558,27 @@
 
 
   // ---------------------------------------------------------------- shop
+  // tier: the difficulty tier at which an upgrade unlocks (one new upgrade per tier).
   const SHOP = [
-    { id: 'rapid',  name: 'RAPID FIRE',  desc: 'ONE MORE SHOT ON SCREEN', max: 3, cost: l => 20 + l * 20 },
-    { id: 'twin',   name: 'TWIN CANNON', desc: 'FIRE TWO SHOTS AT ONCE',  max: 1, cost: () => 45 },
-    { id: 'engine', name: 'THRUSTERS',   desc: 'MOVE 18% FASTER',         max: 3, cost: l => 15 + l * 15 },
-    { id: 'shield', name: 'SHIELD',      desc: 'BLOCKS ONE HIT',          max: 1, cost: () => 25 },
-    { id: 'life',   name: 'EXTRA SHIP',  desc: 'ONE MORE LIFE',           max: 9, cost: () => 60 }
+    { id: 'rapid',    tier: 0, name: 'RAPID FIRE',  desc: '+1 SHOT ON SCREEN',   max: 3, cost: l => 20 + l * 20 },
+    { id: 'twin',     tier: 0, name: 'TWIN CANNON', desc: 'TWO SHOTS AT ONCE',   max: 1, cost: () => 45 },
+    { id: 'engine',   tier: 0, name: 'THRUSTERS',   desc: 'MOVE 18% FASTER',     max: 3, cost: l => 15 + l * 15 },
+    { id: 'shield',   tier: 0, name: 'SHIELD',      desc: 'BLOCKS ONE HIT',      max: 1, cost: () => 25 },
+    { id: 'life',     tier: 0, name: 'EXTRA SHIP',  desc: 'ONE MORE LIFE',       max: 9, cost: () => 60 },
+    { id: 'pierce',   tier: 1, name: 'PIERCER',     desc: 'SHOTS PASS THROUGH',  max: 2, cost: l => 50 + l * 40 },
+    { id: 'spread',   tier: 2, name: 'SPREAD SHOT', desc: '+2 ANGLED SHOTS',     max: 1, cost: () => 90 },
+    { id: 'damper',   tier: 3, name: 'DAMPER',      desc: 'ENEMY SHOTS 30% SLOWER', max: 1, cost: () => 90 },
+    { id: 'wingman',  tier: 4, name: 'WINGMAN',     desc: 'ESCORT SHIP FIRES TOO', max: 1, cost: () => 120 },
+    { id: 'recharge', tier: 5, name: 'AUTO SHIELD', desc: 'SHIELD REFILLS EVERY WAVE', max: 1, cost: () => 140 }
   ];
-  const SHOP_TOP = 132, SHOP_ROW = 66, SHOP_H = 56;
-  const CONTINUE_Y = SHOP_TOP + SHOP.length * SHOP_ROW + 14;
+  // Two-column grid of shop cards.
+  const CARD_W = (W - 52) / 2, CARD_H = 58, CARD_GAP = 6, SHOP_TOP = 150;
+  const CONTINUE_Y = SHOP_TOP + 5 * (CARD_H + CARD_GAP) + 6;
+  const shopTier = () => tierFor(state.wave + 1); // tier of the wave you're about to play
+  const shopItems = () => SHOP.filter(it => it.tier <= shopTier());
+  function cardRect(i) {
+    return { x: 20 + (i % 2) * (CARD_W + 12), y: SHOP_TOP + Math.floor(i / 2) * (CARD_H + CARD_GAP), w: CARD_W, h: CARD_H };
+  }
 
   function itemLevel(item) { return item.id === 'life' ? 0 : state.up[item.id]; }
   function itemMaxed(item) { return item.id === 'life' ? state.lives >= item.max : itemLevel(item) >= item.max; }
@@ -569,6 +597,7 @@
     state.wave++; state.timer = 0;
     state.mode = 'playing';
     player.invuln = 60;
+    if (state.up.recharge) state.up.shield = Math.max(state.up.shield, 1);
     spawnWave();
     Sound.start();
   }
@@ -584,50 +613,57 @@
   }
 
   function shopActivate(i) {
-    if (i >= SHOP.length) leaveShop(); else buy(SHOP[i]);
+    const items = shopItems();
+    if (i >= items.length) leaveShop(); else buy(items[i]);
   }
-  function shopMove(dir) { state.shopSel = (state.shopSel + dir + SHOP.length + 1) % (SHOP.length + 1); }
+  function shopMove(dir) { const n = shopItems().length + 1; state.shopSel = (state.shopSel + dir + n) % n; }
   function shopTap(x, y) {
-    if (x < 20 || x > W - 20) return;
-    for (let i = 0; i < SHOP.length; i++) {
-      const top = SHOP_TOP + i * SHOP_ROW;
-      if (y >= top && y <= top + SHOP_H) { state.shopSel = i; buy(SHOP[i]); return; }
+    const items = shopItems();
+    for (let i = 0; i < items.length; i++) {
+      const r = cardRect(i);
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { state.shopSel = i; buy(items[i]); return; }
     }
-    if (y >= CONTINUE_Y && y <= CONTINUE_Y + 50) { state.shopSel = SHOP.length; leaveShop(); }
+    if (y >= CONTINUE_Y && y <= CONTINUE_Y + 50 && Math.abs(x - W / 2) <= 110) { state.shopSel = items.length; leaveShop(); }
   }
 
   function drawShop() {
-    ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(0, 50, W, H - 80);
-    text('UPGRADE SHOP', W / 2, 80, '#ffe14a', 26);
-    text('YOU HAVE ◆ ' + state.coins, W / 2, 110, '#fff', 15);
-    SHOP.forEach((item, i) => {
-      const top = SHOP_TOP + i * SHOP_ROW;
+    ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 44, W, H - 74);
+    text('UPGRADE SHOP', W / 2, 72, '#ffe14a', 26);
+    text('YOU HAVE ◆ ' + state.coins, W / 2, 100, '#fff', 15);
+    const next = TIERS[shopTier()];
+    const tierUp = shopTier() > tierFor(state.wave);
+    text((tierUp ? 'DIFFICULTY UP! ' : 'NEXT: ') + next.name + (tierUp ? ' · NEW UPGRADE' : ''), W / 2, 126, next.color, 13);
+    const items = shopItems();
+    items.forEach((item, i) => {
+      const r = cardRect(i);
       const maxed = itemMaxed(item);
       const cost = item.cost(itemLevel(item));
       const afford = !maxed && state.coins >= cost;
+      const isNew = item.tier > 0 && item.tier === shopTier();
       ctx.fillStyle = i === state.shopSel ? '#1d2d6b' : '#0b1230';
-      ctx.fillRect(20, top, W - 40, SHOP_H);
-      ctx.strokeStyle = i === state.shopSel ? '#5d7cff' : '#2b3a66';
-      ctx.lineWidth = 2; ctx.strokeRect(20, top, W - 40, SHOP_H);
-      text(item.name, 34, top + 18, afford ? '#fff' : '#8a94b0', 16, 'left');
-      text(item.desc, 34, top + 39, '#8a94b0', 11, 'left');
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = isNew ? '#ff7ad9' : i === state.shopSel ? '#5d7cff' : '#2b3a66';
+      ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text(item.name, r.x + 8, r.y + 13, afford ? '#fff' : '#8a94b0', 13, 'left');
+      if (isNew) text('NEW', r.x + r.w - 8, r.y + 13, '#ff7ad9', 11, 'right');
+      text(item.desc, r.x + 8, r.y + 30, '#8a94b0', 9, 'left');
+      text(maxed ? 'MAX' : '◆ ' + cost, r.x + 8, r.y + 47, maxed ? '#6cff6c' : afford ? '#ffe14a' : '#ff3b3b', 13, 'left');
       if (item.max > 1 && item.id !== 'life') {
         for (let l = 0; l < item.max; l++) {
           ctx.fillStyle = l < itemLevel(item) ? '#6cff6c' : '#2b3a66';
-          ctx.fillRect(W - 150 + l * 14, top + 34, 10, 8);
+          ctx.fillRect(r.x + r.w - 10 - (item.max - l) * 12, r.y + 43, 9, 7);
         }
       }
-      if (item.id === 'shield' && state.up.shield) text('ACTIVE', W - 34, top + 38, '#3aa0ff', 11, 'right');
-      if (item.id === 'life') text('SHIPS ' + state.lives, W - 34, top + 38, '#8a94b0', 11, 'right');
-      text(maxed ? 'MAX' : '◆ ' + cost, W - 34, top + 18, maxed ? '#6cff6c' : afford ? '#ffe14a' : '#ff3b3b', 16, 'right');
+      if (item.id === 'shield' && state.up.shield) text('ACTIVE', r.x + r.w - 8, r.y + 47, '#3aa0ff', 10, 'right');
+      if (item.id === 'life') text('SHIPS ' + state.lives, r.x + r.w - 8, r.y + 47, '#8a94b0', 10, 'right');
     });
-    const sel = state.shopSel === SHOP.length;
+    const sel = state.shopSel === items.length;
     ctx.fillStyle = sel ? '#1e6b2a' : '#0f3a17';
     ctx.fillRect(W / 2 - 110, CONTINUE_Y, 220, 50);
     ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 110, CONTINUE_Y, 220, 50);
     text('NEXT WAVE ▶', W / 2, CONTINUE_Y + 25, '#fff', 18);
-    if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, CONTINUE_Y + 74, '#ffe14a', 14); }
-    if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, H - 40, '#8a94b0', 11);
+    if (state.shopMsgT > 0) { state.shopMsgT--; text(state.shopMsg, W / 2, CONTINUE_Y + 66, '#ffe14a', 14); }
+    if (!isTouch) text('↑↓ CHOOSE · ENTER BUY', W / 2, CONTINUE_Y + 86, '#8a94b0', 11);
   }
 
   // ---------------------------------------------------------------- update
@@ -655,16 +691,30 @@
       player.x = clamp(player.x, 22, W - 22);
       if (player.cooldown > 0) player.cooldown--;
       if (player.invuln > 0) player.invuln--;
-      const perShot = state.up.twin ? 2 : 1;
+      const perShot = (state.up.twin ? 2 : 1) + (state.up.spread ? 2 : 0);
       const maxShots = (1 + state.up.rapid) * perShot;
-      if (input.fire && bullets.length + perShot <= maxShots && player.cooldown === 0) {
+      const mine = bullets.filter(b => !b.wing).length;
+      if (input.fire && mine + perShot <= maxShots && player.cooldown === 0) {
+        const pierce = state.up.pierce;
         if (state.up.twin) {
-          bullets.push({ x: player.x - 8, y: player.y - 12 }, { x: player.x + 8, y: player.y - 12 });
+          bullets.push({ x: player.x - 8, y: player.y - 12, vx: 0, pierce }, { x: player.x + 8, y: player.y - 12, vx: 0, pierce });
         } else {
-          bullets.push({ x: player.x, y: player.y - 18 });
+          bullets.push({ x: player.x, y: player.y - 18, vx: 0, pierce });
+        }
+        if (state.up.spread) {
+          bullets.push({ x: player.x - 6, y: player.y - 10, vx: -2.2, pierce }, { x: player.x + 6, y: player.y - 10, vx: 2.2, pierce });
         }
         player.cooldown = 10 - state.up.rapid * 2;
         Sound.shoot();
+      }
+      // wingman: a small escort ship to the left that fires its own shot
+      if (state.up.wingman) {
+        const wx = clamp(player.x - 32, 12, W - 12);
+        if (player.wingCd > 0) player.wingCd--;
+        if (input.fire && !bullets.some(b => b.wing) && !(player.wingCd > 0)) {
+          bullets.push({ x: wx, y: player.y - 8, vx: 0, pierce: 0, wing: true });
+          player.wingCd = 14;
+        }
       }
     } else if (state.lives >= 0) {
       player.respawn--;
@@ -676,7 +726,7 @@
     }
 
     // bullets
-    bullets = bullets.filter(b => { b.y -= 9; return b.y > -10; });
+    bullets = bullets.filter(b => { b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10; });
     enemyBullets = enemyBullets.filter(b => { b.x += b.vx; b.y += b.vy; return b.y < H + 10; });
 
     // enemies
@@ -687,7 +737,8 @@
     for (const b of bullets.slice()) {
       for (const e of enemies) {
         if (Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13) {
-          bullets.splice(bullets.indexOf(b), 1);
+          if (b.pierce > 0) b.pierce--; // piercing shots keep going
+          else bullets.splice(bullets.indexOf(b), 1);
           killEnemy(e);
           break;
         }
@@ -750,6 +801,8 @@
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
     if (state.mode !== 'title') {
       text('WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
+      const ht = TIERS[tierFor(state.wave)];
+      text(ht.name, W / 2, 52, ht.color, 12);
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
         ctx.drawImage(LIFE_IMG, 12 + i * 30, H - 28);
@@ -776,8 +829,13 @@
         ctx.beginPath(); ctx.arc(player.x, player.y, 26, 0, Math.PI * 2); ctx.stroke();
       }
     }
-    ctx.fillStyle = '#ffe14a';
-    for (const b of bullets) ctx.fillRect(b.x - 1, b.y - 6, 3, 12);
+    if (player && player.alive && state.up.wingman) {
+      drawSprite(LIFE_IMG, clamp(player.x - 32, 12, W - 12), player.y + 4);
+    }
+    for (const b of bullets) {
+      ctx.fillStyle = b.wing ? '#6cff6c' : b.pierce > 0 ? '#2ee6d6' : '#ffe14a';
+      ctx.fillRect(b.x - 1, b.y - 6, 3, 12);
+    }
     ctx.fillStyle = '#ffffff';
     for (const b of enemyBullets) ctx.fillRect(b.x - 1.5, b.y - 4, 3, 8);
 
@@ -791,6 +849,9 @@
 
     if (state.mode === 'playing' && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
       text('WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
+      const tier = TIERS[tierFor(state.wave)];
+      if ((state.wave - 1) % 5 === 0 && state.wave > 1) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
+      text(tier.name, W / 2, H / 2 + 96, tier.color, 20);
     }
     if (enemies.length === 0 && state.mode === 'playing') text('WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
     if (state.mode === 'playing' && player && !player.alive && state.lives > 0) text('GET READY', W / 2, H / 2 + 40, '#ffe14a', 22);
@@ -827,7 +888,7 @@
       text(isTouch ? 'TAP FIRE TO START' : 'PRESS ENTER TO START', W / 2, 470, '#6cff6c', 18);
     }
     text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 510, '#8a94b0', 11);
-    text('UPGRADE SHOP AFTER EVERY WAVE', W / 2, 536, '#d050ff', 12);
+    text('SHOP AFTER EVERY WAVE · HARDER EVERY 5', W / 2, 536, '#d050ff', 12);
     text('BONUS SHIP AT ' + EXTRA_LIFE_AT, W / 2, 556, '#d050ff', 12);
   }
 
