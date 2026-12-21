@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1f3d">
+<title>Lucky Lodge: Idle Hotel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-row">
+      <div class="money"><span class="coin">$</span><b id="cash">0</b><small id="rate">$0/min</small></div>
+      <div class="gems"><span class="gem">◆</span><b id="gems">0</b></div>
+    </div>
+    <div class="hud-row sub">
+      <div id="hotelName">Lucky Lodge</div>
+      <div id="stars">★☆☆☆☆</div>
+      <button id="boostBtn" class="boost">⚡ x2 <span id="boostTime"></span></button>
+    </div>
+  </header>
+  <canvas id="view"></canvas>
+  <div id="toasts"></div>
+  <nav id="tabs">
+    <button data-panel="staff"><i>👥</i>Staff</button>
+    <button data-panel="amenities"><i>☕</i>Amenities</button>
+    <button data-panel="goals"><i>🎯</i>Goals<em id="goalDot"></em></button>
+    <button data-panel="shop"><i>◆</i>Shop</button>
+    <button data-panel="hotels"><i>🏨</i>Hotels</button>
+    <button data-panel="settings"><i>⚙</i>More</button>
+  </nav>
+  <div id="sheetWrap">
+    <div id="sheet">
+      <div class="sheet-head"><h2 id="sheetTitle"></h2><button id="sheetClose">✕</button></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+  <div id="modalWrap"><div id="modal"></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
