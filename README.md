@@ -1,5 +1,7 @@
 # Nebula Swarm
 
+> This repository also holds a second game, **Iron Circle: Tank Royale**, in the [`iron-circle`](iron-circle/) folder. [Download IronCircle.apk](https://github.com/auftrag2020/Galaxian/raw/main/iron-circle/download/IronCircle.apk).
+
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 
 It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so it runs on Android phones and in any desktop browser.
