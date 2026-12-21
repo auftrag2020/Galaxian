@@ -32,6 +32,7 @@ Pick a difficulty on the start screen (tap it, or use ◀ ▶ / arrow keys). You
 | Move | ◀ ▶ buttons | Arrow keys or A / D |
 | Fire | FIRE button (hold to keep firing) | Space, Z or Up |
 | Pause | II button | P or Esc |
+| Give up (from the pause menu) | Hold GIVE UP for 1.5 s | Hold G for 1.5 s |
 | Mute | | M |
 
 You can only have one shot on screen at a time, so aim carefully. Aliens are worth double while diving. A commander is worth 150 alone, 300 with its escorts, and 800 if you shoot both escorts first. You get a bonus ship at 7,000 points.
