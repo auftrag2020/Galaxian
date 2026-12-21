@@ -605,7 +605,7 @@
     });
     diveTimer = 120; cmdTimer = difficulty().cmdEvery;
     enemyBullets = []; decoys = [];
-    state.phoenixReady = true;
+    if (rechargeWave()) state.phoenixReady = true;
   }
 
   function startGame(custom = null) {
@@ -936,7 +936,19 @@
     Sound.boom();
     state.lives--;
     bullets = [];
+    if (tierFor(state.wave) >= 4) loseUpgrade(); // from INSANE on, dying costs an upgrade
   }
+
+  function loseUpgrade() {
+    const owned = SHOP.filter(it => it.id !== 'life' && state.up[it.id] > 0);
+    if (!owned.length) return;
+    const it = owned[Math.floor(Math.random() * owned.length)];
+    state.up[it.id]--;
+    popups.push({ x: clamp(player.x, 80, W - 80), y: player.y - 44, text: 'LOST ' + it.name, life: 100 });
+  }
+  // Mega Insane: Auto Shield and Phoenix only recharge every 3rd wave, and you carry at most 3 ships.
+  const MEGA_MAX_LIVES = 3;
+  const rechargeWave = () => !isMega() || (state.wave - MEGA_START) % 3 === 0;
 
 
   // ---------------------------------------------------------------- shop
@@ -972,7 +984,7 @@
   }
 
   function itemLevel(item) { return item.id === 'life' ? 0 : state.up[item.id]; }
-  function itemMaxed(item) { return item.id === 'life' ? state.lives >= item.max : itemLevel(item) >= item.max; }
+  function itemMaxed(item) { return item.id === 'life' ? state.lives >= (isMega(state.wave + 1) ? MEGA_MAX_LIVES : item.max) : itemLevel(item) >= item.max; }
 
   function openShop() {
     const bonus = Math.round((5 + state.wave) * MODES[state.gameMode].coins);
@@ -988,7 +1000,11 @@
     state.wave++; state.timer = 0;
     state.mode = 'playing';
     player.invuln = 60;
-    if (state.up.recharge) state.up.shield = Math.max(state.up.shield, 1);
+    if (state.wave === MEGA_START && state.lives > MEGA_MAX_LIVES) {
+      state.coins += (state.lives - MEGA_MAX_LIVES) * 120; // spare ships are refunded
+      state.lives = MEGA_MAX_LIVES;
+    }
+    if (state.up.recharge && rechargeWave()) state.up.shield = Math.max(state.up.shield, 1);
     spawnWave();
     Sound.start();
   }
@@ -1099,7 +1115,7 @@
     state.cheat = true;
     state.wave = MEGA_START;
     for (const it of SHOP) if (it.id !== 'life') state.up[it.id] = it.max;
-    state.lives = Math.max(state.lives, SHOP.find(it => it.id === 'life').max);
+    state.lives = MEGA_MAX_LIVES;
     spawnWave();
   }
 
@@ -2228,7 +2244,7 @@
     ['ALIENS SHOOT FROM THE FORMATION TOO.', 'COMMANDERS TAKE 2 HITS.'],
     ['WARDENS TAKE 2 HITS.'],
     ['DIVERS FIRE 3-SHOT FANS.', 'STRIKERS TAKE 2 HITS.'],
-    ['COMMANDERS TAKE 3 HITS.'],
+    ['COMMANDERS TAKE 3 HITS.', 'DYING NOW ALSO COSTS YOU AN UPGRADE.'],
     ['EVERY ALIEN IS ARMORED.'],
     ['ENDLESS: HARDER EVERY WAVE. INSTANT RESPAWN.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
   ];
@@ -2369,7 +2385,7 @@
         ['NO MORE 5-WAVE STEPS: IT GETS HARDER EVERY', '#fff'],
         ['SINGLE WAVE, FOREVER. WHEN YOU DIE YOU', '#fff'],
         ['RESPAWN INSTANTLY. KILLS PAY DOUBLE COINS.', '#fff'],
-        ['', '#fff'],
+        ['MAX 3 SHIPS. SHIELD + PHOENIX REFILL EVERY 3 WAVES.', '#ff9aa8'],
         ['NEW THREATS, ONE AT A TIME:', '#3aa0ff']
       ], 160, 16);
       MEGA_FEATURES.forEach((f, i) => {
