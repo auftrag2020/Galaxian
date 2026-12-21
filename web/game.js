@@ -490,7 +490,7 @@
   function startGame() {
     state.score = 0; state.lives = MODES[state.gameMode].lives; state.wave = 1; state.extraGiven = false;
     state.coins = 0; state.up = { rapid: 0, twin: 0, engine: 0, shield: 0, pierce: 0, spread: 0, damper: 0, wingman: 0, recharge: 0, scanner: 0, warp: 0, phoenix: 0 };
-    state.mode = 'playing'; state.timer = 0;
+    state.mode = 'playing'; state.timer = 0; state.hits = 0;
     bullets = []; enemyBullets = []; particles = []; popups = [];
     player = newPlayer();
     spawnWave();
@@ -761,11 +761,15 @@
     }
   }
 
+  // Safe (blinking) time after a hit shrinks with every hit you take, to none after 6.
+  const SAFE_HITS = 6;
+  const safeTime = base => Math.max(0, Math.round(base * (1 - (state.hits || 0) / SAFE_HITS)));
+
   function hitPlayer() {
     state.hits = (state.hits || 0) + 1;
     if (state.up.shield > 0) {
       state.up.shield--;
-      player.invuln = 90;
+      player.invuln = safeTime(90);
       explode(player.x, player.y - 4, '#3aa0ff', 24, 3);
       Sound.tone('triangle', 300, 1200, 0.25, 0.1);
       return;
@@ -773,7 +777,7 @@
     if (state.up.phoenix && state.phoenixReady) {
       // Phoenix: once per wave, a nova saves you and wipes out the attack
       state.phoenixReady = false;
-      player.invuln = 120;
+      player.invuln = safeTime(120);
       enemyBullets = []; decoys = [];
       for (const e of enemies.filter(x => x.state === 'diving')) killEnemy(e);
       explode(player.x, player.y, '#ffa030', 60, 6);
@@ -1536,10 +1540,10 @@
       if (isMega() && player.respawn <= 132) {
         // Mega Insane: instant restart, no waiting for the aliens to calm down
         if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
-        player = newPlayer(); player.invuln = 120;
+        player = newPlayer(); player.invuln = safeTime(120);
       } else if (player.respawn <= 0 && calm && enemyBullets.length === 0) {
         if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
-        player = newPlayer();
+        player = newPlayer(); player.invuln = safeTime(90);
       }
     }
 
@@ -1576,7 +1580,10 @@
     if (player.alive && player.invuln === 0) {
       for (const b of enemyBullets) {
         if (b.fake) continue; // decoy bullets pass right through
-        if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) { hitPlayer(); break; }
+        if (Math.abs(b.x - player.x) < 12 && Math.abs(b.y - player.y) < 14) {
+          enemyBullets.splice(enemyBullets.indexOf(b), 1); // a bullet can only hit you once
+          hitPlayer(); break;
+        }
       }
     }
     if (player.alive && player.invuln === 0) {
