@@ -14,6 +14,17 @@ It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so 
 
 Open `web/index.html` in any browser.
 
+## Difficulty
+
+Pick a difficulty on the start screen (tap it, or use ◀ ▶ / arrow keys). Your choice is remembered, and each difficulty keeps its own high score.
+
+| Difficulty | Ships | Coins | How it plays |
+| --- | --- | --- | --- |
+| Easy | 5 | +50% | Tiers ramp up gently |
+| Medium | 4 | +20% | Tiers ramp up at about three quarters of Hard |
+| Hard | 3 | normal | The standard balance |
+| Super Hard | 3 | -15% | Starts tougher and every tier jumps 30% harder; armored aliens get even more armor late on |
+
 ## How to play
 
 | Action | Phone | Keyboard |
