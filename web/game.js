@@ -189,6 +189,14 @@
       e.preventDefault();
       return;
     }
+    if (state.mode === 'guide') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') guideTurn(-1);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Space' || e.code === 'Enter') guideTurn(1);
+      else if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'KeyH') state.mode = 'title';
+      e.preventDefault();
+      return;
+    }
+    if (state.mode === 'title' && e.code === 'KeyH') { togglePause(); return; }
     if (state.mode === 'title' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) setMode(state.gameMode - 1);
     if (state.mode === 'title' && (e.code === 'ArrowRight' || e.code === 'KeyD')) setMode(state.gameMode + 1);
     if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
@@ -251,6 +259,8 @@
         if (id === 'fire') onStartPressed();
         if (state.mode === 'title' && id === 'left') setMode(state.gameMode - 1);
         if (state.mode === 'title' && id === 'right') setMode(state.gameMode + 1);
+        if (state.mode === 'guide' && id === 'left') guideTurn(-1);
+        if (state.mode === 'guide' && id === 'right') guideTurn(1);
       }
     }
     syncTouches(e.touches);
@@ -266,6 +276,11 @@
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
+    if (state.mode === 'guide') {
+      const p = canvasPoint(e);
+      guideTurn(p.x < W / 3 ? -1 : 1); // tap left side: back, elsewhere: next
+      return;
+    }
     if (state.mode === 'title') {
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
@@ -447,7 +462,14 @@
     return -1;
   }
 
+  function guideTurn(dir) {
+    const n = state.guidePage + dir;
+    if (n >= GUIDE_PAGES.length || n < 0) { state.mode = 'title'; return; }
+    state.guidePage = n;
+  }
+
   function onStartPressed() {
+    if (state.mode === 'guide') { state.mode = 'title'; return; }
     if (state.mode === 'title') startGame();
     else if (state.mode === 'gameover' && state.timer > 60) state.mode = 'title';
   }
@@ -465,6 +487,9 @@
 
   function togglePause() {
     giveUpHold.pointer = null; giveUpHold.key = false; giveUpHold.frames = 0;
+    // On the start screen the pause button opens the guide instead.
+    if (state.mode === 'title') { state.mode = 'guide'; state.guidePage = 0; return; }
+    if (state.mode === 'guide') { state.mode = 'title'; return; }
     if (state.mode === 'playing') state.mode = 'paused';
     else if (state.mode === 'paused') state.mode = 'playing';
   }
@@ -781,7 +806,7 @@
     particles = particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy *= 0.97; return --p.life > 0; });
     popups = popups.filter(p => { p.y -= 0.3; return --p.life > 0; });
 
-    if (state.mode === 'title') { sway = Math.sin(state.frame / 60) * 30; return; }
+    if (state.mode === 'title' || state.mode === 'guide') { sway = Math.sin(state.frame / 60) * 30; return; }
     if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) state.mode = 'title'; return; }
     if (state.mode === 'paused') {
       if (giveUpHold.pointer !== null || giveUpHold.key) {
@@ -916,7 +941,7 @@
     text(String(state.score).padStart(6, '0'), 16, 34, '#fff', 16, 'left');
     text('HIGH SCORE', W / 2, 16, '#ff3b3b', 14);
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
-    if (state.mode !== 'title') {
+    if (state.mode !== 'title' && state.mode !== 'guide') {
       text('WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
@@ -932,6 +957,7 @@
     }
 
     if (state.mode === 'title') { drawTitle(); return; }
+    if (state.mode === 'guide') { drawGuide(); return; }
 
     const anim = Math.floor(state.frame / 20) % 2;
     for (const e of enemies) {
@@ -1033,6 +1059,121 @@
     }
     text(isTouch ? '' : 'ARROWS MOVE · SPACE FIRES · P PAUSE · M MUTE', W / 2, 530, '#8a94b0', 11);
     text('SHOP AFTER EVERY WAVE · HARDER EVERY 5', W / 2, 548, '#d050ff', 12);
+    text(isTouch ? 'II = GUIDE: WAVES, DIFFICULTY, UPGRADES' : 'H = GUIDE: WAVES, DIFFICULTY, UPGRADES', W / 2, 566, '#3aa0ff', 11);
+  }
+
+
+  // ---------------------------------------------------------------- guide
+  // Built from the same tables the game uses, so it stays accurate.
+  const TIER_NOTES = [
+    ['BASE SPEED. ALIENS ONLY SHOOT WHILE DIVING.'],
+    ['ALIENS SHOOT FROM THE FORMATION TOO.', 'COMMANDERS TAKE 2 HITS.'],
+    ['WARDENS TAKE 2 HITS.'],
+    ['DIVERS FIRE 3-SHOT FANS.', 'STRIKERS TAKE 2 HITS.'],
+    ['COMMANDERS TAKE 3 HITS.'],
+    ['EVERY ALIEN IS ARMORED.']
+  ];
+  const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', 'EVERY 5 WAVES', 'UPGRADES'];
+
+  function guideLines(lines, y0, step = 17, size = 11) {
+    lines.forEach((l, i) => {
+      const [str, color] = Array.isArray(l) ? l : [l, '#fff'];
+      text(str, 24, y0 + i * step, color, size, 'left');
+    });
+  }
+
+  function drawGuide() {
+    ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(0, 44, W, H - 44);
+    const page = state.guidePage;
+    text('GUIDE', W / 2, 70, '#ffe14a', 24);
+    GUIDE_PAGES.forEach((name, i) => {
+      const x = 24 + i * ((W - 48) / 4), w = (W - 48) / 4 - 4;
+      ctx.fillStyle = i === page ? '#1d2d6b' : '#0b1230';
+      ctx.fillRect(x, 88, w, 22);
+      text(name, x + w / 2, 99, i === page ? '#fff' : '#8a94b0', 9);
+    });
+
+    if (page === 0) {
+      guideLines([
+        ['GOAL', '#3aa0ff'],
+        'SHOOT EVERY ALIEN TO CLEAR THE WAVE. THEY SWAY',
+        'IN FORMATION, THEN PEEL OFF AND DIVE AT YOU.',
+        'DON\'T GET SHOT OR RAMMED.',
+        '',
+        ['CONTROLS', '#3aa0ff'],
+        isTouch ? '◀ ▶ MOVE · HOLD FIRE TO KEEP SHOOTING' : 'ARROWS / A D MOVE · SPACE FIRES',
+        isTouch ? 'II PAUSE · HOLD GIVE UP IN PAUSE TO QUIT' : 'P PAUSE · HOLD G IN PAUSE TO GIVE UP · M MUTE',
+        '',
+        ['SCORE (IN FORMATION / DIVING)', '#3aa0ff'],
+        'DRONE 30/60 · STRIKER 40/80 · WARDEN 50/100',
+        'COMMANDER 60/150. SHOOT ITS ESCORTS FIRST',
+        'FOR 300, OR 800 IF BOTH ESCORTS ARE DOWN.',
+        'BONUS SHIP AT ' + EXTRA_LIFE_AT + ' POINTS.',
+        '',
+        ['COINS ◆ AND THE SHOP', '#3aa0ff'],
+        'KILLS EARN COINS (DIVING ALIENS AND',
+        'COMMANDERS PAY MORE) PLUS A BONUS PER WAVE.',
+        'AFTER EVERY WAVE THE SHOP OPENS: SPEND COINS',
+        'ON UPGRADES. THEY LAST UNTIL GAME OVER.',
+        '',
+        ['THE LAST 6 ALIENS OF A WAVE ATTACK NONSTOP.', '#ff9aa8']
+      ], 134);
+    } else if (page === 1) {
+      guideLines([
+        ['PICK ON THE START SCREEN. EACH HAS ITS', '#8a94b0'],
+        ['OWN HIGH SCORE.', '#8a94b0']
+      ], 134);
+      const notes = [
+        'TIERS RAMP UP GENTLY.',
+        'TIERS RAMP UP AT ABOUT 3/4 OF HARD.',
+        'THE STANDARD GAME.',
+        'STARTS TOUGHER, EVERY TIER JUMPS 30% MORE, AND LATE ALIENS GET EXTRA ARMOR.'
+      ];
+      MODES.forEach((m, i) => {
+        const y = 186 + i * 88;
+        ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.strokeRect(20, y - 14, W - 40, 78);
+        text(m.name, 32, y + 2, m.color, 16, 'left');
+        text(m.lives + ' SHIPS', W - 32, y + 2, '#fff', 12, 'right');
+        const coin = m.coins === 1 ? 'NORMAL COINS' : (m.coins > 1 ? '+' : '') + Math.round((m.coins - 1) * 100) + '% COINS';
+        text(coin, W - 32, y + 20, '#ffe14a', 11, 'right');
+        const words = notes[i].split(' '); let line = '', ly = y + 22;
+        for (const wd of words) {
+          if ((line + ' ' + wd).trim().length > 36) { text(line.trim(), 32, ly, '#fff', 11, 'left'); ly += 15; line = ''; }
+          line += ' ' + wd;
+        }
+        text(line.trim(), 32, ly, '#fff', 11, 'left');
+      });
+    } else if (page === 2) {
+      guideLines([
+        ['EVERY 5 WAVES THE GAME GOES UP ONE TIER:', '#8a94b0'],
+        ['ALIENS DIVE FASTER, MORE OFTEN, IN BIGGER', '#8a94b0'],
+        ['GROUPS, AND SHOOT MORE AND FASTER. NEW TIERS', '#8a94b0'],
+        ['ALSO UNLOCK A NEW UPGRADE IN THE SHOP.', '#8a94b0']
+      ], 130, 15);
+      TIERS.forEach((t, i) => {
+        const y = 206 + i * 52;
+        const waves = i === TIERS.length - 1 ? 'WAVE ' + (i * 5 + 1) + '+' : 'WAVES ' + (i * 5 + 1) + '-' + (i * 5 + 5);
+        text(waves, 24, y, '#8a94b0', 11, 'left');
+        text(t.name, 120, y, t.color, 14, 'left');
+        const unlock = SHOP.find(it => it.tier === i && i > 0);
+        if (unlock) text('NEW: ' + unlock.name, W - 24, y, '#ff7ad9', 11, 'right');
+        TIER_NOTES[i].forEach((n, k) => text(n, 120, y + 16 + k * 14, '#fff', 10, 'left'));
+      });
+      text('EASY/MEDIUM: SMALLER STEPS · SUPER HARD: BIGGER', W / 2, 530, '#ffe14a', 10);
+    } else {
+      text('PRICE FOR EACH LEVEL · UNLOCKS AT', W / 2, 130, '#8a94b0', 11);
+      SHOP.forEach((it, i) => {
+        const y = 156 + i * 37;
+        const prices = [];
+        const maxShown = it.id === 'life' ? 1 : it.max;
+        for (let l = 0; l < maxShown; l++) prices.push(it.cost(l));
+        text(it.name, 24, y, '#fff', 13, 'left');
+        text('◆ ' + prices.join(' / '), W - 24, y, '#ffe14a', 11, 'right');
+        const when = it.tier === 0 ? 'FROM THE START' : TIERS[it.tier].name + ' (WAVE ' + (it.tier * 5 + 1) + ')';
+        text(it.desc + ' · ' + when, 24, y + 15, it.tier ? '#ff7ad9' : '#8a94b0', 9, 'left');
+      });
+    }
+    text((isTouch ? '◀ ▶ OR TAP: PAGES · II: CLOSE' : '← → PAGES · ESC CLOSE') + '   ' + (page + 1) + '/' + GUIDE_PAGES.length, W / 2, H - 14, '#3aa0ff', 11);
   }
 
   // ---------------------------------------------------------------- main loop
