@@ -6,7 +6,7 @@ It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so 
 
 ## Install on Android
 
-1. Open the [latest release](../../releases/latest) on your phone and download `NebulaSwarm.apk`.
+1. On your phone, tap this link to download the game: **[NebulaSwarm.apk](https://github.com/auftrag2020/Galaxian/raw/main/download/NebulaSwarm.apk)**
 2. Open the downloaded file. Android will ask you to allow installs from your browser or file manager ("Install unknown apps"); allow it once.
 3. Tap **Install**, then open **Nebula Swarm**.
 
