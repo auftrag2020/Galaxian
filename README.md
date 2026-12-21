@@ -23,7 +23,9 @@ Open `web/index.html` in any browser.
 | Pause | II button | P or Esc |
 | Mute | | M |
 
-You can only have one shot on screen at a time, so aim carefully. Aliens are worth double while diving. A commander is worth 150 alone, 300 with its escorts, and 800 if you shoot both escorts first. You get a bonus ship at 7,000 points. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
+You can only have one shot on screen at a time, so aim carefully. Aliens are worth double while diving. A commander is worth 150 alone, 300 with its escorts, and 800 if you shoot both escorts first. You get a bonus ship at 7,000 points.
+
+After each wave an upgrade shop opens. Spend the ◆ coins you earned from kills on rapid fire, a twin cannon, faster thrusters, a shield that blocks one hit, or an extra ship. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
 
 ## Build the APK yourself
 
