@@ -66,6 +66,24 @@ From wave 31 the game never stops getting harder: every single wave is tougher t
 
 Mega Insane upgrades: **Scanner** reveals decoys and their fake shots, **Time Warp** slows aliens and their shots by 25%, and **Phoenix** saves you once per wave with a nova that wipes out the attack. Each wave gets faster and more aggressive, and the last few aliens of a wave attack nonstop.
 
+## Invade mode
+
+Pick **INVADE** on the start screen to swap sides: you send the aliens and a bot flies the ship. Destroy all of the ship's lives before the 3:00 clock runs out. The difficulty buttons set how good the bot is (Easy 3 ships, Medium 3, Hard 4, Super Hard 5, and it dodges and aims better at each step).
+
+Energy fills by 1 every 1.4 seconds (max 10) and twice as fast in the last minute. Tap a card, then tap (or drag it) anywhere above the ship to drop it there. You hold 4 cards; a played card goes to the back of the deck and the NEXT card takes its place. The ship gets a twin cannon with 2:00 left, then rapid fire and a shield with 1:00 left.
+
+| Card | Energy | What it does |
+| --- | --- | --- |
+| Drone | 1 | One drone dives at the ship |
+| Swarm | 3 | 5 drones in a V |
+| Strikers | 3 | 2 fast hunters that loop, then home in |
+| Gunner | 4 | Hovers for 9 seconds and shoots nonstop (3 HP) |
+| Tank | 5 | Slow, 7 HP, fires 3-shot fans |
+| Raid | 6 | Commander with 2 escorts |
+| Rain | 3 | A shower of shots around the drop point |
+| Decoys | 2 | 4 harmless fakes the bot wastes shots on |
+| EMP | 4 | Jams the ship's gun for 4 seconds |
+
 ## Build the APK yourself
 
 Requires JDK 17+ and the Android SDK (set `ANDROID_HOME` or `sdk.dir` in `local.properties`).
