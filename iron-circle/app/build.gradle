@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ironcircle.tankroyale'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ironcircle.tankroyale'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // The game itself lives in /web so it also runs in a desktop browser.
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    signingConfigs {
+        // A signing key checked into the repo so anyone can build an installable APK.
+        // It is fine for sideloading; use your own key before publishing to an app store.
+        release {
+            storeFile file('ironcircle-release.jks')
+            storePassword 'ironcircle'
+            keyAlias 'ironcircle'
+            keyPassword 'ironcircle'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

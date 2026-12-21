@@ -1,0 +1,104 @@
+/* Mobile layer for IRON CIRCLE. Only applies on touch devices (html.touch). */
+
+html.touch, html.touch body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+html.touch body { -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+html.touch input, html.touch textarea, html.touch select { -webkit-user-select: text; user-select: text; }
+html.touch button { touch-action: manipulation; }
+html.touch button:hover { transform: none; }
+
+/* ---------- Menus on a phone held sideways ---------- */
+@media (max-height: 560px), (max-width: 760px) {
+  html.touch .app { padding: 8px 10px 24px; }
+  html.touch .topbar { flex-wrap: wrap; gap: 8px; padding: 0 0 8px; margin: 0 0 10px; position: relative; top: auto; }
+  html.touch .brand { min-width: 0; gap: 8px; }
+  html.touch .brand-mark { width: 32px; height: 32px; font-size: 17px; border-radius: 9px; }
+  html.touch .brand h1 { font-size: 15px; white-space: nowrap; }
+  html.touch .brand small { display: none; }
+  html.touch .profile { gap: 5px; margin-left: auto; }
+  html.touch .profile .pill { display: inline-block; padding: 5px 7px; font-size: 11px; }
+  html.touch .profile-level { width: 30px; height: 30px; }
+  html.touch .nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 4px; padding-bottom: 2px; }
+  html.touch .nav::-webkit-scrollbar { display: none; }
+  html.touch .nav button { white-space: nowrap; flex: 0 0 auto; padding: 8px 10px; font-size: 10px; min-height: 36px; }
+  html.touch .modal { max-height: calc(100vh - 24px); overflow: auto; padding: 16px; }
+}
+
+/* ---------- Full-screen battle ---------- */
+html.mb-battle, html.mb-battle body { overflow: hidden !important; height: 100%; }
+html.mb-battle .arena-shell {
+  position: fixed !important; inset: 0; z-index: 60; margin: 0; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; background: #05090c;
+}
+html.mb-battle #gameCanvas {
+  position: absolute; inset: 0; width: 100% !important; height: 100% !important;
+  aspect-ratio: auto; object-fit: contain; background: #05090c; cursor: default;
+}
+html.mb-battle .arena-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 6; padding: 4px 10px 10px;
+  padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));
+  background: linear-gradient(#05090ccc, #05090c00); border: 0; pointer-events: none;
+}
+html.mb-battle .arena-top strong { font-size: 10px; }
+html.mb-battle .arena-top small { font-size: 9px; }
+html.mb-battle .arena-top .tag { font-size: 9px; padding: 3px 6px; }
+html.mb-battle .arena-top button { pointer-events: auto; min-width: 42px; min-height: 36px; font-size: 15px; }
+html.mb-battle .topbar,
+html.mb-battle .arena-bottom,
+html.mb-battle .mobile-controls,
+html.mb-battle .replay-input-panel,
+html.mb-battle #superShotHud { display: none !important; }
+html.mb-battle .custom-spectator-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; }
+html.mb-battle .replay-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; padding: 6px 10px; }
+html.mb-battle .replay-hint { display: none; }
+html.mb-battle .training-hud { transform: scale(.72); transform-origin: top left; top: 44px; left: 8px; }
+html.mb-battle .mission-hud { top: 40px; transform: translateX(-50%) scale(.8); transform-origin: top center; }
+html.mb-battle .overlay { inset: 0; overflow: auto; z-index: 20; }
+html.mb-battle .overlay .modal { max-height: calc(100vh - 20px); overflow: auto; }
+html.mb-battle .toast { z-index: 100; bottom: auto; top: 46px; }
+
+/* ---------- Touch controls ---------- */
+#mbControls { display: none; }
+html.mb-battle #mbControls.on { display: block; }
+#mbControls { position: absolute; inset: 0; z-index: 4; pointer-events: none; font-family: inherit; }
+#mbControls .zone { position: absolute; top: 40px; bottom: 0; pointer-events: auto; touch-action: none; }
+#mbMoveZone { left: 0; width: 42%; }
+#mbAimZone { left: 42%; right: calc(130px + env(safe-area-inset-right)); }
+
+.mb-stick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;
+  border: 2px solid #c4f16b55; background: radial-gradient(#c4f16b14, #0b161c55); pointer-events: none; opacity: .45;
+  transition: opacity .15s; }
+.mb-stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  border-radius: 50%; background: #c4f16bcc; box-shadow: 0 0 18px #c4f16b66; }
+.mb-stick.aim { border-color: #ff8a6a66; background: radial-gradient(#ff625d18, #0b161c55); }
+.mb-stick.aim i { background: #ff7d5fd9; box-shadow: 0 0 18px #ff625d77; }
+.mb-stick.active { opacity: .95; }
+.mb-stick.firing i { background: #ffd36a; }
+
+#mbHud { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 54px; width: 170px; pointer-events: none; }
+#mbHud .bar { height: 7px; border-radius: 4px; background: #0009; margin-bottom: 4px; overflow: hidden; border: 1px solid #ffffff1a; }
+#mbHud .bar span { display: block; height: 100%; width: 100%; transition: width .15s; }
+#mbHud .hp span { background: linear-gradient(90deg, #6fd36a, #c4f16b); }
+#mbHud .sh span { background: linear-gradient(90deg, #3aa6d4, #63c9ed); }
+#mbHud .txt { font-size: 9px; letter-spacing: .5px; color: #e9f1ec; text-shadow: 0 1px 2px #000; font-weight: 800; }
+
+#mbButtons { position: absolute; right: max(8px, env(safe-area-inset-right)); top: 46px; bottom: 8px; width: 118px;
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 6px; pointer-events: none; }
+#mbButtons button { pointer-events: auto; touch-action: none; position: relative; margin: 0; padding: 2px;
+  border-radius: 50%; aspect-ratio: 1; max-height: 56px; width: 100%; justify-self: center; align-self: center;
+  border: 1.5px solid #c4f16b55; background: #0b161cb3; color: #e9f1ec; font-size: 9px; font-weight: 900;
+  line-height: 1.05; letter-spacing: .3px; display: grid; place-items: center; overflow: hidden; }
+#mbButtons button b { display: block; font-size: 15px; line-height: 1; }
+#mbButtons button small { display: block; font-size: 8px; opacity: .85; max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mbButtons button.down { background: #c4f16b55; transform: scale(.94); }
+#mbButtons button.cool { opacity: .5; }
+#mbButtons button .cd { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; font-size: 13px; color: #fff; }
+#mbButtons button.super { border-color: #63c9ed; }
+#mbButtons button.super.ready { background: #63c9ed55; box-shadow: 0 0 14px #63c9edaa; }
+#mbButtons button.boost { border-color: #ffad58aa; }
+#mbButtons button.super { grid-column: 1 / span 2; width: 60px; }
+
+/* Battle map, moved onto the arena during a battle */
+html.mb-battle #miniMap.mb-mini { position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); top: 94px;
+  width: 92px !important; height: 92px !important; margin: 0 !important; border-radius: 8px; opacity: .85;
+  border: 1px solid #ffffff22; pointer-events: none; }
