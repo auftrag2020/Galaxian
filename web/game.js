@@ -355,6 +355,7 @@
     if (state.mode === 'cheat') { cheatKey(e); return; }
     if (e.code === 'KeyN') { toggleMusic(); return; }
     if (state.mode === 'cutscene') { if (cs.t > 20) endCutscene(); e.preventDefault(); return; }
+    if (csInputLocked()) { e.preventDefault(); return; }
     if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyKey(e); return; }
     if (state.mode === 'guide') {
       if (e.code === 'KeyC') { openCheats(); e.preventDefault(); return; }
@@ -622,8 +623,9 @@
     return 1;
   }
 
+  const PLAYER_START_Y = H - 56;
   function newPlayer() {
-    return { x: W / 2, y: H - 56, alive: true, respawn: 0, cooldown: 0, invuln: 90 };
+    return { x: W / 2, y: PLAYER_START_Y, alive: true, respawn: 0, cooldown: 0, invuln: 90 };
   }
 
   // The normal waves bring in one new alien type at a time.
@@ -646,6 +648,7 @@
     enemies = [];
     sway = 0; swayDir = 1;
     boss = null;
+    state.noIntro = false;
     const layout = state.custom ? (state.custom.layout || levelLayout(state.custom.slot)) : waveLayout(state.wave);
     if (state.custom && state.custom.boss) spawnBoss();
     layout.forEach(({ type, row, col }) => {
@@ -1617,48 +1620,56 @@
   }
 
   // ---------------------------------------------------------------- launch cutscene
-  // Plays when you press play: hangar countdown, launch, warp jump, the swarm
-  // appears, then the title slams in. Tap or press any key to skip.
-  const CS_LEN = 360;
-  const cs = { t: 0, label: '', sub: '', then: null, streaks: [], swarm: [], shake: 0 };
+  // Plays when you press play: hangar countdown, launch and a warp jump. Then the
+  // real wave starts underneath the cutscene: the aliens fly in, the title slams
+  // in, the movie bars slide away and the controls fade in. Tap to skip.
+  const CS_LEN = 230;      // pre-game part (countdown, launch, warp)
+  const CS_OVERLAY = 150;  // frames of cutscene overlay on top of the live wave
+  const cs = { t: 0, label: '', sub: '', then: null, streaks: [], shake: 0, ov: 0 };
+  function hideControls(on) { document.body.classList.toggle('cs-hide', on); }
   function playCutscene(label, sub, then) {
-    setInvading(true);
+    setInvading(false);   // keep the layout the same as in play, so nothing jumps
+    hideControls(true);
     particles = [];
     state.mode = 'cutscene';
-    Object.assign(cs, { t: 0, label, sub, then, shake: 0 });
+    Object.assign(cs, { t: 0, label, sub, then, shake: 0, ov: 0 });
     cs.streaks = Array.from({ length: 90 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * 300, v: 2 + Math.random() * 5, c: ['#fff', '#9ad0ff', '#d050ff', '#ffe14a'][Math.floor(Math.random() * 4)] }));
-    const types = ['commander', 'warden', 'warden', 'striker', 'striker', 'striker', 'drone', 'drone', 'drone', 'drone', 'weaver', 'bomber', 'lancer', 'guardian'];
-    cs.swarm = [];
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) {
-      if (row === 0 && (col < 2 || col > 5)) continue;
-      const side = col < 4 ? -1 : 1;
-      cs.swarm.push({
-        type: row === 0 ? (col === 3 || col === 4 ? 'commander' : 'warden') : row === 1 ? 'striker' : types[6 + Math.floor(Math.random() * 8)],
-        tx: W / 2 + (col - 3.5) * 40, ty: 150 + row * 34,
-        sx: W / 2 + side * (260 + Math.random() * 120), sy: -80 - Math.random() * 200,
-        d: Math.floor(Math.random() * 40) + row * 6
-      });
-    }
   }
+  // Hands over to the real game; the overlay keeps running on top of it.
   function endCutscene() {
     if (state.mode !== 'cutscene') return;
     const then = cs.then; cs.then = null;
-    setInvading(false);
     if (then) then();
+    state.noIntro = true;
+    cs.ov = 1;
+    Sound.noise(0.5, 0.25, 3000);
+    cs.shake = 6;
   }
+  const csOverlayOn = () => cs.ov > 0 && cs.ov <= CS_OVERLAY;
+  const csInputLocked = () => state.mode === 'playing' && cs.ov > 0 && cs.ov < 95;
   function updateCutscene() {
     const t = ++cs.t;
     if (cs.shake > 0) cs.shake *= 0.88;
     if (t === 1 || t === 30 || t === 60) Sound.tone('square', 440, 440, 0.12, 0.08);
     if (t === 90) { Sound.tone('square', 880, 880, 0.25, 0.1); Sound.noise(1.6, 0.3, 500); cs.shake = 10; }
     if (t === 150) Sound.tone('sawtooth', 120, 1600, 1.3, 0.07);
-    if (t === 230) { Sound.noise(0.5, 0.25, 3000); cs.shake = 6; }
-    if (t === 300) { Sound.boom(); cs.shake = 14; }
     if (t >= 90 && t < 160 && t % 2 === 0) {
       const y = 470 - Math.min(1, (t - 90) / 60) ** 2 * 520;
       particles.push({ x: W / 2 + (Math.random() - 0.5) * 10, y: y + 22, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, life: 30, color: Math.random() < 0.5 ? '#ffa030' : '#ffe14a' });
     }
     if (t >= CS_LEN) endCutscene();
+  }
+  // Runs every frame of the live wave while the overlay is still showing.
+  function updateCutsceneOverlay() {
+    if (!csOverlayOn()) return;
+    cs.ov++;
+    if (cs.shake > 0) cs.shake *= 0.88;
+    if (cs.ov === 28) { Sound.boom(); cs.shake = 12; }
+    if (cs.ov === 95) hideControls(false);   // controls fade in (CSS transition)
+    if (csInputLocked()) { input.left = input.right = input.fire = false; }
+  }
+  function letterbox(h) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h);
   }
   function drawCutscene() {
     const t = cs.t;
@@ -1683,7 +1694,7 @@
       ctx.save(); ctx.translate(W / 2, 250); ctx.scale(2.2 - k, 2.2 - k); ctx.globalAlpha = 1 - k * 0.7;
       text(String(n), 0, 0, '#ffe14a', 64); ctx.restore();
       text('LAUNCH SEQUENCE', W / 2, 140, '#3aa0ff', 16);
-    } else if (t < 230) {
+    } else {
       // launch + warp: streaks fly out from the centre, getting faster
       const sp = t < 150 ? (t - 90) / 60 : 1 + (t - 150) / 20;
       for (const s of cs.streaks) {
@@ -1695,39 +1706,39 @@
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      const y = t < 150 ? 470 - Math.min(1, (t - 90) / 60) ** 2 * 520 : H / 2 + 120;
-      if (t < 150 || t > 160) drawSprite(PLAYER_IMG, W / 2, t < 150 ? y : H / 2 + 120 - Math.sin(t / 6) * 4);
-      if (t >= 160) text('WARP JUMP', W / 2, 120, '#d050ff', 22 + Math.sin(t / 3) * 2);
+      // the ship drops back to its battle position (where the real game puts it)
+      const back = Math.max(0, Math.min(1, (t - 160) / 50));
+      const y = t < 150 ? 470 - Math.min(1, (t - 90) / 60) ** 2 * 520 : -40 + (PLAYER_START_Y + 40) * (1 - (1 - back) ** 3);
+      if (t < 150 || t > 160) drawSprite(PLAYER_IMG, W / 2, y);
+      if (t >= 160) { ctx.globalAlpha = Math.max(0, Math.min(1, (t - 160) / 10, (CS_LEN - 15 - t) / 15)); text('WARP JUMP', W / 2, 120, '#d050ff', 22 + Math.sin(t / 3) * 2); ctx.globalAlpha = 1; }
       if (t < 100) { ctx.globalAlpha = 1 - (t - 90) / 10; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    } else {
-      // arrival: the swarm flies into formation, then the title slams in
-      if (t < 240) { ctx.globalAlpha = 1 - (t - 230) / 10; ctx.fillStyle = '#fff'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
-      const red = Math.min(1, (t - 230) / 40) * 0.25;
-      ctx.fillStyle = `rgba(120,0,40,${red})`; ctx.fillRect(0, 0, W, H);
-      for (const a of cs.swarm) {
-        const k = Math.max(0, Math.min(1, (t - 240 - a.d) / 50));
-        const e = 1 - (1 - k) ** 3;
-        const x = a.sx + (a.tx - a.sx) * e + Math.sin(t / 20) * 6 * e;
-        const y = a.sy + (a.ty - a.sy) * e;
-        drawSprite(TYPES[a.type].frames[Math.floor(t / 15) % 2], x, y);
-      }
-      drawSprite(PLAYER_IMG, W / 2, 470);
-      if (t >= 300) {
-        const k = Math.min(1, (t - 300) / 12);
-        const sc = 4 - 3 * k;
-        ctx.save(); ctx.translate(W / 2, 330); ctx.scale(sc, sc); ctx.globalAlpha = k;
-        text(cs.label, 2, 2, '#000', 40); text(cs.label, 0, 0, '#ffe14a', 40);
-        ctx.restore();
-        if (t >= 315) text(cs.sub, W / 2, 372, '#ff7ad9', 18);
-        if (t >= 330 && Math.floor(t / 8) % 2 === 0) text('GET READY', W / 2, 410, '#6cff6c', 16);
-      }
+      // build up to the white flash that hides the hand-off
+      if (t > CS_LEN - 12) { ctx.globalAlpha = (t - (CS_LEN - 12)) / 12; ctx.fillStyle = '#fff'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
     }
     ctx.restore();
     for (const p of particles) { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 3, 3); }
-    // letterbox bars for the movie look
-    const bar = Math.min(1, t / 20) * 44;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
-    if (t > 20) text(isTouch ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP', W - 10, H - 22, '#5a6380', 11, 'right');
+    letterbox(Math.min(1, t / 20) * 44);
+    if (t > 20 && t < CS_LEN - 15) text(isTouch ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP', W - 10, H - 22, '#5a6380', 11, 'right');
+  }
+  // Drawn on top of the live wave right after the hand-off.
+  function drawCutsceneOverlay() {
+    if (!csOverlayOn()) return;
+    const o = cs.ov;
+    if (o < 18) { ctx.globalAlpha = 1 - o / 18; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (o >= 20) {
+      const k = Math.min(1, (o - 20) / 10);
+      const fade = Math.max(0, Math.min(1, (125 - o) / 25));
+      const sc = 4 - 3 * k;
+      ctx.save(); ctx.translate(W / 2 + (Math.random() - 0.5) * cs.shake, H / 2 + 50); ctx.scale(sc, sc); ctx.globalAlpha = k * fade;
+      text(cs.label, 2, 2, '#000', 40); text(cs.label, 0, 0, '#ffe14a', 40);
+      ctx.restore();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (o - 38) / 10)) * fade;
+      text(cs.sub, W / 2, H / 2 + 92, '#ff7ad9', 18);
+      ctx.globalAlpha = 1;
+    }
+    // the movie bars slide away
+    const bar = 44 * Math.max(0, Math.min(1, (115 - o) / 30));
+    if (bar > 0) letterbox(bar);
   }
 
   // ---------------------------------------------------------------- invade mode
@@ -2302,6 +2313,7 @@
     if (state.mode === 'invade') { updateInvade(); return; }
     if (state.mode === 'invadeOver') { state.timer++; return; }
     if (state.mode !== 'playing') return;
+    updateCutsceneOverlay();
 
     const d = difficulty();
 
@@ -2541,7 +2553,7 @@
     ctx.globalAlpha = 1;
     for (const p of popups) text(p.text, p.x, p.y, '#ffe14a', 14);
 
-    if (state.mode === 'playing' && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
+    if (state.mode === 'playing' && !state.noIntro && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
       text(state.custom ? (state.custom.label || 'LEVEL ' + (state.custom.slot + 1)) : 'WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
       const tier = TIERS[tierFor(state.wave)];
       if (!state.custom && ((state.wave - 1) % 5 === 0 && state.wave > 1 && !isMega()) || state.wave === MEGA_START) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
@@ -2569,6 +2581,7 @@
       text('GAME OVER', W / 2, H / 2 - 10, '#ff3b3b', 34);
       if (state.timer > 60) text(isTouch ? 'TAP TO CONTINUE' : 'PRESS ENTER', W / 2, H / 2 + 30, '#fff', 14);
     }
+    if (state.mode === 'playing') drawCutsceneOverlay();
   }
 
   function drawPauseOverlay() {
