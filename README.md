@@ -113,6 +113,14 @@ The ship gets a new upgrade every 20 seconds (a countdown shows the next one): t
 | Decoys | 2 | 4 harmless fakes the bot wastes shots on |
 | EMP | 4 | Jams the ship's gun for 4 seconds |
 
+## Story mode
+
+Tap **STORY** on the start screen (or press S). Six chapters tell the story of pilot Nova fighting to save the mining colony Vesta-9, with text scenes before and after each chapter. Every chapter has hand-made waves, gets one difficulty step harder, and gives you more upgrades as the story goes on. Chapter 6 ends with a boss fight against the Hive Queen. Chapters unlock one by one and your progress is saved.
+
+## Music
+
+Background music: "Dash Destroyer (8-Bit)" by MDK. It starts on your first tap and loops. Switch it on or off with **MUSIC** on the start screen, the button in the pause menu, or the N key. The choice is remembered.
+
 ## Build the APK yourself
 
 Requires JDK 17+ and the Android SDK (set `ANDROID_HOME` or `sdk.dir` in `local.properties`).

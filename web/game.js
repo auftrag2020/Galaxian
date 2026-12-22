@@ -200,6 +200,29 @@
       '.s.s....s.s.',
       '..s......s..'
     ]],
+    boss: [[
+      '....kk....kk....',
+      '...kppk..kppk...',
+      '..kpppkkkkpppk..',
+      '.kppppppppppppk.',
+      'kppwwppppppwwppk',
+      'kppwrppppppwrppk',
+      'kppppppppppppppk',
+      '.kpp.yyyyyy.ppk.',
+      '..kp.y.yy.y.pk..',
+      '...k........k...'
+    ], [
+      '....kk....kk....',
+      '...kppk..kppk...',
+      '..kpppkkkkpppk..',
+      '.kppppppppppppk.',
+      'kppwwppppppwwppk',
+      'kppwrppppppwrppk',
+      'kppppppppppppppk',
+      '.kpp.yyyyyy.ppk.',
+      '..kp.yy..yy.pk..',
+      '..k..........k..'
+    ]],
     player: [
       '......w......',
       '......w......',
@@ -238,6 +261,7 @@
   };
   const NEW_ALIENS = Object.entries(ALIEN_INFO).filter(([, i]) => i.wave > 1).map(([t, i]) => ({ type: t, wave: i.wave }));
   const PLAYER_IMG = makeSprite(ART.player);
+  const BOSS_IMG = ART.boss.map(a => makeSprite(a, 6));
   const LIFE_IMG = makeSprite(ART.player, 2);
 
   // ---------------------------------------------------------------- audio
@@ -284,6 +308,28 @@
     extra() { [880, 1175, 1568].forEach((f, i) => this.tone('triangle', f, f, 0.12, 0.08, i * 0.1)); }
   };
 
+  // ---------------------------------------------------------------- music
+  // Background music: "Dash" (8-bit). Starts on the first tap or key press (browsers
+  // block sound before that) and can be switched off; the choice is remembered.
+  const MUSIC_KEY = 'nebulaSwarmMusic';
+  let musicOn = localStorage.getItem(MUSIC_KEY) !== 'off';
+  const music = new Audio('music/dash-8bit.mp3');
+  music.loop = true; music.volume = 0.4; music.preload = 'auto';
+  let musicUnlocked = false;
+  function syncMusic() {
+    if (musicOn && musicUnlocked && !document.hidden) music.play().catch(() => {});
+    else music.pause();
+  }
+  function toggleMusic() {
+    musicOn = !musicOn;
+    localStorage.setItem(MUSIC_KEY, musicOn ? 'on' : 'off');
+    syncMusic();
+  }
+  for (const type of ['pointerdown', 'keydown', 'touchstart']) {
+    window.addEventListener(type, () => { if (!musicUnlocked) { musicUnlocked = true; syncMusic(); } }, { capture: true });
+  }
+  document.addEventListener('visibilitychange', syncMusic);
+
   // ---------------------------------------------------------------- input
   const input = { left: false, right: false, fire: false };
   const keyMap = {
@@ -295,6 +341,7 @@
     if (state.mode === 'invade') { invadeKey(e); return; }
     if (state.mode === 'editor') { editorKey(e); return; }
     if (state.mode === 'title' && e.code === 'KeyE') { openEditor(); return; }
+    if (state.mode === 'title' && e.code === 'KeyS') { openStoryMenu(); return; }
     if (state.mode === 'title' && ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
       setGameType(state.gameType === 'invade' ? 'defend' : 'invade'); e.preventDefault(); return;
     }
@@ -306,6 +353,8 @@
       return;
     }
     if (state.mode === 'cheat') { cheatKey(e); return; }
+    if (e.code === 'KeyN') { toggleMusic(); return; }
+    if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyKey(e); return; }
     if (state.mode === 'guide') {
       if (e.code === 'KeyC') { openCheats(); e.preventDefault(); return; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') guideTurn(-1);
@@ -398,6 +447,7 @@
     if (state.mode === 'editor') { editorPointerDown(e); return; }
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'cheat') { cheatPointerDown(canvasPoint(e)); return; }
+    if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyPointerDown(canvasPoint(e)); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
       if (inRect(p, { x: CHEAT_BTN.x - 4, y: CHEAT_BTN.y - 6, w: CHEAT_BTN.w + 8, h: CHEAT_BTN.h + 10 })) { openCheats(); return; }
@@ -408,15 +458,19 @@
       const p = canvasPoint(e), m = modeAt(p.x, p.y);
       if (m >= 0) { setMode(m); return; }
       const g = gameAt(p);
-      if (g === 2) { openEditor(); return; }
+      if (g === 2) { openStoryMenu(); return; }
+      if (g === 3) { openEditor(); return; }
       if (g >= 0) { setGameType(g ? 'invade' : 'defend'); return; }
       const t = TEXT_TOGGLE;
       if (p.x >= t.x - 6 && p.x <= t.x + t.w + 6 && p.y >= t.y - 6 && p.y <= t.y + t.h + 6) { toggleTextMode(); return; }
+      const mt = MUSIC_TOGGLE;
+      if (p.x >= mt.x - 6 && p.x <= mt.x + mt.w + 6 && p.y >= mt.y - 6 && p.y <= mt.y + mt.h + 6) { toggleMusic(); return; }
     }
     if (state.mode === 'paused') {
       const p = canvasPoint(e);
       if (inRect(p, GIVEUP_RECT)) { giveUpHold.pointer = e.pointerId; return; }
       if (inRect(p, RESUME_RECT)) togglePause();
+      if (inRect(p, MUSIC_PAUSE)) toggleMusic();
       return;
     }
     onStartPressed();
@@ -589,7 +643,9 @@
   function spawnWave() {
     enemies = [];
     sway = 0; swayDir = 1;
-    const layout = state.custom ? levelLayout(state.custom.slot) : waveLayout(state.wave);
+    boss = null;
+    const layout = state.custom ? (state.custom.layout || levelLayout(state.custom.slot)) : waveLayout(state.wave);
+    if (state.custom && state.custom.boss) spawnBoss();
     layout.forEach(({ type, row, col }) => {
       {
         const e = {
@@ -625,7 +681,9 @@
     state.hi = Number(localStorage.getItem(hiKey(state.gameMode))) || 0;
     Sound.tone('square', 600 + state.gameMode * 150, 600 + state.gameMode * 150, 0.06, 0.05);
   }
-  const TEXT_TOGGLE = { x: W / 2 - 100, y: 500, w: 200, h: 26 };
+  const TEXT_TOGGLE = { x: 24, y: 500, w: 194, h: 26 };
+  const MUSIC_TOGGLE = { x: 230, y: 500, w: 194, h: 26 };
+  const MUSIC_PAUSE = { x: W / 2 - 110, y: H / 2 + 146, w: 220, h: 36 };
   const MODE_Y = 438, MODE_H = 34, MODE_W = 98, MODE_GAP = 6;
   const modeX = i => (W - (4 * MODE_W + 3 * MODE_GAP)) / 2 + i * (MODE_W + MODE_GAP);
   function modeAt(x, y) {
@@ -644,7 +702,7 @@
     if (state.mode === 'guide') { state.mode = 'title'; return; }
     if (state.mode === 'cheat') return;
     if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else startGame(); }
-    else if (state.mode === 'gameover' && state.timer > 60) { if (state.custom) openEditor(); else state.mode = 'title'; }
+    else if (state.mode === 'gameover' && state.timer > 60) { if (state.custom && state.custom.story) openStoryMenu(); else if (state.custom) openEditor(); else state.mode = 'title'; }
     else if (state.mode === 'customDone' && state.timer > 40) openEditor();
     else if (state.mode === 'invadeOver' && state.timer > 60) { state.mode = 'title'; setInvading(false); }
   }
@@ -937,7 +995,7 @@
     Sound.boom();
     state.lives--;
     bullets = [];
-    if (tierFor(state.wave) >= 4) loseUpgrade(); // from INSANE on, dying costs an upgrade
+    if (tierFor(state.wave) >= 4 && !(state.custom && state.custom.story)) loseUpgrade(); // from INSANE on, dying costs an upgrade (not in story mode)
   }
 
   function loseUpgrade() {
@@ -1336,6 +1394,223 @@
     if (ed.msgT > 0) { ed.msgT--; text(ed.msg, W / 2, 540, '#ff9aa8', 13); }
     else text('TAP OR DRAG ON THE GRID · TAP AGAIN TO ERASE', W / 2, 540, '#8a94b0', 10);
     text('SAVED AUTOMATICALLY ON THIS DEVICE', W / 2, 558, '#5a6380', 9);
+  }
+
+  // ---------------------------------------------------------------- story mode
+  // Six chapters, each with a short scene before and after and two waves to clear.
+  // Chapter 6 ends with a boss, the Hive Queen. Progress is saved on the device.
+  const STORY_KEY = 'nebulaSwarmStory';
+  const STORY = [
+    {
+      title: 'FIRST CONTACT', tier: 0, loadout: {},
+      intro: [['YEAR 2391.', '', 'THE MINING COLONY VESTA-9', 'HAS GONE DARK.'],
+              ['SOMETHING IS MOVING IN THE NEBULA.', '', 'THOUSANDS OF SOMETHINGS.'],
+              ['YOU ARE NOVA, PILOT OF THE', 'LAST INTERCEPTOR IN THE SECTOR.', '', 'HOLD THE LINE.']],
+      outro: [['THE FIRST SWARM BREAKS APART.', '', 'BUT THE RADAR KEEPS', 'LIGHTING UP...']],
+      waves: [['....cc....', '..ssssss..', '.dddddddd.', 'dddddddddd'],
+              ['...cccc...', '..wwwwww..', '.ssssssss.', 'dddddddddd', 'dddddddddd']]
+    },
+    {
+      title: 'THEY ADAPT', tier: 1, loadout: { twin: 1 },
+      intro: [['COMMAND: "NOVA, THEY ARE CHANGING.', 'NEW SHAPES. THEY WEAVE SIDE', 'TO SIDE WHEN THEY DIVE."'],
+              ['THE ENGINEERS BOLT A SECOND', 'CANNON TO YOUR HULL.', '', '+ TWIN CANNON']],
+      outro: [['THE WEAVERS SCATTER.', '', 'VESTA-9 SENDS ONE WORD', 'THROUGH THE STATIC:', '', '"HURRY."']],
+      waves: [['...cccc...', '..wwwwww..', 'vvvvvvvvvv', 'dddddddddd'],
+              ['vvv....vvv', '.vvvvvvvv.', 'ssssssssss', 'dddddddddd']]
+    },
+    {
+      title: 'BOMBING RUN', tier: 2, loadout: { twin: 1, rapid: 1 },
+      intro: [['THE SWARM SENDS HEAVY BOMBERS', 'AT THE COLONY DOMES.'],
+              ['THEIR BOMBS ARE SLOW BUT HUGE.', 'DO NOT STAND UNDER THEM.', '', '+ RAPID FIRE']],
+      outro: [['THE DOMES ARE STILL STANDING.', '', 'IN THE WRECKAGE YOU FIND', 'A SIGNAL. IT IS GIVING ORDERS.']],
+      waves: [['...cccc...', '.bbwwwwbb.', '.ssssssss.', 'vvddddddvv', 'dddddddddd'],
+              ['bb..cc..bb', 'bbbbbbbbbb', 'ssssssssss', 'dddddddddd']]
+    },
+    {
+      title: 'SNIPERS IN THE DARK', tier: 3, loadout: { twin: 1, rapid: 1, engine: 2 },
+      intro: [['LANCERS HIDE IN THE FORMATION', 'AND FIRE FAST BLUE SHOTS', 'WITHOUT EVER BREAKING RANK.'],
+              ['KEEP MOVING. NEVER STOP.', '', '+ THRUSTERS']],
+      outro: [['YOU TRACE THE SIGNAL TO THE', 'HEART OF THE NEBULA.', '', 'SOMETHING HUGE IS WAITING THERE.']],
+      waves: [['..l.cc.l..', '.lwwwwwwl.', 'bssssssssb', 'vvddddddvv', 'dddddddddd'],
+              ['l.l.cc.l.l', 'llwwwwwwll', '.bbssssbb.', 'vvvvvvvvvv']]
+    },
+    {
+      title: 'THE IRON WALL', tier: 4, loadout: { twin: 1, rapid: 1, engine: 2, spread: 1 },
+      intro: [['THE SWARM BUILDS A WALL OF', 'ARMORED GUARDIANS TO KEEP', 'YOU OUT.'],
+              ['THE ENGINEERS GIVE YOU', 'EVERYTHING THEY HAVE LEFT.', '', '+ SPREAD SHOT']],
+      outro: [['THE WALL CRACKS OPEN.', '', 'BEYOND IT, THE NEBULA', 'GLOWS LIKE AN EYE.']],
+      waves: [['...gccg...', '.lgwwwwgl.', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
+              ['gg..gg..gg', 'gglwwwwlgg', 'bbbbbbbbbb', 'vvddddddvv', 'dddddddddd']]
+    },
+    {
+      title: 'HEART OF THE SWARM', tier: 5, loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1 }, boss: 1,
+      intro: [['ONE LAST SIGNAL.', 'ONE LAST SOURCE.', '', 'THE HIVE QUEEN.'],
+              ['A SECOND PILOT FLIES UP', 'BESIDE YOU.', '', '"NOT ALONE THIS TIME, NOVA."', '', '+ WINGMAN, PIERCER, MAX RAPID']],
+      outro: [['THE QUEEN FALLS.', '', 'THE NEBULA GOES QUIET.'],
+              ['ON VESTA-9 THE LIGHTS', 'COME BACK ON,', '', 'ONE WINDOW AT A TIME.'],
+              ['THANK YOU, NOVA.', '', '', 'THE END']],
+      waves: [['g.cccccc.g', 'glwwwwwwlg', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
+              ['..........']]
+    }
+  ];
+  const story = { ch: 0, wave: 0, pages: null, page: 0, t: 0, then: null };
+  const storyCleared = () => Number(localStorage.getItem(STORY_KEY)) || 0;
+  const gridLayout = grid => {
+    const out = [];
+    grid.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (ED_FROM_CODE[row[c]]) out.push({ type: ED_FROM_CODE[row[c]], row: r, col: c }); });
+    return out;
+  };
+  const SM_BACK = { x: 24, y: 512, w: 400, h: 40 };
+  const ST_BACK = { x: 6, y: 6, w: 70, h: 26 };
+  const smRect = i => ({ x: 24, y: 92 + i * 68, w: 400, h: 58 });
+
+  function openStoryMenu() {
+    state.mode = 'storyMenu'; state.custom = null; boss = null;
+    setInvading(true);
+  }
+  function showStory(pages, then) {
+    Object.assign(story, { pages, page: 0, t: 0, then });
+    state.mode = 'storyText';
+    setInvading(true);
+  }
+  function startChapter(i) {
+    story.ch = i;
+    showStory(STORY[i].intro, () => playChapterWave(0, true));
+  }
+  function playChapterWave(w, fresh) {
+    const C = STORY[story.ch];
+    story.wave = w;
+    const custom = { story: true, tier: C.tier, label: 'CHAPTER ' + (story.ch + 1), layout: gridLayout(C.waves[w]), boss: C.boss === w };
+    if (fresh) {
+      setInvading(false);
+      startGame(custom);
+      Object.assign(state.up, C.loadout);
+      state.up.shield = 1;
+    } else {
+      state.custom = custom;
+      state.up.shield = Math.max(state.up.shield, 1);
+      state.timer = 0; enemyBullets = []; bullets = [];
+      spawnWave();
+      Sound.start();
+    }
+  }
+  function storyWaveCleared() {
+    const C = STORY[story.ch];
+    if (story.wave + 1 < C.waves.length) { playChapterWave(story.wave + 1, false); return; }
+    localStorage.setItem(STORY_KEY, String(Math.max(storyCleared(), story.ch + 1)));
+    Sound.extra();
+    showStory(C.outro, () => { if (story.ch + 1 < STORY.length) startChapter(story.ch + 1); else openStoryMenu(); });
+  }
+  const pageChars = () => story.pages[story.page].join('').length;
+  function storyTap() {
+    if (story.t * 0.8 < pageChars()) { story.t = pageChars() / 0.8 + 1; return; } // reveal the whole page first
+    if (++story.page >= story.pages.length) { story.then(); return; }
+    story.t = 0;
+    Sound.tone('square', 700, 900, 0.04, 0.04);
+  }
+  function storyPointerDown(p) {
+    if (state.mode === 'storyMenu') {
+      if (inRect(p, SM_BACK)) { state.mode = 'title'; setInvading(false); return; }
+      for (let i = 0; i < STORY.length; i++) if (inRect(p, smRect(i)) && i <= storyCleared()) { startChapter(i); return; }
+      return;
+    }
+    if (inRect(p, ST_BACK)) { openStoryMenu(); return; }
+    storyTap();
+  }
+  function storyKey(e) {
+    const k = e.code;
+    if (state.mode === 'storyMenu') {
+      if (k === 'Escape' || k === 'Backspace') { state.mode = 'title'; setInvading(false); }
+      else if (k >= 'Digit1' && k <= 'Digit6' && Number(k.slice(5)) - 1 <= storyCleared()) startChapter(Number(k.slice(5)) - 1);
+      else if (k === 'Enter') startChapter(Math.min(storyCleared(), STORY.length - 1));
+      else return;
+    } else {
+      if (k === 'Escape') openStoryMenu();
+      else if (k === 'Enter' || k === 'Space') storyTap();
+      else return;
+    }
+    e.preventDefault();
+  }
+
+  function drawStoryMenu() {
+    text('STORY MODE', W / 2, 40, '#ffe14a', 26);
+    text('SAVE THE COLONY VESTA-9', W / 2, 68, '#8a94b0', 11);
+    const done = storyCleared();
+    STORY.forEach((C, i) => {
+      const r = smRect(i), open = i <= done, cleared = i < done;
+      ctx.fillStyle = open ? (cleared ? '#0f2a17' : '#1d2d6b') : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = cleared ? '#6cff6c' : open ? '#ffe14a' : '#2b3a66'; ctx.lineWidth = open && !cleared ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text('CHAPTER ' + (i + 1), r.x + 14, r.y + 17, open ? '#3aa0ff' : '#3a4566', 11, 'left');
+      text(open ? C.title : '? ? ?', r.x + 14, r.y + 38, open ? '#fff' : '#3a4566', 16, 'left');
+      text(cleared ? 'CLEARED' : open ? 'PLAY ▶' : 'LOCKED', r.x + r.w - 14, r.y + r.h / 2, cleared ? '#6cff6c' : open ? '#ffe14a' : '#3a4566', 13, 'right');
+    });
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
+    ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
+    text('◀ BACK', W / 2, SM_BACK.y + SM_BACK.h / 2 + 1, '#fff', 14);
+    text(MODES[state.gameMode].lives + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + ')', W / 2, 566, '#5a6380', 10);
+  }
+
+  function drawStoryText() {
+    const C = STORY[story.ch];
+    text('CHAPTER ' + (story.ch + 1), W / 2, 110, '#3aa0ff', 14);
+    text(C.title, W / 2, 140, '#ffe14a', 22);
+    let left = Math.floor(story.t * 0.8);
+    story.pages[story.page].forEach((line, i) => {
+      const shown = line.slice(0, Math.max(0, left));
+      left -= line.length;
+      text(shown, W / 2, 230 + i * 26, line.startsWith('+') ? '#6cff6c' : '#fff', 14);
+    });
+    if (story.t * 0.8 >= pageChars() && Math.floor(state.frame / 30) % 2 === 0) {
+      const last = story.page === story.pages.length - 1;
+      text((isTouch ? 'TAP' : 'PRESS ENTER') + (last && story.pages === C.intro ? ' TO LAUNCH' : ' TO CONTINUE'), W / 2, 500, '#6cff6c', 14);
+    }
+    text((story.page + 1) + ' / ' + story.pages.length, W / 2, 530, '#5a6380', 10);
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(ST_BACK.x, ST_BACK.y, ST_BACK.w, ST_BACK.h);
+    ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(ST_BACK.x, ST_BACK.y, ST_BACK.w, ST_BACK.h);
+    text('◀ MENU', ST_BACK.x + ST_BACK.w / 2, ST_BACK.y + ST_BACK.h / 2 + 1, '#fff', 11);
+  }
+
+  // ---- the Hive Queen
+  const BOSS_HP = 120;
+  let boss = null;
+  function spawnBoss() { boss = { x: W / 2, y: -60, hp: BOSS_HP, max: BOSS_HP, t: 0, flash: 0 }; }
+  function updateBoss(d) {
+    if (!boss) return;
+    const b = boss;
+    b.t++;
+    if (b.flash > 0) b.flash--;
+    if (b.y < 130) { b.y += 1.2; return; }
+    const angry = b.hp < b.max / 2;
+    b.x = W / 2 + Math.sin(b.t / (angry ? 45 : 70)) * 140;
+    if (!player.alive) return;
+    if (b.t % (angry ? 48 : 70) === 0) { // aimed 5-shot fan
+      const a = Math.atan2(player.y - b.y, player.x - b.x);
+      for (let k = -2; k <= 2; k++) enemyBullets.push({ x: b.x, y: b.y + 30, vx: Math.cos(a + k * 0.18) * 4.2, vy: Math.sin(a + k * 0.18) * 4.2 });
+    }
+    if (b.t % 260 === 0) { // launches drones
+      for (const s of [-1, 1]) enemies.push({ type: 'drone', row: 0, col: 0, state: 'diving', phase: 'attack', child: true,
+        angle: Math.PI / 2 + s * 0.5, x: b.x + s * 30, y: b.y + 20, speed: d.speed * 1.2, hp: hpFor('drone', state.custom.tier), flash: 0,
+        leader: null, turned: 0, dir: s, ox: 0, oy: 0, fired: 0 });
+    }
+    if (angry && b.t % 150 === 75) { // downward burst
+      for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6); enemyBullets.push({ x: b.x, y: b.y + 20, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2 }); }
+    }
+  }
+  function killBoss() {
+    for (let k = 0; k < 6; k++) explode(boss.x + rand(-40, 40), boss.y + rand(-25, 25), ['#ff7ad9', '#d050ff', '#ffe14a'][k % 3], 30, 5);
+    popups.push({ x: boss.x, y: boss.y, text: 'HIVE QUEEN DOWN! +5000', life: 120 });
+    addScore(5000);
+    Sound.boom(); Sound.extra();
+    boss = null;
+  }
+  function drawBoss() {
+    if (!boss) return;
+    if (boss.flash > 0) ctx.globalAlpha = 0.5;
+    drawSprite(BOSS_IMG[Math.floor(state.frame / 12) % 2], boss.x, boss.y);
+    ctx.globalAlpha = 1;
+    text('HIVE QUEEN', W / 2, 64, '#ff7ad9', 12);
+    ctx.fillStyle = '#2a0b12'; ctx.fillRect(74, 72, 300, 8);
+    ctx.fillStyle = boss.hp < boss.max / 2 ? '#ff3b3b' : '#ff7ad9'; ctx.fillRect(74, 72, 300 * boss.hp / boss.max, 8);
   }
 
   // ---------------------------------------------------------------- invade mode
@@ -1893,7 +2168,9 @@
     popups = popups.filter(p => { p.y -= 0.3; return --p.life > 0; });
 
     if (state.mode === 'title' || state.mode === 'guide' || state.mode === 'cheat') { sway = Math.sin(state.frame / 60) * 30; return; }
-    if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom) openEditor(); else state.mode = 'title'; } return; }
+    if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom && state.custom.story) openStoryMenu(); else if (state.custom) openEditor(); else state.mode = 'title'; } return; }
+    if (state.mode === 'storyMenu') return;
+    if (state.mode === 'storyText') { story.t++; return; }
     if (state.mode === 'customDone') { state.timer++; return; }
     if (state.mode === 'editor') return;
     if (state.mode === 'paused') {
@@ -1954,7 +2231,7 @@
         // Mega Insane: instant restart, no waiting for the aliens to calm down
         if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
         player = newPlayer(); player.invuln = safeTime(120);
-      } else if (player.respawn <= 0 && calm && enemyBullets.length === 0) {
+      } else if (player.respawn <= 0 && ((calm && enemyBullets.length === 0) || (boss && player.respawn <= -60))) {
         if (state.lives <= 0) { state.mode = 'gameover'; state.timer = 0; return; }
         player = newPlayer(); player.invuln = safeTime(90);
       }
@@ -1966,11 +2243,18 @@
 
     // enemies
     updateAttacks();
+    updateBoss(d);
     for (const e of enemies.slice()) updateEnemy(e, d);
     updateMega(d);
 
     // collisions: player bullet vs aliens
     for (const b of bullets.slice()) {
+      if (boss && boss.y > 40 && Math.abs(b.x - boss.x) < 44 && Math.abs(b.y - boss.y) < 26) {
+        bullets.splice(bullets.indexOf(b), 1);
+        boss.flash = 3;
+        if (--boss.hp <= 0) killBoss(); else if (boss.hp % 4 === 0) Sound.tone('square', 700, 500, 0.05, 0.04);
+        continue;
+      }
       const dec = decoys.find(e => Math.abs(b.x - e.x) < 15 && Math.abs(b.y - e.y) < 13);
       if (dec) { // decoys soak hits like real armored aliens, then pop for no points
         if (b.pierce > 0) b.pierce--; else bullets.splice(bullets.indexOf(b), 1);
@@ -2009,10 +2293,11 @@
     }
 
     // wave cleared
-    if (enemies.length === 0) {
+    if (enemies.length === 0 && !boss) {
       state.timer++;
       if (state.timer > 120) {
-        if (state.custom) { state.mode = 'customDone'; state.timer = 0; Sound.extra(); }
+        if (state.custom && state.custom.story) storyWaveCleared();
+        else if (state.custom) { state.mode = 'customDone'; state.timer = 0; Sound.extra(); }
         else openShop();
       }
     }
@@ -2050,6 +2335,8 @@
     ctx.globalAlpha = 1;
 
     if (state.mode === 'editor') { drawEditor(); return; }
+    if (state.mode === 'storyMenu') { drawStoryMenu(); return; }
+    if (state.mode === 'storyText') { drawStoryText(); return; }
     if (inv && (state.mode === 'invade' || state.mode === 'invadeOver' || (state.mode === 'paused' && state.pausedFrom === 'invade'))) {
       drawInvade();
       if (state.mode === 'paused') drawPauseOverlay();
@@ -2062,10 +2349,10 @@
     text('HIGH SCORE', W / 2, 16, '#ff3b3b', 14);
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
     if (state.mode !== 'title' && state.mode !== 'guide' && state.mode !== 'cheat') {
-      text(state.custom ? 'LEVEL ' + (state.custom.slot + 1) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
+      text(state.custom ? (state.custom.label || 'LEVEL ' + (state.custom.slot + 1)) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
-      if (state.custom) text('MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
+      if (state.custom) text(state.custom.story ? 'STORY · WAVE ' + (story.wave + 1) + '/' + STORY[story.ch].waves.length : 'MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
       else text(MODES[state.gameMode].name + (state.cheat ? ' · CHEAT' : ''), 16, 52, state.cheat ? '#ff3b3b' : MODES[state.gameMode].color, 11, 'left');
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
@@ -2093,6 +2380,7 @@
       if (e.hp > 1) { ctx.fillStyle = '#fff'; for (let k = 1; k < e.hp; k++) ctx.fillRect(e.x - 8 + (k - 1) * 6, e.y - 18, 4, 3); }
     }
 
+    drawBoss();
     if (player && player.alive && (player.invuln === 0 || Math.floor(player.invuln / 5) % 2 === 0)) {
       drawSprite(PLAYER_IMG, player.x, player.y);
       if (state.up.shield > 0) {
@@ -2135,7 +2423,7 @@
     for (const p of popups) text(p.text, p.x, p.y, '#ffe14a', 14);
 
     if (state.mode === 'playing' && enemies.length && enemies.every(e => e.state === 'entering') && state.frame % 60 < 45) {
-      text(state.custom ? 'LEVEL ' + (state.custom.slot + 1) : 'WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
+      text(state.custom ? (state.custom.label || 'LEVEL ' + (state.custom.slot + 1)) : 'WAVE ' + state.wave, W / 2, H / 2 + 40, '#3aa0ff', 24);
       const tier = TIERS[tierFor(state.wave)];
       if (!state.custom && ((state.wave - 1) % 5 === 0 && state.wave > 1 && !isMega()) || state.wave === MEGA_START) text('DIFFICULTY UP!', W / 2, H / 2 + 72, '#fff', 16);
       text(tier.name, W / 2, H / 2 + 96, tier.color, 20);
@@ -2147,7 +2435,8 @@
       } else if (feat) { text('NEW THREAT: ' + feat.name, W / 2, H / 2 + 124, '#ff9aa8', 15); text(feat.desc, W / 2, H / 2 + 144, '#fff', 10); }
       else if (isMega()) text('HARDER EVERY WAVE', W / 2, H / 2 + 124, '#ff9aa8', 13);
     }
-    if (enemies.length === 0 && state.mode === 'playing') text(state.custom ? 'LEVEL CLEARED' : 'WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
+    if (enemies.length === 0 && !boss && state.mode === 'playing') text(state.custom ? (state.custom.story ? 'WAVE CLEARED' : 'LEVEL CLEARED') : 'WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
+    if (boss && boss.y < 130 && state.mode === 'playing') text('THE HIVE QUEEN', W / 2, H / 2 + 40, '#ff7ad9', 26);
     if (state.mode === 'customDone') {
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
       text('LEVEL ' + (state.custom.slot + 1) + ' CLEARED!', W / 2, H / 2 - 30, '#6cff6c', 28);
@@ -2176,12 +2465,16 @@
       ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 2; ctx.strokeRect(g.x, g.y, g.w, g.h);
       text(fill > 0 ? 'KEEP HOLDING…' : 'GIVE UP', W / 2, g.y + g.h / 2, '#fff', 18);
       text(isTouch ? 'HOLD TO GIVE UP' : 'HOLD G TO GIVE UP', W / 2, g.y + g.h + 16, '#ff9aa8', 11);
+      const mp = MUSIC_PAUSE;
+      ctx.fillStyle = '#0b1230'; ctx.fillRect(mp.x, mp.y, mp.w, mp.h);
+      ctx.strokeStyle = musicOn ? '#6cff6c' : '#5d7cff'; ctx.lineWidth = 2; ctx.strokeRect(mp.x, mp.y, mp.w, mp.h);
+      text('♪ MUSIC: ' + (musicOn ? 'ON' : 'OFF') + (isTouch ? '' : ' (N)'), W / 2, mp.y + mp.h / 2, musicOn ? '#6cff6c' : '#8a94b0', 14);
   }
 
-  const GAME_Y = 166, GAME_H = 52, GAME_W = 136;
+  const GAME_Y = 166, GAME_H = 52, GAME_W = 100;
   const gameX = i => 12 + i * (GAME_W + 8);
   function gameAt(p) {
-    for (let i = 0; i < 3; i++) if (inRect(p, { x: gameX(i) - 3, y: GAME_Y - 4, w: GAME_W + 6, h: GAME_H + 8 })) return i;
+    for (let i = 0; i < 4; i++) if (inRect(p, { x: gameX(i) - 3, y: GAME_Y - 4, w: GAME_W + 6, h: GAME_H + 8 })) return i;
     return -1;
   }
 
@@ -2190,14 +2483,14 @@
     text('SWARM', W / 2, 110, '#ff3b3b', 46);
     text('CHOOSE GAME', W / 2, 150, '#3aa0ff', 14);
     const invading = state.gameType === 'invade';
-    [['DEFEND', 'FLY THE SHIP', '#6cff6c'], ['INVADE', 'SEND THE ALIENS', '#ff7ad9'], ['EDITOR', 'BUILD LEVELS', '#ffe14a']].forEach(([name, sub, c], i) => {
+    [['DEFEND', 'FLY THE SHIP', '#6cff6c'], ['INVADE', 'SEND ALIENS', '#ff7ad9'], ['STORY', '6 CHAPTERS', '#3aa0ff'], ['EDITOR', 'BUILD LEVELS', '#ffe14a']].forEach(([name, sub, c], i) => {
       const x = gameX(i), on = i < 2 && (i === 1) === invading;
       ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(x, GAME_Y, GAME_W, GAME_H);
       ctx.strokeStyle = on ? c : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(x, GAME_Y, GAME_W, GAME_H);
-      text(name, x + GAME_W / 2, GAME_Y + 19, on ? c : '#8a94b0', 18);
-      text(sub, x + GAME_W / 2, GAME_Y + 39, on ? '#fff' : '#5a6380', 10);
+      text(name, x + GAME_W / 2, GAME_Y + 19, on ? c : '#8a94b0', 17);
+      text(sub, x + GAME_W / 2, GAME_Y + 39, on ? '#fff' : '#5a6380', 9);
     });
-    if (!isTouch) text('↑ ↓ TO SWITCH · E = EDITOR', W / 2, GAME_Y + GAME_H + 12, '#5a6380', 10);
+    if (!isTouch) text('↑ ↓ TO SWITCH · S = STORY · E = EDITOR', W / 2, GAME_Y + GAME_H + 12, '#5a6380', 10);
     const anim = Math.floor(state.frame / 20) % 2;
     if (!invading) {
       text('SCORE: IN FORMATION / DIVING', W / 2, 252, '#3aa0ff', 13);
@@ -2236,7 +2529,11 @@
     const t = TEXT_TOGGLE;
     ctx.fillStyle = '#0b1230'; ctx.fillRect(t.x, t.y, t.w, t.h);
     ctx.strokeStyle = '#5d7cff'; ctx.lineWidth = 2; ctx.strokeRect(t.x, t.y, t.w, t.h);
-    text('TEXT: ' + (smoothText ? 'SMOOTH' : 'PIXEL') + (isTouch ? '  (TAP)' : '  (T)'), W / 2, t.y + t.h / 2, '#fff', 12);
+    text('TEXT: ' + (smoothText ? 'SMOOTH' : 'PIXEL') + (isTouch ? '' : ' (T)'), t.x + t.w / 2, t.y + t.h / 2, '#fff', 12);
+    const mt = MUSIC_TOGGLE;
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(mt.x, mt.y, mt.w, mt.h);
+    ctx.strokeStyle = musicOn ? '#6cff6c' : '#5d7cff'; ctx.lineWidth = 2; ctx.strokeRect(mt.x, mt.y, mt.w, mt.h);
+    text('♪ MUSIC: ' + (musicOn ? 'ON' : 'OFF') + (isTouch ? '' : ' (N)'), mt.x + mt.w / 2, mt.y + mt.h / 2, musicOn ? '#6cff6c' : '#8a94b0', 12);
     text(isTouch ? 'GUIDE BUTTON ▶ WAVES, DIFFICULTY, UPGRADES' : 'H = GUIDE: WAVES, DIFFICULTY, UPGRADES', W / 2, 566, '#3aa0ff', 11);
   }
 
@@ -2433,5 +2730,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, toggleMusic };
 })();
