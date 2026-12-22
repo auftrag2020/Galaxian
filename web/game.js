@@ -619,11 +619,14 @@
   const tierFor = wave => state.custom ? state.custom.tier : Math.min(Math.floor((wave - 1) / 5), TIERS.length - 1);
 
   // Effective difficulty: the 5-wave tier scaled by the chosen game mode.
+  // How hard each named tier really is. The first three climb in full steps; Extreme,
+  // Insane and Super Insane climb gently; Mega Insane (the last one) jumps to brutal.
+  const TIER_INTENSITY = [0, 1, 2, 2.4, 2.8, 3.3, 6];
   function effTier(wave = state.wave) {
-    if (state.custom) return state.custom.tier; // editor levels use the speed set in the editor
+    if (state.custom) return TIER_INTENSITY[state.custom.tier]; // story chapters and editor levels
     const m = MODES[state.gameMode];
     const ramp = isMega(wave) ? (wave - MEGA_START) * 0.12 : 0; // keeps climbing every wave
-    return (tierFor(wave) + ramp) * m.step + m.head;
+    return (TIER_INTENSITY[tierFor(wave)] + ramp) * m.step + m.head;
   }
 
   function difficulty() {
@@ -638,7 +641,7 @@
       fire: Math.min(0.2, 0.012 + t * 0.014),   // chance per frame a diver shoots
       maxFired: Math.round(3 + t * 2),          // shots per dive
       bulletSpeed: Math.min(10, 4.3 + t * 0.6) * warp,
-      spreadFire: t >= 3,                       // divers fire 3-shot fans
+      spreadFire: t >= 2.8,                     // divers fire 3-shot fans (Insane and up)
       formationFire: t >= 1 ? 0.004 + (t - 1) * 0.006 : 0, // aliens shoot from the formation
       cmdEvery: Math.max(150, 700 - t * 100)    // frames between commander attacks
     };
@@ -1034,7 +1037,7 @@
     Sound.boom();
     state.lives--;
     bullets = [];
-    if (tierFor(state.wave) >= 4 && !(state.custom && state.custom.story)) loseUpgrade(); // from INSANE on, dying costs an upgrade (not in story mode)
+    if (isMega()) loseUpgrade(); // in Mega Insane, dying also costs an upgrade
   }
 
   function loseUpgrade() {
@@ -3029,10 +3032,10 @@
     ['BASE SPEED. ALIENS ONLY SHOOT WHILE DIVING.'],
     ['ALIENS SHOOT FROM THE FORMATION TOO.', 'COMMANDERS TAKE 2 HITS.'],
     ['WARDENS TAKE 2 HITS.'],
-    ['DIVERS FIRE 3-SHOT FANS.', 'STRIKERS TAKE 2 HITS.'],
-    ['COMMANDERS TAKE 3 HITS.', 'DYING NOW ALSO COSTS YOU AN UPGRADE.'],
-    ['EVERY ALIEN IS ARMORED.'],
-    ['ENDLESS, HARDER EVERY WAVE. EVERY ALIEN TAKES 3+ HITS.', 'NEW THREATS EVERY 2 WAVES (SEE MEGA PAGE).']
+    ['A LITTLE FASTER, A FEW MORE SHOTS.'],
+    ['DIVERS FIRE 3-SHOT FANS.'],
+    ['STRIKERS AND WEAVERS TAKE 2 HITS.'],
+    ['ULTIMATE: HARDER EVERY WAVE, ALIENS TAKE 3+ HITS,', 'DYING COSTS AN UPGRADE, NEW THREATS (MEGA PAGE).']
   ];
   const GUIDE_PAGES = ['BASICS', 'DIFFICULTY', '5 WAVES', 'UPGRADES', 'MEGA', 'INVADE', 'ALIENS'];
 
@@ -3248,5 +3251,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, resetHold, openReset, toggleMusic, cs, playCutscene, endCutscene };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, resetHold, openReset, difficulty, effTier, toggleMusic, cs, playCutscene, endCutscene };
 })();
