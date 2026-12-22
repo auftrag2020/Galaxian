@@ -1402,63 +1402,133 @@
   }
 
   // ---------------------------------------------------------------- story mode
-  // Six chapters, each with a short scene before and after and two waves to clear.
+  // Six chapters, each with an animated cutscene before and after and two waves to clear.
   // Chapter 6 ends with a boss, the Hive Queen. Progress is saved on the device.
   const STORY_KEY = 'nebulaSwarmStory';
+  // Story mode. Every chapter opens with an animated cutscene (scenes + talking
+  // characters), and the last chapter ends with the ending cutscene and credits.
+  // Page = { bg: scene name, who: speaker (or none for narration), lines }.
   const STORY = [
     {
       title: 'FIRST CONTACT', tier: 0, loadout: {},
-      intro: [['YEAR 2391.', '', 'THE MINING COLONY VESTA-9', 'HAS GONE DARK.'],
-              ['SOMETHING IS MOVING IN THE NEBULA.', '', 'THOUSANDS OF SOMETHINGS.'],
-              ['YOU ARE NOVA, PILOT OF THE', 'LAST INTERCEPTOR IN THE SECTOR.', '', 'HOLD THE LINE.']],
-      outro: [['THE FIRST SWARM BREAKS APART.', '', 'BUT THE RADAR KEEPS', 'LIGHTING UP...']],
+      intro: [
+        { bg: 'colony', lines: ['YEAR 2391.', 'THE MINING COLONY VESTA-9.', 'TWELVE THOUSAND PEOPLE.'] },
+        { bg: 'blackout', lines: ['AT 03:12, EVERY LIGHT ON', 'VESTA-9 WENT OUT AT ONCE.'] },
+        { bg: 'radar', who: 'HALE', lines: ['NOVA, LONG-RANGE RADAR IS', 'PICKING UP CONTACTS IN THE', 'NEBULA. HUNDREDS OF THEM.'] },
+        { bg: 'radar', who: 'NOVA', lines: ['SHIPS?'] },
+        { bg: 'swarm', who: 'HALE', lines: ['NOT SHIPS. SOMETHING ALIVE.', 'AND IT IS HEADING STRAIGHT', 'FOR THE COLONY.'] },
+        { bg: 'hangar', who: 'HALE', lines: ['YOURS IS THE LAST INTERCEPTOR', 'WE HAVE. HOLD THEM OFF UNTIL', 'WE KNOW WHAT WE ARE FIGHTING.'] },
+        { bg: 'hangar', who: 'NOVA', lines: ['COPY THAT.', 'NOVA, LAUNCHING.'] }
+      ],
+      outro: [
+        { bg: 'scatter', who: 'NOVA', lines: ['FIRST WAVE IS DOWN.', 'THAT WAS... TOO EASY.'] },
+        { bg: 'radar', who: 'HALE', lines: ['RADAR IS FILLING UP AGAIN.', 'AND NOVA... THE NEW ONES', 'HAVE A DIFFERENT SHAPE.'] }
+      ],
       waves: [['....cc....', '..ssssss..', '.dddddddd.', 'dddddddddd'],
               ['...cccc...', '..wwwwww..', '.ssssssss.', 'dddddddddd', 'dddddddddd']]
     },
     {
       title: 'THEY ADAPT', tier: 1, loadout: { twin: 1 },
-      intro: [['COMMAND: "NOVA, THEY ARE CHANGING.', 'NEW SHAPES. THEY WEAVE SIDE', 'TO SIDE WHEN THEY DIVE."'],
-              ['THE ENGINEERS BOLT A SECOND', 'CANNON TO YOUR HULL.', '', '+ TWIN CANNON']],
-      outro: [['THE WEAVERS SCATTER.', '', 'VESTA-9 SENDS ONE WORD', 'THROUGH THE STATIC:', '', '"HURRY."']],
+      intro: [
+        { bg: 'weaver', who: 'HALE', lines: ['THEY WATCHED YOU FIGHT.', 'THE NEW ONES ZIGZAG WHEN', 'THEY DIVE, SO YOUR SHOTS MISS.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['THEN WE SHOOT TWICE AS MUCH.', 'I BOLTED A SECOND CANNON', 'ONTO YOUR HULL. ENJOY.'] },
+        { bg: 'upgrade', lines: ['+ TWIN CANNON'] }
+      ],
+      outro: [
+        { bg: 'static', who: 'VESTA-9', lines: ['...ANYONE... HEAR US...', '...DOMES... FAILING...', '...HURRY...'] },
+        { bg: 'radar', who: 'HALE', lines: ['THAT CAME FROM VESTA-9.', 'THERE ARE SURVIVORS DOWN THERE.', 'WE ARE NOT TOO LATE.'] }
+      ],
       waves: [['...cccc...', '..wwwwww..', 'vvvvvvvvvv', 'dddddddddd'],
               ['vvv....vvv', '.vvvvvvvv.', 'ssssssssss', 'dddddddddd']]
     },
     {
       title: 'BOMBING RUN', tier: 2, loadout: { twin: 1, rapid: 1 },
-      intro: [['THE SWARM SENDS HEAVY BOMBERS', 'AT THE COLONY DOMES.'],
-              ['THEIR BOMBS ARE SLOW BUT HUGE.', 'DO NOT STAND UNDER THEM.', '', '+ RAPID FIRE']],
-      outro: [['THE DOMES ARE STILL STANDING.', '', 'IN THE WRECKAGE YOU FIND', 'A SIGNAL. IT IS GIVING ORDERS.']],
+      intro: [
+        { bg: 'bombers', who: 'HALE', lines: ['HEAVY BOMBERS, HEADING FOR', 'THE DOMES. IF THE DOMES BREAK,', 'NOBODY DOWN THERE SURVIVES.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['FASTER TRIGGER, FASTER', 'COOLING. AND NOVA... DO NOT', 'STAND UNDER THOSE BOMBS.'] },
+        { bg: 'upgrade', lines: ['+ RAPID FIRE'] }
+      ],
+      outro: [
+        { bg: 'domes', who: 'NOVA', lines: ['THE DOMES HELD.', 'WAIT. ONE OF THE WRECKS IS', 'STILL TRANSMITTING.'] },
+        { bg: 'signal', who: 'HALE', lines: ['THAT IS NOT A DISTRESS CALL.', 'IT IS ORDERS. SOMETHING IS', 'TELLING THE SWARM WHAT TO DO.'] }
+      ],
       waves: [['...cccc...', '.bbwwwwbb.', '.ssssssss.', 'vvddddddvv', 'dddddddddd'],
               ['bb..cc..bb', 'bbbbbbbbbb', 'ssssssssss', 'dddddddddd']]
     },
     {
       title: 'SNIPERS IN THE DARK', tier: 3, loadout: { twin: 1, rapid: 1, engine: 2 },
-      intro: [['LANCERS HIDE IN THE FORMATION', 'AND FIRE FAST BLUE SHOTS', 'WITHOUT EVER BREAKING RANK.'],
-              ['KEEP MOVING. NEVER STOP.', '', '+ THRUSTERS']],
-      outro: [['YOU TRACE THE SIGNAL TO THE', 'HEART OF THE NEBULA.', '', 'SOMETHING HUGE IS WAITING THERE.']],
+      intro: [
+        { bg: 'signal', who: 'HALE', lines: ['WE TRACED THE SIGNAL TO THE', 'HEART OF THE NEBULA. FIND', 'WHAT IS SENDING IT.'] },
+        { bg: 'lancer', who: 'HALE', lines: ['LANCERS GUARD THE WAY IN.', 'THEY SNIPE FROM THE FORMATION', 'AND NEVER BREAK RANK.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['NEW THRUSTERS. IF YOU STOP', 'MOVING, YOU ARE A TARGET.', 'SO DO NOT STOP.'] },
+        { bg: 'upgrade', lines: ['+ THRUSTERS'] }
+      ],
+      outro: [
+        { bg: 'nebula', who: 'NOVA', lines: ['I CAN SEE IT. THE NEBULA', 'GLOWS LIKE A GIANT EYE.', 'AND IT IS LOOKING AT ME.'] }
+      ],
       waves: [['..l.cc.l..', '.lwwwwwwl.', 'bssssssssb', 'vvddddddvv', 'dddddddddd'],
               ['l.l.cc.l.l', 'llwwwwwwll', '.bbssssbb.', 'vvvvvvvvvv']]
     },
     {
       title: 'THE IRON WALL', tier: 4, loadout: { twin: 1, rapid: 1, engine: 2, spread: 1 },
-      intro: [['THE SWARM BUILDS A WALL OF', 'ARMORED GUARDIANS TO KEEP', 'YOU OUT.'],
-              ['THE ENGINEERS GIVE YOU', 'EVERYTHING THEY HAVE LEFT.', '', '+ SPREAD SHOT']],
-      outro: [['THE WALL CRACKS OPEN.', '', 'BEYOND IT, THE NEBULA', 'GLOWS LIKE AN EYE.']],
+      intro: [
+        { bg: 'wall', who: 'HALE', lines: ['THE SWARM PULLED BACK AND', 'BUILT A WALL. ARMORED', 'GUARDIANS, ROW AFTER ROW.'] },
+        { bg: 'wall', who: 'NOVA', lines: ['THEN WHOEVER GIVES THE', 'ORDERS IS SCARED OF ME.', 'GOOD.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['LAST TRICK I HAVE: IT FIRES', 'IN A FAN. MAKE EVERY SHOT', 'COUNT.'] },
+        { bg: 'upgrade', lines: ['+ SPREAD SHOT'] }
+      ],
+      outro: [
+        { bg: 'wallbreak', who: 'NOVA', lines: ['THE WALL IS DOWN.', 'I AM GOING IN.'] },
+        { bg: 'radar', who: 'HALE', lines: ['NOVA, WAIT. ONE SHIP WILL', 'NOT SURVIVE WHAT IS IN THERE.'] }
+      ],
       waves: [['...gccg...', '.lgwwwwgl.', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
               ['gg..gg..gg', 'gglwwwwlgg', 'bbbbbbbbbb', 'vvddddddvv', 'dddddddddd']]
     },
     {
       title: 'HEART OF THE SWARM', tier: 5, loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1 }, boss: 1,
-      intro: [['ONE LAST SIGNAL.', 'ONE LAST SOURCE.', '', 'THE HIVE QUEEN.'],
-              ['A SECOND PILOT FLIES UP', 'BESIDE YOU.', '', '"NOT ALONE THIS TIME, NOVA."', '', '+ WINGMAN, PIERCER, MAX RAPID']],
-      outro: [['THE QUEEN FALLS.', '', 'THE NEBULA GOES QUIET.'],
-              ['ON VESTA-9 THE LIGHTS', 'COME BACK ON,', '', 'ONE WINDOW AT A TIME.'],
-              ['THANK YOU, NOVA.', '', '', 'THE END']],
+      intro: [
+        { bg: 'kai', who: 'KAI', lines: ['THEN IT WILL NOT BE ALONE.', 'KAI, VESTA-9 DEFENSE. I FIXED', 'MY SHIP IN THE MINE TUNNELS.'] },
+        { bg: 'kai', who: 'NOVA', lines: ['A SURVIVOR! GOOD TO HAVE YOU.', 'STAY ON MY WING, KAI.'] },
+        { bg: 'queen', who: 'QUEEN', lines: ['LITTLE SHIPS.', 'THIS NEBULA IS MY NEST,', 'AND YOUR COLONY IS FOOD.'] },
+        { bg: 'queen', who: 'NOVA', lines: ['NOT TODAY.'] },
+        { bg: 'upgrade', lines: ['+ WINGMAN KAI', '+ PIERCER  + MAX RAPID FIRE'] }
+      ],
+      // the ending
+      outro: [
+        { bg: 'queenfall', lines: ['THE HIVE QUEEN SCREAMS.', 'HER SIGNAL GOES SILENT.'] },
+        { bg: 'scatter', who: 'KAI', lines: ['LOOK! WITHOUT HER ORDERS', 'THE SWARM IS FALLING APART!'] },
+        { bg: 'dawn', who: 'HALE', lines: ['POWER IS BACK ON VESTA-9.', 'TWELVE THOUSAND PEOPLE,', 'AND EVERY ONE OF THEM IS SAFE.'] },
+        { bg: 'dawn', who: 'HALE', lines: ['COME HOME, NOVA.', 'YOU EARNED IT.'] },
+        { bg: 'landing', who: 'NOVA', lines: ['HEADING HOME.'] },
+        { bg: 'credits', lines: [] }
+      ],
       waves: [['g.cccccc.g', 'glwwwwwwlg', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
               ['..........']]
     }
   ];
-  const story = { ch: 0, wave: 0, pages: null, page: 0, t: 0, then: null };
+
+  // ---- characters
+  Object.assign(PALETTE, { F: '#f2c49b', D: '#9a6440', H: '#3b2a20', G: '#c8ccd4', E: '#10131f', U: '#2b4fa8', M: '#b0505a', A: '#ffd86b', O: '#ff8a1e', V: '#6fe8ff' });
+  const PORTRAITS = {
+    NOVA: { color: '#6cff6c', art: [
+      '...wwwwww...', '..wwwwwwww..', '.wwHHHHHHww.', '.wHHFFFFHHw.', '.wHFFFFFFHw.', '.wFEFFFFEFw.', '.wFFFFFFFFw.',
+      '.wFFFMMFFFw.', '..wFFFFFFw..', '...FFFFFF...', '..UUUFFUUU..', '.UUUUUUUUUU.', 'UUUyUUUUyUUU', 'UUUUUUUUUUUU'] },
+    HALE: { color: '#ffe14a', art: [
+      '...GGGGGG...', '..GGGGGGGG..', '.GGFFFFFFGG.', '.GFFFFFFFFG.', '.FFEEFFEEFF.', '.FFFFFFFFFF.', '.FFFFFFFFFF.',
+      '..FGGGGGGF..', '..FFMMMMFF..', '...FFFFFF...', '..UUyFFyUU..', '.UUUUUUUUUU.', 'UUyyUUUUyyUU', 'UUUUUUUUUUUU'] },
+    ROOK: { color: '#ffa030', art: [
+      '...OOOOOO...', '..OOOOOOOO..', '.OOOOOOOOOOO', '.DDDDDDDDD..', '.DVVDDDDVVD.', '.DVVDDDDVVD.', '.DDDDDDDDDD.',
+      '.DDDDMMDDDD.', '..DDDDDDDD..', '...DDDDDD...', '..ssDDDDss..', '.ssssssssss.', 'ssOOssssOOss', 'ssssssssssss'] },
+    KAI: { color: '#3aa0ff', art: [
+      '...rrrrrr...', '..rrrrrrrr..', '.rrAAAAAArr.', '.rAAFFFFAAr.', '.rAFFFFFFAr.', '.rFEFFFFEFr.', '.rFFFFFFFFr.',
+      '.rFFMMMMFFr.', '..rFFFFFFr..', '...FFFFFF...', '..sssFFsss..', '.ssssssssss.', 'sssbssssbsss', 'ssssssssssss'] },
+    'VESTA-9': { color: '#8a94b0', art: null },
+    QUEEN: { color: '#ff7ad9', art: null }
+  };
+  const PORTRAIT_IMG = {};
+  for (const [k, v] of Object.entries(PORTRAITS)) if (v.art) PORTRAIT_IMG[k] = makeSprite(v.art, 5);
+
+  const story = { ch: 0, wave: 0, pages: null, page: 0, t: 0, then: null, ending: false };
   const storyCleared = () => Number(localStorage.getItem(STORY_KEY)) || 0;
   const gridLayout = grid => {
     const out = [];
@@ -1467,16 +1537,18 @@
   };
   const SM_BACK = { x: 24, y: 512, w: 400, h: 40 };
   const ST_BACK = { x: 6, y: 6, w: 70, h: 26 };
+  const ST_SKIP = { x: W - 76, y: 6, w: 70, h: 26 };
   const smRect = i => ({ x: 24, y: 92 + i * 68, w: 400, h: 58 });
 
   function openStoryMenu() {
     state.mode = 'storyMenu'; state.custom = null; boss = null;
     setInvading(true);
   }
-  function showStory(pages, then) {
-    Object.assign(story, { pages, page: 0, t: 0, then });
+  function showStory(pages, then, ending = false) {
+    Object.assign(story, { pages, page: 0, t: 0, then, ending });
     state.mode = 'storyText';
     setInvading(true);
+    storyPageSound();
   }
   function startChapter(i) {
     story.ch = i;
@@ -1505,14 +1577,30 @@
     if (story.wave + 1 < C.waves.length) { playChapterWave(story.wave + 1, false); return; }
     localStorage.setItem(STORY_KEY, String(Math.max(storyCleared(), story.ch + 1)));
     Sound.extra();
-    showStory(C.outro, () => { if (story.ch + 1 < STORY.length) startChapter(story.ch + 1); else openStoryMenu(); });
+    const last = story.ch + 1 >= STORY.length;
+    showStory(C.outro, () => { if (!last) startChapter(story.ch + 1); else openStoryMenu(); }, last);
   }
-  const pageChars = () => story.pages[story.page].join('').length;
+  const curPage = () => story.pages[story.page];
+  const pageChars = () => curPage().lines.join('').length;
+  const CREDITS_LEN = 900;
+  const pageDone = () => curPage().bg === 'credits' ? story.t > 240 : story.t * 0.8 >= pageChars();
+  function storyPageSound() {
+    const bg = curPage().bg;
+    if (bg === 'upgrade') Sound.extra();
+    else if (bg === 'queenfall') Sound.boom();
+    else if (bg === 'queen') Sound.tone('sawtooth', 90, 60, 0.9, 0.08);
+    else if (bg === 'blackout') Sound.tone('sine', 300, 60, 1.2, 0.08);
+  }
   function storyTap() {
-    if (story.t * 0.8 < pageChars()) { story.t = pageChars() / 0.8 + 1; return; } // reveal the whole page first
+    if (!pageDone()) { story.t = curPage().bg === 'credits' ? Math.max(story.t, 241) : pageChars() / 0.8 + 1; return; } // finish the page first
     if (++story.page >= story.pages.length) { story.then(); return; }
     story.t = 0;
     Sound.tone('square', 700, 900, 0.04, 0.04);
+    storyPageSound();
+  }
+  function storySkip() {
+    if (story.ending) { story.page = story.pages.length - 1; story.t = 0; return; } // the ending skips to the credits
+    story.then();
   }
   function storyPointerDown(p) {
     if (state.mode === 'storyMenu') {
@@ -1521,6 +1609,7 @@
       return;
     }
     if (inRect(p, ST_BACK)) { openStoryMenu(); return; }
+    if (inRect(p, ST_SKIP)) { storySkip(); return; }
     storyTap();
   }
   function storyKey(e) {
@@ -1533,6 +1622,7 @@
     } else {
       if (k === 'Escape') openStoryMenu();
       else if (k === 'Enter' || k === 'Space') storyTap();
+      else if (k === 'KeyS') storySkip();
       else return;
     }
     e.preventDefault();
@@ -1548,32 +1638,254 @@
       ctx.strokeStyle = cleared ? '#6cff6c' : open ? '#ffe14a' : '#2b3a66'; ctx.lineWidth = open && !cleared ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
       text('CHAPTER ' + (i + 1), r.x + 14, r.y + 17, open ? '#3aa0ff' : '#3a4566', 11, 'left');
       text(open ? C.title : '? ? ?', r.x + 14, r.y + 38, open ? '#fff' : '#3a4566', 16, 'left');
-      text(cleared ? 'CLEARED' : open ? 'PLAY ▶' : 'LOCKED', r.x + r.w - 14, r.y + r.h / 2, cleared ? '#6cff6c' : open ? '#ffe14a' : '#3a4566', 13, 'right');
+      text(cleared ? 'REPLAY ▶' : open ? 'PLAY ▶' : 'LOCKED', r.x + r.w - 14, r.y + r.h / 2, cleared ? '#6cff6c' : open ? '#ffe14a' : '#3a4566', 13, 'right');
     });
     ctx.fillStyle = '#0b1230'; ctx.fillRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
     ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
     text('◀ BACK', W / 2, SM_BACK.y + SM_BACK.h / 2 + 1, '#fff', 14);
-    text(MODES[state.gameMode].lives + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + ')', W / 2, 566, '#5a6380', 10);
+    text(done >= STORY.length ? 'STORY COMPLETE! VESTA-9 IS SAFE.' : MODES[state.gameMode].lives + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + ')', W / 2, 566, done >= STORY.length ? '#6cff6c' : '#5a6380', 10);
+  }
+
+  // ---- cutscene scenes
+  const SC_TOP = 40, SC_BOT = 412; // scene area between the movie bars and the dialogue box
+  const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // stable pseudo-random
+  function bigSprite(img, x, y, s) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(x - img.width * s / 2), Math.round(y - img.height * s / 2), Math.round(img.width * s), Math.round(img.height * s));
+  }
+  function planet(lightsOn, sky) {
+    if (sky) { const g = ctx.createLinearGradient(0, SC_TOP, 0, SC_BOT); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); }
+    ctx.fillStyle = '#26304f'; ctx.beginPath(); ctx.arc(W / 2, 760, 460, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#323e66'; ctx.beginPath(); ctx.arc(W / 2, 770, 450, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+    const domes = [[90, 340, 46], [210, 322, 64], [340, 338, 50]];
+    let n = 0;
+    for (const [x, y, r] of domes) {
+      ctx.fillStyle = 'rgba(150,190,255,0.18)'; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#7f9bd6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.stroke();
+      for (let row = 0; row < 3; row++) for (let c = -2; c <= 2; c++) {
+        const wx = x + c * r * 0.3, wy = y - 10 - row * r * 0.22;
+        if (Math.hypot(wx - x, wy - y) > r - 8) continue;
+        const on = typeof lightsOn === 'number' ? rnd(n) < lightsOn : lightsOn;
+        n++;
+        ctx.fillStyle = on ? '#ffe14a' : '#1a2140'; ctx.fillRect(wx - 3, wy - 3, 6, 5);
+      }
+    }
+  }
+  function hangarBg(t) {
+    ctx.fillStyle = '#0b1230'; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP);
+    ctx.fillStyle = '#16204a';
+    for (let x = 0; x < W; x += 56) ctx.fillRect(x, SC_TOP, 6, SC_BOT - SC_TOP);
+    ctx.fillRect(0, 330, W, 8);
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = Math.floor(t / 20 + i) % 3 === 0 ? '#ffe14a' : '#3a3410'; ctx.fillRect(20 + i * 56, 60, 10, 6); }
+    ctx.fillStyle = '#2a3566'; ctx.fillRect(W / 2 - 70, 300, 140, 10);
+  }
+  function radarBg(t, blips) {
+    const cx = W / 2, cy = 225, r = 150;
+    ctx.fillStyle = '#04140a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1c6b34'; ctx.lineWidth = 1;
+    for (const k of [0.33, 0.66, 1]) { ctx.beginPath(); ctx.arc(cx, cy, r * k, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
+    const a = t / 30;
+    ctx.strokeStyle = '#6cff6c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
+    const n = Math.min(blips, Math.floor(t / 3));
+    for (let i = 0; i < n; i++) {
+      const ba = -Math.PI * 0.9 + rnd(i) * Math.PI * 0.8, br = r * (0.45 + rnd(i + 99) * 0.5);
+      ctx.fillStyle = `rgba(255,59,59,${0.5 + 0.5 * Math.sin(t / 8 + i)})`;
+      ctx.fillRect(cx + Math.cos(ba) * br - 2, cy + Math.sin(ba) * br - 2, 4, 4);
+    }
+    ctx.fillStyle = '#6cff6c'; ctx.fillRect(cx - 3, cy + r * 0.7, 6, 6);
+    text('VESTA-9', cx, cy + r * 0.7 + 14, '#6cff6c', 9);
+  }
+  function nebulaBg(t, eye) {
+    for (let i = 0; i < 14; i++) {
+      const x = W / 2 + Math.cos(i * 2.4 + t / 300) * (60 + i * 10), y = 220 + Math.sin(i * 1.7 + t / 260) * (30 + i * 5);
+      ctx.fillStyle = i % 2 ? 'rgba(208,80,255,0.10)' : 'rgba(255,122,217,0.08)';
+      ctx.beginPath(); ctx.arc(x, y, 60 + rnd(i) * 70, 0, Math.PI * 2); ctx.fill();
+    }
+    if (eye) {
+      const open = Math.min(1, t / 60) * (0.7 + 0.3 * Math.abs(Math.sin(t / 40)));
+      ctx.fillStyle = '#ffd0f0'; ctx.beginPath(); ctx.ellipse(W / 2, 220, 90, 40 * open, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d050ff'; ctx.beginPath(); ctx.arc(W / 2 + Math.sin(t / 50) * 30, 220, 26 * open, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#10131f'; ctx.beginPath(); ctx.arc(W / 2 + Math.sin(t / 50) * 30, 220, 10 * open, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function formation(types, t, y0, scale, spread, motion) {
+    types.forEach((row, r) => {
+      for (let c = 0; c < row.length; c++) {
+        const type = ED_FROM_CODE[row[c]]; if (!type) continue;
+        const x = W / 2 + (c - (row.length - 1) / 2) * spread, y = y0 + r * spread * 0.8;
+        const [dx, dy] = motion ? motion(x, y, r, c) : [0, 0];
+        bigSprite(TYPES[type].frames[Math.floor(t / 15) % 2], x + dx, y + dy, scale);
+      }
+    });
+  }
+  const shipImg = () => PLAYER_IMG;
+  function drawScene(bg, t) {
+    switch (bg) {
+      case 'colony': planet(true); break;
+      case 'blackout': planet(Math.max(0, 1 - t / 80)); if (t > 80 && t < 90) { ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); } break;
+      case 'domes': planet(0.7); for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(120,120,140,0.25)'; ctx.beginPath(); ctx.arc(120 + i * 50, 280 - ((t * 0.5 + i * 30) % 120), 18 + ((t * 0.3 + i * 20) % 30), 0, Math.PI * 2); ctx.fill(); } break;
+      case 'dawn': {
+        const k = Math.min(1, t / 120);
+        planet(k, [`rgb(${20 + k * 60},${20 + k * 40},${60 + k * 60})`, `rgb(${40 + k * 200},${30 + k * 120},${60 + k * 40})`]);
+        break;
+      }
+      case 'radar': radarBg(t, 40); break;
+      case 'swarm': formation(['..cccc..', '.wwwwww.', 'ssssssss', 'dddddddd'], t, 120 - 20 + Math.min(40, t / 4), 0.6 + Math.min(0.6, t / 300), 34 + Math.min(16, t / 20), (x, y, r, c) => [Math.sin(t / 30 + r) * 6, 0]); break;
+      case 'hangar': hangarBg(t); bigSprite(shipImg(), W / 2 + Math.sin(t / 20) * 1, 270, 2); break;
+      case 'weld': {
+        hangarBg(t); bigSprite(shipImg(), W / 2, 270, 2);
+        if (t % 3 === 0) for (let i = 0; i < 3; i++) particles.push({ x: W / 2 + 34, y: 262, vx: (Math.random() - 0.3) * 4, vy: -Math.random() * 3, life: 25, color: Math.random() < 0.5 ? '#ffe14a' : '#fff' });
+        ctx.fillStyle = Math.floor(t / 3) % 2 ? '#fff' : '#6fe8ff'; ctx.beginPath(); ctx.arc(W / 2 + 34, 262, 5, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'upgrade': {
+        hangarBg(t);
+        ctx.fillStyle = `rgba(108,255,108,${0.15 + 0.1 * Math.sin(t / 10)})`; ctx.beginPath(); ctx.arc(W / 2, 230, 90, 0, Math.PI * 2); ctx.fill();
+        bigSprite(shipImg(), W / 2, 230, 2.5 + Math.sin(t / 20) * 0.1);
+        break;
+      }
+      case 'weaver': formation(['vvvvvvvv', 'vvvvvvvv'], t, 170, 1.4, 46, (x, y, r, c) => [Math.sin(t / 12 + c + r * 2) * 26, 0]); break;
+      case 'bombers': {
+        formation(['bbbbbb'], t, 120, 1.5, 60, () => [0, 0]);
+        for (let i = 0; i < 6; i++) { const y = 150 + ((t * 1.5 + i * 47) % 220); ctx.fillStyle = '#ffa030'; ctx.beginPath(); ctx.arc(W / 2 + (i - 2.5) * 60, y, 7, 0, Math.PI * 2); ctx.fill(); }
+        break;
+      }
+      case 'lancer': {
+        formation(['llllll'], t, 130, 1.5, 60, () => [0, 0]);
+        for (let i = 0; i < 6; i++) { const y = 150 + ((t * 5 + i * 70) % 260); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(W / 2 + (i - 2.5) * 60 - 2, y, 4, 16); }
+        break;
+      }
+      case 'wall': formation(['gggggg', 'gggggg', 'gggggg'], t, 140, 1.4, 58, () => [0, Math.sin(t / 25) * 3]); break;
+      case 'wallbreak': formation(['gggggg', 'gggggg', 'gggggg'], t, 140, 1.4, 58, (x, y) => [(x - W / 2) * Math.min(3, t / 40), (y - 190) * Math.min(2, t / 60)]); bigSprite(shipImg(), W / 2, 380 - Math.min(200, t * 1.5), 1.5); break;
+      case 'scatter': {
+        if (story.ending) nebulaBg(t, false);
+        formation(['.cccccc.', 'wwwwwwww', 'ssssssss', 'dddddddd'], t, 140, 1, 40, (x, y) => { const k = Math.max(0, t - 20) / 30; return [(x - W / 2) * k * k, (y - 190) * k * k]; });
+        if (story.ending) bigSprite(shipImg(), W / 2 - 30, 360, 1.3), bigSprite(shipImg(), W / 2 + 30, 370, 1.1);
+        break;
+      }
+      case 'signal': {
+        for (let i = 0; i < 5; i++) { const r = ((t * 1.2 + i * 40) % 200); ctx.strokeStyle = `rgba(255,122,217,${1 - r / 200})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, 230, r, 0, Math.PI * 2); ctx.stroke(); }
+        bigSprite(TYPES.bomber.frames[0], W / 2, 230, 1.5);
+        text('▸ ' + 'ATTACK · DOMES · NOW'.slice(0, Math.floor(t / 4)), W / 2, 340, '#ff7ad9', 12);
+        break;
+      }
+      case 'static': {
+        planet(0.3);
+        for (let i = 0; i < 300; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(Math.random() * W, SC_TOP + Math.random() * (SC_BOT - SC_TOP), 3, 2); }
+        break;
+      }
+      case 'nebula': nebulaBg(t, true); bigSprite(shipImg(), W / 2, 380, 1.2); break;
+      case 'kai': {
+        for (let i = 0; i < 30; i++) { const y = SC_TOP + ((t * 6 + i * 53) % (SC_BOT - SC_TOP)); ctx.fillStyle = '#9ad0ff'; ctx.fillRect((i * 97) % W, y, 1, 10); }
+        bigSprite(shipImg(), W / 2 - 50, 250 + Math.sin(t / 25) * 6, 2);
+        bigSprite(shipImg(), W / 2 + 50 + Math.max(0, 200 - t * 3), 262 + Math.sin(t / 25 + 1) * 6, 1.6);
+        break;
+      }
+      case 'queen': {
+        nebulaBg(t, false);
+        const y = Math.min(200, 60 + t * 1.5);
+        ctx.fillStyle = `rgba(255,122,217,${0.15 + 0.1 * Math.sin(t / 8)})`; ctx.beginPath(); ctx.arc(W / 2, y, 140, 0, Math.PI * 2); ctx.fill();
+        bigSprite(BOSS_IMG[Math.floor(t / 20) % 2], W / 2, y, 2.2);
+        break;
+      }
+      case 'queenfall': {
+        nebulaBg(t, false);
+        const sh = t < 120 ? (Math.random() - 0.5) * 10 : 0;
+        if (t < 120) bigSprite(BOSS_IMG[Math.floor(t / 6) % 2], W / 2 + sh, 200 + t * 0.4, 2.2 - t / 200);
+        if (t % 8 === 0 && t < 120) { explode(W / 2 + (Math.random() - 0.5) * 160, 200 + (Math.random() - 0.5) * 80, ['#ff7ad9', '#ffe14a', '#fff'][t % 3], 20, 4); Sound.noise(0.2, 0.15, 900); }
+        if (t === 120) { explode(W / 2, 250, '#fff', 80, 7); explode(W / 2, 250, '#ff7ad9', 60, 5); Sound.boom(); }
+        if (t > 115 && t < 140) { ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(t - 120) / 20})`; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); }
+        break;
+      }
+      case 'landing': {
+        planet(true, ['#46508a', '#ffb070']);
+        const k = Math.min(1, t / 160);
+        bigSprite(shipImg(), W / 2 - 10 + k * 10, 80 + k * 210, 2 - k * 1.4);
+        if (k < 1) { ctx.fillStyle = 'rgba(255,160,48,0.6)'; ctx.fillRect(W / 2 - 2 + k * 10 - 10, 100 + k * 210, 4, 10 * (1 - k)); }
+        break;
+      }
+      case 'credits': {
+        nebulaBg(t, false);
+        const lines = ['NEBULA SWARM', '', 'THE STORY OF VESTA-9', '', '', 'NOVA', 'INTERCEPTOR PILOT', '', 'KAI', 'VESTA-9 DEFENSE', '', 'COMMANDER HALE', 'COLONY COMMAND', '', 'ROOK', 'CHIEF ENGINEER', '', 'THE HIVE QUEEN', 'DEFEATED', '', '', 'MUSIC', 'DASH DESTROYER (8-BIT) BY MDK', '', '', 'THANK YOU FOR PLAYING'];
+        const y0 = SC_BOT + 20 - t * 0.9;
+        lines.forEach((l, i) => { const y = y0 + i * 24; if (y > SC_TOP - 10 && y < 560) text(l, W / 2, y, i === 0 ? '#ffe14a' : /^[A-Z ]+$/.test(l) && lines[i + 1] && lines[i + 1] !== '' && i > 2 ? '#3aa0ff' : '#fff', i === 0 ? 26 : 14); });
+        const endY = y0 + lines.length * 24 + 80;
+        const fy = Math.max(250, endY);
+        text('THE END', W / 2, fy, '#ffe14a', 34);
+        if (fy === 250 && Math.floor(t / 40) % 2 === 0) text('...?', W / 2 + 90, fy + 4, '#ff7ad9', 14);
+        break;
+      }
+    }
   }
 
   function drawStoryText() {
     const C = STORY[story.ch];
-    text('CHAPTER ' + (story.ch + 1), W / 2, 110, '#3aa0ff', 14);
-    text(C.title, W / 2, 140, '#ffe14a', 22);
-    let left = Math.floor(story.t * 0.8);
-    story.pages[story.page].forEach((line, i) => {
-      const shown = line.slice(0, Math.max(0, left));
-      left -= line.length;
-      text(shown, W / 2, 230 + i * 26, line.startsWith('+') ? '#6cff6c' : '#fff', 14);
-    });
-    if (story.t * 0.8 >= pageChars() && Math.floor(state.frame / 30) % 2 === 0) {
-      const last = story.page === story.pages.length - 1;
-      text((isTouch ? 'TAP' : 'PRESS ENTER') + (last && story.pages === C.intro ? ' TO LAUNCH' : ' TO CONTINUE'), W / 2, 500, '#6cff6c', 14);
+    const P = curPage(), t = story.t;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, SC_TOP, W, H - SC_TOP * 2); ctx.clip();
+    drawScene(P.bg, t);
+    ctx.restore();
+    for (const p of particles) { ctx.globalAlpha = Math.min(1, p.life / 20); ctx.fillStyle = p.color; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+    ctx.globalAlpha = 1;
+    // movie bars
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, SC_TOP); ctx.fillRect(0, H - SC_TOP, W, SC_TOP);
+    text(story.ending ? 'ENDING' : 'CHAPTER ' + (story.ch + 1) + ' · ' + C.title, W / 2, 19, '#5a6380', 11);
+    // chapter title card on the first page
+    if (story.page === 0 && !story.ending && story.pages === C.intro && t < 110) {
+      const a = Math.min(1, t / 15, (110 - t) / 20);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 150, W, 110);
+      text('CHAPTER ' + (story.ch + 1), W / 2, 180, '#3aa0ff', 18);
+      text(C.title, W / 2, 222, '#ffe14a', 30);
+      ctx.globalAlpha = 1;
     }
-    text((story.page + 1) + ' / ' + story.pages.length, W / 2, 530, '#5a6380', 10);
+    let left = Math.floor(t * 0.8);
+    if (P.bg === 'upgrade') {
+      P.lines.forEach((line, i) => { text(line.slice(0, Math.max(0, left)), W / 2, 340 + i * 30, '#6cff6c', 22); left -= line.length; });
+      text('NEW UPGRADE', W / 2, 110, '#fff', 14);
+    } else if (P.bg !== 'credits') {
+      // dialogue box
+      const bx = 10, by = 420, bw = W - 20, bh = 104;
+      ctx.fillStyle = 'rgba(8,12,32,0.92)'; ctx.fillRect(bx, by, bw, bh);
+      const who = P.who && PORTRAITS[P.who];
+      ctx.strokeStyle = who ? who.color : '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+      let tx = W / 2, align = 'center';
+      if (who) {
+        const img = PORTRAIT_IMG[P.who];
+        ctx.fillStyle = '#000'; ctx.fillRect(bx + 10, by + 12, 64, 76);
+        if (img) {
+          const talking = left < pageChars() && Math.floor(t / 5) % 2 === 0;
+          ctx.drawImage(img, bx + 12, by + 16);
+          if (talking) { ctx.fillStyle = '#5a1a20'; ctx.fillRect(bx + 12 + 25, by + 16 + 37, 10, 4); }
+        } else if (P.who === 'QUEEN') {
+          bigSprite(BOSS_IMG[Math.floor(t / 10) % 2], bx + 42, by + 50, 0.62);
+        } else {
+          for (let i = 0; i < 60; i++) { ctx.fillStyle = Math.random() < 0.5 ? '#8a94b0' : '#20263a'; ctx.fillRect(bx + 12 + Math.random() * 60, by + 14 + Math.random() * 72, 3, 2); }
+        }
+        text(P.who, bx + 84, by + 16, who.color, 13, 'left');
+        tx = bx + 84; align = 'left';
+      }
+      P.lines.forEach((line, i) => {
+        const shown = line.slice(0, Math.max(0, left));
+        left -= line.length;
+        text(shown, tx, by + (who ? 40 : 30) + i * 21, who ? '#fff' : '#c8d0e0', 13, align);
+      });
+    }
+    if (pageDone() && Math.floor(state.frame / 30) % 2 === 0) {
+      const last = story.page === story.pages.length - 1;
+      const what = last ? (story.ending ? ' TO FINISH' : story.pages === C.intro ? ' TO LAUNCH' : ' TO CONTINUE') : '';
+      text((isTouch ? 'TAP' : 'ENTER') + what + ' ▶', W - 16, H - 20, '#6cff6c', 12, 'right');
+    }
+    text((story.page + 1) + ' / ' + story.pages.length, 16, H - 20, '#5a6380', 10, 'left');
     ctx.fillStyle = '#0b1230'; ctx.fillRect(ST_BACK.x, ST_BACK.y, ST_BACK.w, ST_BACK.h);
     ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(ST_BACK.x, ST_BACK.y, ST_BACK.w, ST_BACK.h);
     text('◀ MENU', ST_BACK.x + ST_BACK.w / 2, ST_BACK.y + ST_BACK.h / 2 + 1, '#fff', 11);
+    if (P.bg !== 'credits') {
+      ctx.fillStyle = '#0b1230'; ctx.fillRect(ST_SKIP.x, ST_SKIP.y, ST_SKIP.w, ST_SKIP.h);
+      ctx.strokeStyle = '#2b3a66'; ctx.strokeRect(ST_SKIP.x, ST_SKIP.y, ST_SKIP.w, ST_SKIP.h);
+      text('SKIP ▶▶', ST_SKIP.x + ST_SKIP.w / 2, ST_SKIP.y + ST_SKIP.h / 2 + 1, '#fff', 11);
+    }
   }
 
   // ---- the Hive Queen
