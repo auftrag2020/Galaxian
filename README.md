@@ -119,7 +119,9 @@ Starting a game or pressing PLAY on a story chapter plays a short launch cutscen
 
 ## Story mode
 
-Tap **STORY** on the start screen (or press S). Six chapters tell the story of pilot Nova fighting to save the mining colony Vesta-9, with text scenes before and after each chapter. Every chapter has hand-made waves, gets one difficulty step harder, and gives you more upgrades as the story goes on. Chapter 6 ends with a boss fight against the Hive Queen. Chapters unlock one by one and your progress is saved.
+Tap **STORY** on the start screen (or press S). Pilot Nova fights to save the mining colony Vesta-9 across six chapters, with Commander Hale on the radio, Rook the engineer fitting new weapons, and Kai, a survivor who joins as your wingman for the last fight.
+
+Every chapter opens with an animated cutscene (scenes plus talking character portraits) and has a short scene after it, so the story carries straight on into the next chapter. Each chapter has hand-made waves, gets one difficulty step harder and adds the upgrade you were just given. Chapter 6 ends with a boss fight against the Hive Queen, followed by the ending cutscene and the credits. Tap to move on, SKIP to jump ahead, MENU to leave. Chapters unlock one by one and your progress is saved.
 
 ## Music
 
