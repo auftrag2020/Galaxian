@@ -357,7 +357,14 @@
     if (state.mode === 'cutscene') { if (cs.t > 20) endCutscene(); e.preventDefault(); return; }
     if (csInputLocked()) { e.preventDefault(); return; }
     if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyKey(e); return; }
+    if (state.mode === 'reset') {
+      if (e.repeat) { e.preventDefault(); return; }
+      if (resetHold.done || e.code === 'Escape') { state.mode = 'guide'; }
+      else if (e.code === 'KeyR') resetHold.key = true;
+      e.preventDefault(); return;
+    }
     if (state.mode === 'guide') {
+      if (e.code === 'KeyR') { openReset(); e.preventDefault(); return; }
       if (e.code === 'KeyC') { openCheats(); e.preventDefault(); return; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') guideTurn(-1);
       else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Space' || e.code === 'Enter') guideTurn(1);
@@ -378,6 +385,7 @@
   window.addEventListener('keyup', e => {
     if (keyMap[e.code]) input[keyMap[e.code]] = false;
     if (e.code === 'KeyG') giveUpHold.key = false;
+    if (e.code === 'KeyR') resetHold.key = false;
   });
 
   // Pause menu: Resume, and Give Up which must be held to confirm.
@@ -385,6 +393,23 @@
   const GIVEUP_RECT = { x: W / 2 - 110, y: H / 2 + 66, w: 220, h: 50 };
   const GIVEUP_FRAMES = 90; // 1.5 seconds
   const giveUpHold = { pointer: null, key: false, frames: 0 };
+
+  // Guide → RESET: deletes all progress (high scores, story chapters, Invade wins).
+  // Your own editor levels and settings stay. Must be held for 2 seconds.
+  const RESET_BTN = { x: 16, y: 58, w: 84, h: 24 };
+  const RESET_HOLD_RECT = { x: W / 2 - 130, y: H / 2 + 10, w: 260, h: 56 };
+  const RESET_CANCEL = { x: W / 2 - 80, y: H / 2 + 96, w: 160, h: 40 };
+  const RESET_FRAMES = 120;
+  const resetHold = { pointer: null, key: false, frames: 0, done: 0 };
+  function openReset() { state.mode = 'reset'; Object.assign(resetHold, { pointer: null, key: false, frames: 0, done: 0 }); }
+  function resetProgress() {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith('nebulaSwarmHiScore') || k.startsWith('nebulaSwarmInvadeWins_') || k === 'nebulaSwarmStory') localStorage.removeItem(k);
+    }
+    state.hi = 0;
+    resetHold.done = 1; resetHold.pointer = null; resetHold.key = false;
+    Sound.boom();
+  }
   const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
   const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -450,10 +475,17 @@
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'cheat') { cheatPointerDown(canvasPoint(e)); return; }
     if (state.mode === 'cutscene') { if (cs.t > 20) endCutscene(); return; }
+    if (state.mode === 'reset') {
+      const p = canvasPoint(e);
+      if (resetHold.done || inRect(p, RESET_CANCEL)) { state.mode = 'guide'; return; }
+      if (inRect(p, RESET_HOLD_RECT)) resetHold.pointer = e.pointerId;
+      return;
+    }
     if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyPointerDown(canvasPoint(e)); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
       if (inRect(p, { x: CHEAT_BTN.x - 4, y: CHEAT_BTN.y - 6, w: CHEAT_BTN.w + 8, h: CHEAT_BTN.h + 10 })) { openCheats(); return; }
+      if (inRect(p, { x: RESET_BTN.x - 4, y: RESET_BTN.y - 6, w: RESET_BTN.w + 8, h: RESET_BTN.h + 10 })) { openReset(); return; }
       guideTurn(p.x < W / 3 ? -1 : 1); // tap left side: back, elsewhere: next
       return;
     }
@@ -483,10 +515,12 @@
     invadePointerMove(e);
     editorPointerMove(e);
     if (giveUpHold.pointer === e.pointerId && !inRect(canvasPoint(e), GIVEUP_RECT)) giveUpHold.pointer = null;
+    if (resetHold.pointer === e.pointerId && !inRect(canvasPoint(e), RESET_HOLD_RECT)) resetHold.pointer = null;
   });
   for (const type of ['pointerup', 'pointercancel']) {
     window.addEventListener(type, e => {
       if (giveUpHold.pointer === e.pointerId) giveUpHold.pointer = null;
+      if (resetHold.pointer === e.pointerId) resetHold.pointer = null;
       if (type === 'pointerup') invadePointerUp(e); else if (inv) inv.drag = null;
       if (ed.paint && ed.paint.id === e.pointerId) ed.paint = null;
     });
@@ -2607,6 +2641,12 @@
     particles = particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy *= 0.97; return --p.life > 0; });
     popups = popups.filter(p => { p.y -= 0.3; return --p.life > 0; });
 
+    if (state.mode === 'reset') {
+      if (resetHold.done) return;
+      if (resetHold.pointer !== null || resetHold.key) { if (++resetHold.frames >= RESET_FRAMES) resetProgress(); else if (resetHold.frames % 20 === 0) Sound.tone('square', 300 + resetHold.frames * 4, 300 + resetHold.frames * 4, 0.05, 0.05); }
+      else resetHold.frames = Math.max(0, resetHold.frames - 4);
+      return;
+    }
     if (state.mode === 'title' || state.mode === 'guide' || state.mode === 'cheat') { sway = Math.sin(state.frame / 60) * 30; return; }
     if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom && state.custom.story) openStoryMenu(); else if (state.custom) openEditor(); else state.mode = 'title'; } return; }
     if (state.mode === 'storyMenu') return;
@@ -2810,6 +2850,7 @@
     if (state.mode === 'title') { drawTitle(); return; }
     if (state.mode === 'guide') { drawGuide(); return; }
     if (state.mode === 'cheat') { drawCheats(); return; }
+    if (state.mode === 'reset') { drawReset(); return; }
 
     const anim = Math.floor(state.frame / 20) % 2;
     for (const e of enemies) {
@@ -3002,6 +3043,36 @@
     });
   }
 
+  function drawReset() {
+    ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.fillRect(0, 0, W, H);
+    if (resetHold.done) {
+      text('PROGRESS DELETED', W / 2, H / 2 - 40, '#ff3b3b', 26);
+      text('A FRESH START.', W / 2, H / 2, '#fff', 14);
+      text(isTouch ? 'TAP TO GO BACK' : 'PRESS ANY KEY', W / 2, H / 2 + 50, '#6cff6c', 13);
+      return;
+    }
+    text('DELETE ALL PROGRESS?', W / 2, 120, '#ff3b3b', 24);
+    guideLines([
+      'THIS DELETES:',
+      ['  · ALL HIGH SCORES (EVERY DIFFICULTY)', '#ffc070'],
+      ['  · STORY MODE CHAPTERS (BACK TO CHAPTER 1)', '#ffc070'],
+      ['  · INVADE MODE WINS', '#ffc070'],
+      '',
+      'YOUR EDITOR LEVELS AND SETTINGS STAY.',
+      ['THIS CANNOT BE UNDONE.', '#ff3b3b']
+    ], 160, 20, 12);
+    const r = RESET_HOLD_RECT, f = resetHold.frames / RESET_FRAMES;
+    ctx.fillStyle = '#3a0b12'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = '#c0283a'; ctx.fillRect(r.x, r.y, r.w * f, r.h);
+    ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    text(isTouch ? 'HOLD TO DELETE' : 'HOLD R TO DELETE', W / 2, r.y + r.h / 2, '#fff', 16);
+    text('KEEP HOLDING FOR 2 SECONDS', W / 2, r.y + r.h + 14, '#ff9aa8', 10);
+    const c = RESET_CANCEL;
+    ctx.fillStyle = '#0f3a17'; ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.strokeStyle = '#6cff6c'; ctx.strokeRect(c.x, c.y, c.w, c.h);
+    text(isTouch ? 'CANCEL' : 'CANCEL (ESC)', W / 2, c.y + c.h / 2, '#fff', 14);
+  }
+
   function drawGuide() {
     ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(0, 44, W, H - 44);
     const page = state.guidePage;
@@ -3009,6 +3080,9 @@
     ctx.fillStyle = '#2a0b12'; ctx.fillRect(CHEAT_BTN.x, CHEAT_BTN.y, CHEAT_BTN.w, CHEAT_BTN.h);
     ctx.strokeStyle = '#ff5d7c'; ctx.lineWidth = 2; ctx.strokeRect(CHEAT_BTN.x, CHEAT_BTN.y, CHEAT_BTN.w, CHEAT_BTN.h);
     text(isTouch ? 'CHEATS' : 'CHEATS (C)', CHEAT_BTN.x + CHEAT_BTN.w / 2, CHEAT_BTN.y + CHEAT_BTN.h / 2 + 1, '#ff9aa8', isTouch ? 11 : 9);
+    ctx.fillStyle = '#1a1405'; ctx.fillRect(RESET_BTN.x, RESET_BTN.y, RESET_BTN.w, RESET_BTN.h);
+    ctx.strokeStyle = '#ffa030'; ctx.lineWidth = 2; ctx.strokeRect(RESET_BTN.x, RESET_BTN.y, RESET_BTN.w, RESET_BTN.h);
+    text(isTouch ? 'RESET' : 'RESET (R)', RESET_BTN.x + RESET_BTN.w / 2, RESET_BTN.y + RESET_BTN.h / 2 + 1, '#ffc070', isTouch ? 11 : 9);
     GUIDE_PAGES.forEach((name, i) => {
       const x = 24 + i * ((W - 48) / GUIDE_PAGES.length), w = (W - 48) / GUIDE_PAGES.length - 4;
       ctx.fillStyle = i === page ? '#1d2d6b' : '#0b1230';
@@ -3174,5 +3248,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, toggleMusic, cs, playCutscene, endCutscene };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, resetHold, openReset, toggleMusic, cs, playCutscene, endCutscene };
 })();

@@ -127,6 +127,10 @@ Every chapter opens with an animated cutscene (scenes plus talking character por
 
 Background music: "Dash Destroyer (8-Bit)" by MDK. It starts on your first tap and loops. Switch it on or off with **MUSIC** on the start screen, the button in the pause menu, or the N key. The choice is remembered.
 
+## Reset progress
+
+Open the guide and tap **RESET** (or press R). Hold the red button for 2 seconds to delete all progress: high scores for every difficulty, story chapters and Invade wins. Your own editor levels and settings (music, text style, difficulty) stay.
+
 ## Build the APK yourself
 
 Requires JDK 17+ and the Android SDK (set `ANDROID_HOME` or `sdk.dir` in `local.properties`).
