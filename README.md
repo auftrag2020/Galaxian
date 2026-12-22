@@ -123,6 +123,15 @@ Tap **STORY** on the start screen (or press S). Pilot Nova fights to save the mi
 
 Every chapter opens with an animated cutscene (scenes plus talking character portraits) and has a short scene after it, so the story carries straight on into the next chapter. Each chapter has hand-made waves, gets one difficulty step harder and adds the upgrade you were just given. Chapter 6 ends with a boss fight against the Hive Queen, followed by the ending cutscene and the credits. Tap to move on, SKIP to jump ahead, MENU to leave. Chapters unlock one by one and your progress is saved.
 
+At the top of the story menu you can pick an easy mode for every chapter:
+
+| Easy mode | Aliens | Enemy shots | Extra ships | Hive Queen HP |
+| --- | --- | --- | --- | --- |
+| Normal | full difficulty | normal | 0 | 100% |
+| Low Easy | 20% calmer | 10% slower | +1 | 85% |
+| Medium Easy | 40% calmer | 20% slower | +2 | 70% |
+| Highkey Easy | 60% calmer | 35% slower | +3 | 50% |
+
 ## Music
 
 Background music: "Dash Destroyer (8-Bit)" by MDK. It starts on your first tap and loops. Switch it on or off with **MUSIC** on the start screen, the button in the pause menu, or the N key. The choice is remembered.

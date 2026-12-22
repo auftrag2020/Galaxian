@@ -623,7 +623,7 @@
   // Insane and Super Insane climb gently; Mega Insane (the last one) jumps to brutal.
   const TIER_INTENSITY = [0, 1, 2, 2.4, 2.8, 3.3, 6];
   function effTier(wave = state.wave) {
-    if (state.custom) return TIER_INTENSITY[state.custom.tier]; // story chapters and editor levels
+    if (state.custom) return TIER_INTENSITY[state.custom.tier] * storyEasyNow().mult; // story chapters and editor levels
     const m = MODES[state.gameMode];
     const ramp = isMega(wave) ? (wave - MEGA_START) * 0.12 : 0; // keeps climbing every wave
     return (TIER_INTENSITY[tierFor(wave)] + ramp) * m.step + m.head;
@@ -640,7 +640,7 @@
       turn: Math.min(0.12, 0.035 + t * 0.012),  // how sharply divers home in on you
       fire: Math.min(0.2, 0.012 + t * 0.014),   // chance per frame a diver shoots
       maxFired: Math.round(3 + t * 2),          // shots per dive
-      bulletSpeed: Math.min(10, 4.3 + t * 0.6) * warp,
+      bulletSpeed: Math.min(10, 4.3 + t * 0.6) * warp * storyEasyNow().bullets,
       spreadFire: t >= 2.8,                     // divers fire 3-shot fans (Insane and up)
       formationFire: t >= 1 ? 0.004 + (t - 1) * 0.006 : 0, // aliens shoot from the formation
       cmdEvery: Math.max(150, 700 - t * 100)    // frames between commander attacks
@@ -1575,7 +1575,23 @@
   const SM_BACK = { x: 24, y: 512, w: 400, h: 40 };
   const ST_BACK = { x: 6, y: 6, w: 70, h: 26 };
   const ST_SKIP = { x: W - 76, y: 6, w: 70, h: 26 };
-  const smRect = i => ({ x: 24, y: 92 + i * 68, w: 400, h: 58 });
+  const smRect = i => ({ x: 24, y: 120 + i * 63, w: 400, h: 55 });
+  // Story easy modes: pick one in the story menu, it applies to every chapter.
+  const STORY_EASY_KEY = 'nebulaSwarmStoryEasy';
+  const STORY_EASY = [
+    { name: 'NORMAL',       short: 'NORMAL',  color: '#8a94b0', mult: 1,    bullets: 1,    lives: 0, boss: 1 },
+    { name: 'LOW EASY',     short: 'LOW',     color: '#6cff6c', mult: 0.8,  bullets: 0.9,  lives: 1, boss: 0.85 },
+    { name: 'MEDIUM EASY',  short: 'MEDIUM',  color: '#3aa0ff', mult: 0.6,  bullets: 0.8,  lives: 2, boss: 0.7 },
+    { name: 'HIGHKEY EASY', short: 'HIGHKEY', color: '#ff7ad9', mult: 0.4,  bullets: 0.65, lives: 3, boss: 0.5 }
+  ];
+  let storyEasy = Math.min(3, Math.max(0, Number(localStorage.getItem(STORY_EASY_KEY)) || 0));
+  const easyRect = i => ({ x: 24 + i * 101, y: 80, w: 97, h: 30 });
+  const storyEasyNow = () => state.custom && state.custom.story ? STORY_EASY[storyEasy] : STORY_EASY[0];
+  function setStoryEasy(i) {
+    storyEasy = (i + 4) % 4;
+    localStorage.setItem(STORY_EASY_KEY, String(storyEasy));
+    Sound.tone('square', 500 + storyEasy * 120, 500 + storyEasy * 120, 0.06, 0.05);
+  }
 
   function openStoryMenu() {
     state.mode = 'storyMenu'; state.custom = null; boss = null;
@@ -1600,6 +1616,7 @@
         startGame(custom);
         Object.assign(state.up, C.loadout);
         state.up.shield = 1;
+        state.lives += STORY_EASY[storyEasy].lives;
       });
     } else {
       state.custom = custom;
@@ -1642,6 +1659,7 @@
   function storyPointerDown(p) {
     if (state.mode === 'storyMenu') {
       if (inRect(p, SM_BACK)) { state.mode = 'title'; setInvading(false); return; }
+      for (let i = 0; i < 4; i++) if (inRect(p, easyRect(i))) { setStoryEasy(i); return; }
       for (let i = 0; i < STORY.length; i++) if (inRect(p, smRect(i)) && i <= storyCleared()) { startChapter(i); return; }
       return;
     }
@@ -1655,6 +1673,8 @@
       if (k === 'Escape' || k === 'Backspace') { state.mode = 'title'; setInvading(false); }
       else if (k >= 'Digit1' && k <= 'Digit6' && Number(k.slice(5)) - 1 <= storyCleared()) startChapter(Number(k.slice(5)) - 1);
       else if (k === 'Enter') startChapter(Math.min(storyCleared(), STORY.length - 1));
+      else if (k === 'ArrowLeft' || k === 'KeyA') setStoryEasy(storyEasy - 1);
+      else if (k === 'ArrowRight' || k === 'KeyD') setStoryEasy(storyEasy + 1);
       else return;
     } else {
       if (k === 'Escape') openStoryMenu();
@@ -1666,8 +1686,15 @@
   }
 
   function drawStoryMenu() {
-    text('STORY MODE', W / 2, 40, '#ffe14a', 26);
-    text('SAVE THE COLONY VESTA-9', W / 2, 68, '#8a94b0', 11);
+    text('STORY MODE', W / 2, 34, '#ffe14a', 26);
+    text('SAVE THE COLONY VESTA-9', W / 2, 58, '#8a94b0', 11);
+    STORY_EASY.forEach((E, i) => {
+      const r = easyRect(i), on = i === storyEasy;
+      ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? E.color : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text(i === 0 ? 'NORMAL' : E.short, r.x + r.w / 2, r.y + (i === 0 ? r.h / 2 : 11), on ? E.color : '#5a6380', 11);
+      if (i) text('EASY', r.x + r.w / 2, r.y + 22, on ? '#fff' : '#3a4566', 9);
+    });
     const done = storyCleared();
     STORY.forEach((C, i) => {
       const r = smRect(i), open = i <= done, cleared = i < done;
@@ -1680,7 +1707,10 @@
     ctx.fillStyle = '#0b1230'; ctx.fillRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
     ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
     text('◀ BACK', W / 2, SM_BACK.y + SM_BACK.h / 2 + 1, '#fff', 14);
-    text(done >= STORY.length ? 'STORY COMPLETE! VESTA-9 IS SAFE.' : MODES[state.gameMode].lives + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + ')', W / 2, 566, done >= STORY.length ? '#6cff6c' : '#5a6380', 10);
+    const E = STORY_EASY[storyEasy];
+    const easyInfo = storyEasy === 0 ? 'FULL DIFFICULTY' : 'ALIENS ' + Math.round((1 - E.mult) * 100) + '% CALMER · SHOTS ' + Math.round((1 - E.bullets) * 100) + '% SLOWER · BOSS ' + Math.round((1 - E.boss) * 100) + '% WEAKER';
+    text(easyInfo, W / 2, 498, storyEasy ? E.color : '#5a6380', 9);
+    text(done >= STORY.length ? 'STORY COMPLETE! VESTA-9 IS SAFE.' : (MODES[state.gameMode].lives + E.lives) + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + (storyEasy ? ' · ' + E.name : '') + ')', W / 2, 566, done >= STORY.length ? '#6cff6c' : '#5a6380', 10);
   }
 
   // ---- cutscene scenes
@@ -1928,7 +1958,7 @@
   // ---- the Hive Queen
   const BOSS_HP = 120;
   let boss = null;
-  function spawnBoss() { boss = { x: W / 2, y: -60, hp: BOSS_HP, max: BOSS_HP, t: 0, flash: 0 }; }
+  function spawnBoss() { const hp = Math.round(BOSS_HP * storyEasyNow().boss); boss = { x: W / 2, y: -60, hp, max: hp, t: 0, flash: 0 }; }
   function updateBoss(d) {
     if (!boss) return;
     const b = boss;
@@ -2838,7 +2868,7 @@
       text(state.custom ? (state.custom.label || 'LEVEL ' + (state.custom.slot + 1)) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
       const ht = TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
-      if (state.custom) text(state.custom.story ? 'STORY · WAVE ' + (story.wave + 1) + '/' + STORY[story.ch].waves.length : 'MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
+      if (state.custom) text(state.custom.story ? 'STORY · WAVE ' + (story.wave + 1) + '/' + STORY[story.ch].waves.length + (storyEasy ? ' · ' + STORY_EASY[storyEasy].name : '') : 'MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
       else text(MODES[state.gameMode].name + (state.cheat ? ' · CHEAT' : ''), 16, 52, state.cheat ? '#ff3b3b' : MODES[state.gameMode].color, 11, 'left');
       text('◆ ' + state.coins, W - 16, 34, '#ffe14a', 14, 'right');
       for (let i = 0; i < Math.min(state.lives - (player && player.alive ? 1 : 0), 6); i++) {
