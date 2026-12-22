@@ -22,6 +22,8 @@
     body.touch #controls { display: flex; }
     body.touch #game { margin: auto 0; }
     body.invading #controls { display: none; }
+    #controls { transition: opacity 0.6s ease; }
+    body.cs-hide #controls { opacity: 0; pointer-events: none; transition: none; }
     .btn {
       flex: 1; height: 88px; border-radius: 18px; border: 2px solid #2b3a66;
       background: #0b1230; color: #9fb6ff; font-size: 34px; font-weight: bold;

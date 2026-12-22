@@ -115,7 +115,7 @@ The ship gets a new upgrade every 20 seconds (a countdown shows the next one): t
 
 ## Launch cutscene
 
-Starting a game or pressing PLAY on a story chapter plays a short launch cutscene: countdown in the hangar, launch, warp jump, the swarm flying into formation and the wave or chapter title. Tap or press any key to skip it.
+Starting a game or pressing PLAY on a story chapter plays a short launch cutscene: countdown in the hangar, launch and a warp jump. It flows straight into the real wave: the aliens fly in, the wave or chapter title slams in, the movie bars slide away and the controls fade in as the first aliens attack. Tap or press any key to skip to the wave.
 
 ## Story mode
 
