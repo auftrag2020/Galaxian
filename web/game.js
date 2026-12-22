@@ -354,6 +354,7 @@
     }
     if (state.mode === 'cheat') { cheatKey(e); return; }
     if (e.code === 'KeyN') { toggleMusic(); return; }
+    if (state.mode === 'cutscene') { if (cs.t > 20) endCutscene(); e.preventDefault(); return; }
     if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyKey(e); return; }
     if (state.mode === 'guide') {
       if (e.code === 'KeyC') { openCheats(); e.preventDefault(); return; }
@@ -447,6 +448,7 @@
     if (state.mode === 'editor') { editorPointerDown(e); return; }
     if (state.mode === 'shop') { const p = canvasPoint(e); shopTap(p.x, p.y); return; }
     if (state.mode === 'cheat') { cheatPointerDown(canvasPoint(e)); return; }
+    if (state.mode === 'cutscene') { if (cs.t > 20) endCutscene(); return; }
     if (state.mode === 'storyMenu' || state.mode === 'storyText') { storyPointerDown(canvasPoint(e)); return; }
     if (state.mode === 'guide') {
       const p = canvasPoint(e);
@@ -701,7 +703,7 @@
   function onStartPressed() {
     if (state.mode === 'guide') { state.mode = 'title'; return; }
     if (state.mode === 'cheat') return;
-    if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else startGame(); }
+    if (state.mode === 'title') { if (state.gameType === 'invade') startInvade(); else playCutscene('WAVE 1', MODES[state.gameMode].name + ' MODE', () => startGame()); }
     else if (state.mode === 'gameover' && state.timer > 60) { if (state.custom && state.custom.story) openStoryMenu(); else if (state.custom) openEditor(); else state.mode = 'title'; }
     else if (state.mode === 'customDone' && state.timer > 40) openEditor();
     else if (state.mode === 'invadeOver' && state.timer > 60) { state.mode = 'title'; setInvading(false); }
@@ -1482,10 +1484,11 @@
     story.wave = w;
     const custom = { story: true, tier: C.tier, label: 'CHAPTER ' + (story.ch + 1), layout: gridLayout(C.waves[w]), boss: C.boss === w };
     if (fresh) {
-      setInvading(false);
-      startGame(custom);
-      Object.assign(state.up, C.loadout);
-      state.up.shield = 1;
+      playCutscene('CHAPTER ' + (story.ch + 1), C.title, () => {
+        startGame(custom);
+        Object.assign(state.up, C.loadout);
+        state.up.shield = 1;
+      });
     } else {
       state.custom = custom;
       state.up.shield = Math.max(state.up.shield, 1);
@@ -1611,6 +1614,120 @@
     text('HIVE QUEEN', W / 2, 64, '#ff7ad9', 12);
     ctx.fillStyle = '#2a0b12'; ctx.fillRect(74, 72, 300, 8);
     ctx.fillStyle = boss.hp < boss.max / 2 ? '#ff3b3b' : '#ff7ad9'; ctx.fillRect(74, 72, 300 * boss.hp / boss.max, 8);
+  }
+
+  // ---------------------------------------------------------------- launch cutscene
+  // Plays when you press play: hangar countdown, launch, warp jump, the swarm
+  // appears, then the title slams in. Tap or press any key to skip.
+  const CS_LEN = 360;
+  const cs = { t: 0, label: '', sub: '', then: null, streaks: [], swarm: [], shake: 0 };
+  function playCutscene(label, sub, then) {
+    setInvading(true);
+    particles = [];
+    state.mode = 'cutscene';
+    Object.assign(cs, { t: 0, label, sub, then, shake: 0 });
+    cs.streaks = Array.from({ length: 90 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * 300, v: 2 + Math.random() * 5, c: ['#fff', '#9ad0ff', '#d050ff', '#ffe14a'][Math.floor(Math.random() * 4)] }));
+    const types = ['commander', 'warden', 'warden', 'striker', 'striker', 'striker', 'drone', 'drone', 'drone', 'drone', 'weaver', 'bomber', 'lancer', 'guardian'];
+    cs.swarm = [];
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 8; col++) {
+      if (row === 0 && (col < 2 || col > 5)) continue;
+      const side = col < 4 ? -1 : 1;
+      cs.swarm.push({
+        type: row === 0 ? (col === 3 || col === 4 ? 'commander' : 'warden') : row === 1 ? 'striker' : types[6 + Math.floor(Math.random() * 8)],
+        tx: W / 2 + (col - 3.5) * 40, ty: 150 + row * 34,
+        sx: W / 2 + side * (260 + Math.random() * 120), sy: -80 - Math.random() * 200,
+        d: Math.floor(Math.random() * 40) + row * 6
+      });
+    }
+  }
+  function endCutscene() {
+    if (state.mode !== 'cutscene') return;
+    const then = cs.then; cs.then = null;
+    setInvading(false);
+    if (then) then();
+  }
+  function updateCutscene() {
+    const t = ++cs.t;
+    if (cs.shake > 0) cs.shake *= 0.88;
+    if (t === 1 || t === 30 || t === 60) Sound.tone('square', 440, 440, 0.12, 0.08);
+    if (t === 90) { Sound.tone('square', 880, 880, 0.25, 0.1); Sound.noise(1.6, 0.3, 500); cs.shake = 10; }
+    if (t === 150) Sound.tone('sawtooth', 120, 1600, 1.3, 0.07);
+    if (t === 230) { Sound.noise(0.5, 0.25, 3000); cs.shake = 6; }
+    if (t === 300) { Sound.boom(); cs.shake = 14; }
+    if (t >= 90 && t < 160 && t % 2 === 0) {
+      const y = 470 - Math.min(1, (t - 90) / 60) ** 2 * 520;
+      particles.push({ x: W / 2 + (Math.random() - 0.5) * 10, y: y + 22, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, life: 30, color: Math.random() < 0.5 ? '#ffa030' : '#ffe14a' });
+    }
+    if (t >= CS_LEN) endCutscene();
+  }
+  function drawCutscene() {
+    const t = cs.t;
+    ctx.save();
+    if (cs.shake > 0.5) ctx.translate((Math.random() - 0.5) * cs.shake, (Math.random() - 0.5) * cs.shake);
+    if (t < 90) {
+      // hangar: launch tube walls, blinking lights, countdown
+      ctx.fillStyle = '#0b1230'; ctx.fillRect(0, 0, 120, H); ctx.fillRect(W - 120, 0, 120, H);
+      ctx.fillStyle = '#16204a';
+      for (let y = (t * 0.5) % 48 - 48; y < H; y += 48) { ctx.fillRect(0, y, 120, 6); ctx.fillRect(W - 120, y, 120, 6); }
+      for (let i = 0; i < 6; i++) {
+        const on = Math.floor(t / 8 + i) % 2 === 0;
+        ctx.fillStyle = on ? '#ff3b3b' : '#401010';
+        ctx.fillRect(108, 80 + i * 70, 8, 8); ctx.fillRect(W - 116, 80 + i * 70, 8, 8);
+      }
+      ctx.fillStyle = '#2a3566'; ctx.fillRect(W / 2 - 60, 500, 120, 10);
+      const glow = t / 90;
+      ctx.globalAlpha = glow; ctx.fillStyle = '#ffa030'; ctx.beginPath(); ctx.arc(W / 2, 494 + glow * 8, 4 + glow * 9, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      drawSprite(PLAYER_IMG, W / 2 + (Math.random() - 0.5) * glow * 3, 470);
+      const n = 3 - Math.floor(t / 30);
+      const k = (t % 30) / 30;
+      ctx.save(); ctx.translate(W / 2, 250); ctx.scale(2.2 - k, 2.2 - k); ctx.globalAlpha = 1 - k * 0.7;
+      text(String(n), 0, 0, '#ffe14a', 64); ctx.restore();
+      text('LAUNCH SEQUENCE', W / 2, 140, '#3aa0ff', 16);
+    } else if (t < 230) {
+      // launch + warp: streaks fly out from the centre, getting faster
+      const sp = t < 150 ? (t - 90) / 60 : 1 + (t - 150) / 20;
+      for (const s of cs.streaks) {
+        s.r += s.v * sp * 2.2; if (s.r > 420) s.r = Math.random() * 30;
+        const len = 4 + sp * 22;
+        const x1 = W / 2 + Math.cos(s.a) * s.r, y1 = H / 2 + Math.sin(s.a) * s.r;
+        const x2 = W / 2 + Math.cos(s.a) * (s.r + len), y2 = H / 2 + Math.sin(s.a) * (s.r + len);
+        ctx.strokeStyle = s.c; ctx.globalAlpha = Math.min(1, s.r / 120); ctx.lineWidth = 1 + sp * 0.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const y = t < 150 ? 470 - Math.min(1, (t - 90) / 60) ** 2 * 520 : H / 2 + 120;
+      if (t < 150 || t > 160) drawSprite(PLAYER_IMG, W / 2, t < 150 ? y : H / 2 + 120 - Math.sin(t / 6) * 4);
+      if (t >= 160) text('WARP JUMP', W / 2, 120, '#d050ff', 22 + Math.sin(t / 3) * 2);
+      if (t < 100) { ctx.globalAlpha = 1 - (t - 90) / 10; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    } else {
+      // arrival: the swarm flies into formation, then the title slams in
+      if (t < 240) { ctx.globalAlpha = 1 - (t - 230) / 10; ctx.fillStyle = '#fff'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
+      const red = Math.min(1, (t - 230) / 40) * 0.25;
+      ctx.fillStyle = `rgba(120,0,40,${red})`; ctx.fillRect(0, 0, W, H);
+      for (const a of cs.swarm) {
+        const k = Math.max(0, Math.min(1, (t - 240 - a.d) / 50));
+        const e = 1 - (1 - k) ** 3;
+        const x = a.sx + (a.tx - a.sx) * e + Math.sin(t / 20) * 6 * e;
+        const y = a.sy + (a.ty - a.sy) * e;
+        drawSprite(TYPES[a.type].frames[Math.floor(t / 15) % 2], x, y);
+      }
+      drawSprite(PLAYER_IMG, W / 2, 470);
+      if (t >= 300) {
+        const k = Math.min(1, (t - 300) / 12);
+        const sc = 4 - 3 * k;
+        ctx.save(); ctx.translate(W / 2, 330); ctx.scale(sc, sc); ctx.globalAlpha = k;
+        text(cs.label, 2, 2, '#000', 40); text(cs.label, 0, 0, '#ffe14a', 40);
+        ctx.restore();
+        if (t >= 315) text(cs.sub, W / 2, 372, '#ff7ad9', 18);
+        if (t >= 330 && Math.floor(t / 8) % 2 === 0) text('GET READY', W / 2, 410, '#6cff6c', 16);
+      }
+    }
+    ctx.restore();
+    for (const p of particles) { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 3, 3); }
+    // letterbox bars for the movie look
+    const bar = Math.min(1, t / 20) * 44;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    if (t > 20) text(isTouch ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP', W - 10, H - 22, '#5a6380', 11, 'right');
   }
 
   // ---------------------------------------------------------------- invade mode
@@ -2171,6 +2288,7 @@
     if (state.mode === 'gameover') { state.timer++; if (state.timer > 600) { if (state.custom && state.custom.story) openStoryMenu(); else if (state.custom) openEditor(); else state.mode = 'title'; } return; }
     if (state.mode === 'storyMenu') return;
     if (state.mode === 'storyText') { story.t++; return; }
+    if (state.mode === 'cutscene') { updateCutscene(); return; }
     if (state.mode === 'customDone') { state.timer++; return; }
     if (state.mode === 'editor') return;
     if (state.mode === 'paused') {
@@ -2337,6 +2455,7 @@
     if (state.mode === 'editor') { drawEditor(); return; }
     if (state.mode === 'storyMenu') { drawStoryMenu(); return; }
     if (state.mode === 'storyText') { drawStoryText(); return; }
+    if (state.mode === 'cutscene') { drawCutscene(); return; }
     if (inv && (state.mode === 'invade' || state.mode === 'invadeOver' || (state.mode === 'paused' && state.pausedFrom === 'invade'))) {
       drawInvade();
       if (state.mode === 'paused') drawPauseOverlay();
@@ -2730,5 +2849,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, toggleMusic };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, toggleMusic, cs, playCutscene, endCutscene };
 })();

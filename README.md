@@ -113,6 +113,10 @@ The ship gets a new upgrade every 20 seconds (a countdown shows the next one): t
 | Decoys | 2 | 4 harmless fakes the bot wastes shots on |
 | EMP | 4 | Jams the ship's gun for 4 seconds |
 
+## Launch cutscene
+
+Starting a game or pressing PLAY on a story chapter plays a short launch cutscene: countdown in the hangar, launch, warp jump, the swarm flying into formation and the wave or chapter title. Tap or press any key to skip it.
+
 ## Story mode
 
 Tap **STORY** on the start screen (or press S). Six chapters tell the story of pilot Nova fighting to save the mining colony Vesta-9, with text scenes before and after each chapter. Every chapter has hand-made waves, gets one difficulty step harder, and gives you more upgrades as the story goes on. Chapter 6 ends with a boss fight against the Hive Queen. Chapters unlock one by one and your progress is saved.
