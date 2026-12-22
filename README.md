@@ -123,6 +123,21 @@ Tap **STORY** on the start screen (or press S). Pilot Nova fights to save the mi
 
 Every chapter opens with an animated cutscene (scenes plus talking character portraits) and has a short scene after it, so the story carries straight on into the next chapter. Each chapter has hand-made waves, gets one difficulty step harder and adds the upgrade you were just given. Chapter 6 ends with a boss fight against the Hive Queen, followed by the ending cutscene and the credits. Tap to move on, SKIP to jump ahead, MENU to leave. Chapters unlock one by one and your progress is saved.
 
+### Part II: The Hive Mother
+
+Finishing chapter 6 unlocks **Part II** (switch with the tabs at the top of the story menu). Six more chapters carry the story on: the Queen's dying scream wakes something far bigger, and Nova learns why the swarm came in the first place. Each chapter is one step harder than the last, with six new difficulty levels (Ultra, Hyper, Omega, Apex, Beyond, Final), and gives you a new upgrade:
+
+| Chapter | Difficulty | New upgrade |
+| --- | --- | --- |
+| 7 The Echo | Ultra | Homing missiles: seek the nearest alien |
+| 8 The Truth | Hyper | Orbit shields: two orbs that destroy enemy shots |
+| 9 Storm Front | Omega | Chain lightning: a kill zaps the next alien (up to 2 jumps) |
+| 10 Kai Goes Down | Apex | Overdrive: faster guns, one more volley on screen (you lose your wingman) |
+| 11 The Queen Sisters | Beyond | Phoenix core; boss fight against two queens at once |
+| 12 Mother | Final | Kai returns with the whole colony; three-phase final boss |
+
+The last level is special: the Hive Mother has three phases (a rotating bullet spiral, then a brood of strikers with two spiral arms, then a fury phase with three arms and giant lasers that flash a warning line before they fire), and the story ends with its own ending cutscene and credits.
+
 At the top of the story menu you can pick an easy mode for every chapter:
 
 | Easy mode | Aliens | Enemy shots | Extra ships | Hive Queen HP |

@@ -262,6 +262,16 @@
   const NEW_ALIENS = Object.entries(ALIEN_INFO).filter(([, i]) => i.wave > 1).map(([t, i]) => ({ type: t, wave: i.wave }));
   const PLAYER_IMG = makeSprite(ART.player);
   const BOSS_IMG = ART.boss.map(a => makeSprite(a, 6));
+  const MOTHER_ART = [[
+    '.....pp......pp.....', '....pssp....pssp....', '...pssssppppssssp...', '..pssssssssssssssp..',
+    '.pssswwsssssswwsssp.', 'psssswrssyysswrssssp', 'pssssssyyyyyyssssssp', 'psssssssyyyysssssssp',
+    '.pss.oooooooooo.ssp.', '..ps.o.oo..oo.o.sp..', '..p..o..o..o..o..p..', '.p................p.'
+  ], [
+    '.....pp......pp.....', '....pssp....pssp....', '...pssssppppssssp...', '..pssssssssssssssp..',
+    '.pssswwsssssswwsssp.', 'psssswrssyysswrssssp', 'pssssssyyyyyyssssssp', 'psssssssyyyysssssssp',
+    '.pss.oooooooooo.ssp.', '..ps.oo.o..o.oo.sp..', '..p.o..o....o..o.p..', '..p..............p..'
+  ]];
+  const MOTHER_IMG = MOTHER_ART.map(a => makeSprite(a, 6));
   const LIFE_IMG = makeSprite(ART.player, 2);
 
   // ---------------------------------------------------------------- audio
@@ -623,7 +633,7 @@
   // Insane and Super Insane climb gently; Mega Insane (the last one) jumps to brutal.
   const TIER_INTENSITY = [0, 1, 2, 2.4, 2.8, 3.3, 6];
   function effTier(wave = state.wave) {
-    if (state.custom) return TIER_INTENSITY[state.custom.tier] * storyEasyNow().mult; // story chapters and editor levels
+    if (state.custom) return (state.custom.intensity ?? TIER_INTENSITY[state.custom.tier]) * storyEasyNow().mult; // story chapters and editor levels
     const m = MODES[state.gameMode];
     const ramp = isMega(wave) ? (wave - MEGA_START) * 0.12 : 0; // keeps climbing every wave
     return (TIER_INTENSITY[tierFor(wave)] + ramp) * m.step + m.head;
@@ -684,7 +694,7 @@
   function spawnWave() {
     enemies = [];
     sway = 0; swayDir = 1;
-    boss = null;
+    boss = null; zaps = [];
     state.noIntro = false;
     const layout = state.custom ? (state.custom.layout || levelLayout(state.custom.slot)) : waveLayout(state.wave);
     if (state.custom && state.custom.boss) spawnBoss();
@@ -1004,6 +1014,21 @@
   // Safe (blinking) time after a hit shrinks with every hit you take, to none after 6.
   const SAFE_HITS = 6;
   const safeTime = base => Math.max(0, Math.round(base * (1 - (state.hits || 0) / SAFE_HITS)));
+
+  // Chain lightning (story upgrade): a kill zaps the nearest alien, which can jump again.
+  let zaps = [];
+  function chainLightning(x, y, jumps) {
+    let best = null, bd = 120;
+    for (const e of enemies) { const dd = Math.hypot(e.x - x, e.y - y); if (dd < bd) { bd = dd; best = e; } }
+    if (!best) return;
+    zaps.push({ x1: x, y1: y, x2: best.x, y2: best.y, life: 14 });
+    Sound.tone('sawtooth', 1400, 300, 0.08, 0.04);
+    if (--best.hp > 0) { best.flash = 8; return; }
+    const bx = best.x, by = best.y;
+    killEnemy(best);
+    if (jumps > 1) chainLightning(bx, by, jumps - 1);
+  }
+  const orbitOrbs = () => [0, 1].map(k => { const a = state.frame * 0.07 + k * Math.PI; return { x: player.x + Math.cos(a) * 30, y: player.y - 4 + Math.sin(a) * 26 }; });
 
   function hitPlayer() {
     state.hits = (state.hits || 0) + 1;
@@ -1522,7 +1547,7 @@
               ['gg..gg..gg', 'gglwwwwlgg', 'bbbbbbbbbb', 'vvddddddvv', 'dddddddddd']]
     },
     {
-      title: 'HEART OF THE SWARM', tier: 5, loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1 }, boss: 1,
+      title: 'HEART OF THE SWARM', tier: 5, loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1 }, boss: 1, ending: true,
       intro: [
         { bg: 'kai', who: 'KAI', lines: ['THEN IT WILL NOT BE ALONE.', 'KAI, VESTA-9 DEFENSE. I FIXED', 'MY SHIP IN THE MINE TUNNELS.'] },
         { bg: 'kai', who: 'NOVA', lines: ['A SURVIVOR! GOOD TO HAVE YOU.', 'STAY ON MY WING, KAI.'] },
@@ -1541,7 +1566,117 @@
       ],
       waves: [['g.cccccc.g', 'glwwwwwwlg', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
               ['..........']]
+    },
+    // ---------------- PART II: THE HIVE MOTHER
+    {
+      title: 'THE ECHO', tier: 5, part: 2, diff: { name: 'ULTRA', color: '#ffa030', intensity: 3.6 },
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1, homing: 1 },
+      intro: [
+        { bg: 'echo', lines: ['THREE MONTHS LATER.', 'VESTA-9 IS REBUILDING.'] },
+        { bg: 'echo', who: 'HALE', lines: ['NOVA, THE QUEEN\'S LAST SCREAM', 'DID NOT JUST FADE. IT TRAVELED', 'FAR BEYOND THE NEBULA.'] },
+        { bg: 'radar2', who: 'HALE', lines: ['AND SOMETHING ANSWERED.', 'A NEW SWARM. BIGGER.', 'FASTER. ANGRIER.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['I WAS SAVING THESE FOR A RAINY', 'DAY. MISSILES THAT FIND THEIR', 'OWN TARGETS. GO GET THEM.'] },
+        { bg: 'upgrade', lines: ['+ HOMING MISSILES'] }
+      ],
+      outro: [
+        { bg: 'crystals', who: 'NOVA', lines: ['THEY ARE NOT GOING FOR THE', 'DOMES THIS TIME. THEY ARE', 'HEADING FOR THE CRYSTAL MINES.'] }
+      ],
+      waves: [['..cccccc..', '.wwwwwwww.', 'vvssssssvv', 'dddddddddd', 'dddddddddd'],
+              ['l.bccccb.l', 'lwwwwwwwwl', 'vvvvvvvvvv', 'ssddddddss', 'dddddddddd']]
+    },
+    {
+      title: 'THE TRUTH', tier: 5, part: 2, diff: { name: 'HYPER', color: '#ff5d7c', intensity: 3.9 },
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1, homing: 1, orbit: 1 },
+      intro: [
+        { bg: 'crystals', who: 'ROOK', lines: ['NOVA... I CRACKED OPEN ONE OF', 'THE NEBULA CRYSTALS WE MINE.', 'SOMETHING INSIDE IT MOVED.'] },
+        { bg: 'hatch', who: 'ROOK', lines: ['THEY ARE NOT CRYSTALS.', 'THEY ARE EGGS. SWARM EGGS.'] },
+        { bg: 'hatch', who: 'NOVA', lines: ['WE HAVE BEEN DIGGING UP', 'THEIR CHILDREN FOR YEARS...', 'NO WONDER THEY ARE ANGRY.'] },
+        { bg: 'radar2', who: 'HALE', lines: ['RIGHT OR WRONG, THEY WILL', 'TEAR THE COLONY APART.', 'KEEP THEM BACK, NOVA.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['TWO LITTLE ORBS THAT CIRCLE', 'YOUR SHIP AND EAT ENEMY SHOTS.', 'MY BEST WORK, HONESTLY.'] },
+        { bg: 'upgrade', lines: ['+ ORBIT SHIELDS'] }
+      ],
+      outro: [
+        { bg: 'cargo', who: 'NOVA', lines: ['HALE, LISTEN. WHAT IF', 'WE GIVE THE EGGS BACK?'] },
+        { bg: 'radar2', who: 'HALE', lines: ['...LOAD THE CARGO SHIP.', 'IF THERE IS A WAY TO END', 'THIS WITHOUT A WAR, TRY IT.'] }
+      ],
+      waves: [['g..cccc..g', 'gbwwwwwwbg', 'vvlsssslvv', 'vvddddddvv', 'dddddddddd'],
+              ['bbbccccbbb', 'llwwwwwwll', 'ssssssssss', 'vvvvvvvvvv', 'dddddddddd']]
+    },
+    {
+      title: 'STORM FRONT', tier: 5, part: 2, diff: { name: 'OMEGA', color: '#d050ff', intensity: 4.2 },
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1, homing: 1, orbit: 1, chain: 1 },
+      intro: [
+        { bg: 'cargo', who: 'HALE', lines: ['THE CARGO SHIP IS FULL OF', 'EGGS. IT IS SLOW, AND THE', 'SWARM DOES NOT TRUST US.'] },
+        { bg: 'storm', who: 'KAI', lines: ['A WHOLE STORM OF THEM IS', 'COMING. STAY WITH THE CARGO,', 'I WILL WATCH YOUR BACK.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['CHAIN LIGHTNING. EVERY KILL', 'JUMPS TO THE NEXT ALIEN.', 'PLEASE DO NOT LICK IT.'] },
+        { bg: 'upgrade', lines: ['+ CHAIN LIGHTNING'] }
+      ],
+      outro: [
+        { bg: 'storm', who: 'NOVA', lines: ['WE MADE IT THROUGH THE STORM.', 'THE NEST MUST BE CLOSE NOW.'] }
+      ],
+      waves: [['ggbccccbgg', 'llwwwwwwll', 'vvssssssvv', 'bbddddddbb', 'dddddddddd'],
+              ['g.gccccg.g', 'gglwwwwlgg', 'bbbbbbbbbb', 'vvvvvvvvvv', 'ssssssssss']]
+    },
+    {
+      title: 'KAI GOES DOWN', tier: 5, part: 2, diff: { name: 'APEX', color: '#ff3b3b', intensity: 4.5 },
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 0, homing: 1, orbit: 1, chain: 1, overdrive: 1 },
+      intro: [
+        { bg: 'ambush', who: 'KAI', lines: ['AMBUSH! THEY ARE COMING OUT', 'OF THE DARK, RIGHT ON TOP', 'OF US!'] },
+        { bg: 'kaidown', who: 'KAI', lines: ['I AM HIT... ENGINE IS GONE.', 'I AM EJECTING. NOVA, KEEP', 'THE CARGO MOVING!'] },
+        { bg: 'kaidown', who: 'NOVA', lines: ['KAI!!'] },
+        { bg: 'radar2', who: 'HALE', lines: ['HIS ESCAPE POD IS SAFE. WE', 'WILL PICK HIM UP. YOU ARE ON', 'YOUR OWN NOW, NOVA.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['OVERDRIVE. IT PUSHES YOUR GUNS', 'PAST SAFE LIMITS. JUST BRING', 'THE SHIP BACK IN ONE PIECE.'] },
+        { bg: 'upgrade', lines: ['+ OVERDRIVE', '- WINGMAN KAI'] }
+      ],
+      outro: [
+        { bg: 'gate', who: 'NOVA', lines: ['THERE IS A GATE AHEAD.', 'AND TWO SHAPES GUARD IT.', 'THEY LOOK LIKE... QUEENS.'] }
+      ],
+      waves: [['ggbccccbgg', 'lgwwwwwwgl', 'llssssssll', 'vvbbbbbbvv', 'dddddddddd'],
+              ['gggccccggg', 'llwwwwwwll', 'bbvvvvvvbb', 'ssssssssss', 'dddddddddd']]
+    },
+    {
+      title: 'THE QUEEN SISTERS', tier: 5, part: 2, diff: { name: 'BEYOND', color: '#ff7ad9', intensity: 4.8 }, boss: 1, bossKind: 'twins',
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 0, homing: 1, orbit: 1, chain: 1, overdrive: 1, phoenix: 1 },
+      intro: [
+        { bg: 'gate', who: 'QUEENS', lines: ['OUR SISTER FELL TO YOU.', 'NOW YOU BRING OUR CHILDREN', 'AS BAIT? YOU WILL NOT PASS.'] },
+        { bg: 'gate', who: 'NOVA', lines: ['I AM NOT HERE TO FIGHT.', 'I AM HERE TO BRING THEM HOME.'] },
+        { bg: 'gate', who: 'QUEENS', lines: ['LIES. ALL YOUR KIND', 'HAS EVER DONE IS TAKE.'] },
+        { bg: 'weld', who: 'ROOK', lines: ['I BUILT YOU A PHOENIX CORE.', 'IF YOU GO DOWN, IT SAVES YOU.', 'ONCE PER WAVE. USE IT WELL.'] },
+        { bg: 'upgrade', lines: ['+ PHOENIX CORE'] }
+      ],
+      outro: [
+        { bg: 'gatebreak', who: 'NOVA', lines: ['THE GATE IS OPEN.', 'SHE IS WAITING ON THE OTHER', 'SIDE. THE HIVE MOTHER.'] }
+      ],
+      waves: [['gggccccggg', 'glwwwwwwlg', 'bbssssssbb', 'vvvvvvvvvv', 'dddddddddd'],
+              ['..........']]
+    },
+    {
+      title: 'MOTHER', tier: 5, part: 2, diff: { name: 'FINAL', color: '#ffffff', intensity: 5.2 }, boss: 2, bossKind: 'mother', ending: true,
+      loadout: { twin: 1, rapid: 2, engine: 2, spread: 1, pierce: 1, wingman: 1, homing: 1, orbit: 1, chain: 1, overdrive: 1, phoenix: 1, recharge: 1 },
+      intro: [
+        { bg: 'mother', lines: ['BEYOND THE GATE, THE NEBULA', 'OPENS INTO ONE GIANT NEST.'] },
+        { bg: 'mother', who: 'MOTHER', lines: ['SO SMALL. SO LOUD.', 'YOU STOLE MY CHILDREN,', 'AND NOW YOU DARE COME HERE.'] },
+        { bg: 'mother', who: 'NOVA', lines: ['I CAME TO GIVE THEM BACK.', 'BUT YOU WILL NOT LISTEN', 'WHILE YOU ARE FIGHTING.'] },
+        { bg: 'militia', who: 'KAI', lines: ['THEN WE MAKE HER LISTEN!', 'THE WHOLE COLONY CAME.', 'EVERY SHIP WE HAVE, NOVA!'] },
+        { bg: 'militia', who: 'HALE', lines: ['BREAK HER ARMOR, THEN WE', 'TALK. THIS ENDS TODAY.'] },
+        { bg: 'upgrade', lines: ['+ KAI IS BACK', '+ AUTO SHIELD'] }
+      ],
+      // the final ending
+      outro: [
+        { bg: 'shellbreak', lines: ['THE MOTHER\'S ARMOR SHATTERS.', 'SHE STOPS. AND FOR THE FIRST', 'TIME, SHE LISTENS.'] },
+        { bg: 'return', who: 'NOVA', lines: ['THESE ARE YOURS.', 'WE DID NOT KNOW.', 'WE ARE SORRY.'] },
+        { bg: 'return', who: 'MOTHER', lines: ['...MY CHILDREN.', 'LITTLE SHIP, YOU FOUGHT LIKE A', 'STORM, BUT YOU CAME IN PEACE.'] },
+        { bg: 'peace', who: 'MOTHER', lines: ['THE SWARM WILL LEAVE YOUR', 'SKY. TAKE NO MORE OF OURS,', 'AND YOU WILL NEVER SEE US AGAIN.'] },
+        { bg: 'peace', who: 'HALE', lines: ['THE MINES ARE CLOSED. FOR GOOD.', 'WE WILL FIND ANOTHER WAY.'] },
+        { bg: 'home', who: 'KAI', lines: ['RACE YOU HOME, NOVA.'] },
+        { bg: 'home', who: 'NOVA', lines: ['YOU ARE ON.'] },
+        { bg: 'credits', lines: [] }
+      ],
+      waves: [['gggccccggg', 'llwwwwwwll', 'bbvvvvvvbb', 'ssssssssss', 'dddddddddd'],
+              ['g.gccccg.g', 'lglwwwwlgl', 'bbbssssbbb', 'vvvvvvvvvv', 'ssddddddss'],
+              ['..........']]
     }
+
   ];
 
   // ---- characters
@@ -1560,7 +1695,9 @@
       '...rrrrrr...', '..rrrrrrrr..', '.rrAAAAAArr.', '.rAAFFFFAAr.', '.rAFFFFFFAr.', '.rFEFFFFEFr.', '.rFFFFFFFFr.',
       '.rFFMMMMFFr.', '..rFFFFFFr..', '...FFFFFF...', '..sssFFsss..', '.ssssssssss.', 'sssbssssbsss', 'ssssssssssss'] },
     'VESTA-9': { color: '#8a94b0', art: null },
-    QUEEN: { color: '#ff7ad9', art: null }
+    QUEEN: { color: '#ff7ad9', art: null },
+    QUEENS: { color: '#ff7ad9', art: null },
+    MOTHER: { color: '#ffffff', art: null }
   };
   const PORTRAIT_IMG = {};
   for (const [k, v] of Object.entries(PORTRAITS)) if (v.art) PORTRAIT_IMG[k] = makeSprite(v.art, 5);
@@ -1576,6 +1713,9 @@
   const ST_BACK = { x: 6, y: 6, w: 70, h: 26 };
   const ST_SKIP = { x: W - 76, y: 6, w: 70, h: 26 };
   const smRect = i => ({ x: 24, y: 120 + i * 63, w: 400, h: 55 });
+  const partRect = i => ({ x: 24 + i * 204, y: 46, w: 196, h: 26 });
+  let storyPart = 0;
+  const partOpen = i => i === 0 || storyCleared() >= 6;
   // Story easy modes: pick one in the story menu, it applies to every chapter.
   const STORY_EASY_KEY = 'nebulaSwarmStoryEasy';
   const STORY_EASY = [
@@ -1595,6 +1735,8 @@
 
   function openStoryMenu() {
     state.mode = 'storyMenu'; state.custom = null; boss = null;
+    if (story.ch >= 6) storyPart = 1;
+    if (!partOpen(storyPart)) storyPart = 0;
     setInvading(true);
   }
   function showStory(pages, then, ending = false) {
@@ -1610,7 +1752,8 @@
   function playChapterWave(w, fresh) {
     const C = STORY[story.ch];
     story.wave = w;
-    const custom = { story: true, tier: C.tier, label: 'CHAPTER ' + (story.ch + 1), layout: gridLayout(C.waves[w]), boss: C.boss === w };
+    const custom = { story: true, tier: C.tier, intensity: C.diff ? C.diff.intensity : undefined, diff: C.diff, bossKind: C.bossKind || 'queen',
+      label: 'CHAPTER ' + (story.ch + 1), layout: gridLayout(C.waves[w]), boss: C.boss === w };
     if (fresh) {
       playCutscene('CHAPTER ' + (story.ch + 1), C.title, () => {
         startGame(custom);
@@ -1631,8 +1774,8 @@
     if (story.wave + 1 < C.waves.length) { playChapterWave(story.wave + 1, false); return; }
     localStorage.setItem(STORY_KEY, String(Math.max(storyCleared(), story.ch + 1)));
     Sound.extra();
-    const last = story.ch + 1 >= STORY.length;
-    showStory(C.outro, () => { if (!last) startChapter(story.ch + 1); else openStoryMenu(); }, last);
+    const end = !!C.ending || story.ch + 1 >= STORY.length;
+    showStory(C.outro, () => { if (!end) startChapter(story.ch + 1); else { if (story.ch === 5) storyPart = 1; openStoryMenu(); } }, end);
   }
   const curPage = () => story.pages[story.page];
   const pageChars = () => curPage().lines.join('').length;
@@ -1644,6 +1787,9 @@
     else if (bg === 'queenfall') Sound.boom();
     else if (bg === 'queen') Sound.tone('sawtooth', 90, 60, 0.9, 0.08);
     else if (bg === 'blackout') Sound.tone('sine', 300, 60, 1.2, 0.08);
+    else if (bg === 'kaidown' || bg === 'shellbreak') Sound.boom();
+    else if (bg === 'mother' || bg === 'gate') Sound.tone('sawtooth', 70, 45, 1.2, 0.09);
+    else if (bg === 'ambush') Sound.tone('square', 900, 300, 0.3, 0.08);
   }
   function storyTap() {
     if (!pageDone()) { story.t = curPage().bg === 'credits' ? Math.max(story.t, 241) : pageChars() / 0.8 + 1; return; } // finish the page first
@@ -1660,7 +1806,8 @@
     if (state.mode === 'storyMenu') {
       if (inRect(p, SM_BACK)) { state.mode = 'title'; setInvading(false); return; }
       for (let i = 0; i < 4; i++) if (inRect(p, easyRect(i))) { setStoryEasy(i); return; }
-      for (let i = 0; i < STORY.length; i++) if (inRect(p, smRect(i)) && i <= storyCleared()) { startChapter(i); return; }
+      for (let i = 0; i < 2; i++) if (inRect(p, partRect(i))) { if (partOpen(i)) { storyPart = i; Sound.tone('square', 600, 800, 0.05, 0.05); } else Sound.tone('square', 200, 150, 0.1, 0.05); return; }
+      for (let i = 0; i < 6; i++) { const ch = storyPart * 6 + i; if (inRect(p, smRect(i)) && ch <= storyCleared()) { startChapter(ch); return; } }
       return;
     }
     if (inRect(p, ST_BACK)) { openStoryMenu(); return; }
@@ -1671,8 +1818,9 @@
     const k = e.code;
     if (state.mode === 'storyMenu') {
       if (k === 'Escape' || k === 'Backspace') { state.mode = 'title'; setInvading(false); }
-      else if (k >= 'Digit1' && k <= 'Digit6' && Number(k.slice(5)) - 1 <= storyCleared()) startChapter(Number(k.slice(5)) - 1);
+      else if (k >= 'Digit1' && k <= 'Digit6' && storyPart * 6 + Number(k.slice(5)) - 1 <= storyCleared()) startChapter(storyPart * 6 + Number(k.slice(5)) - 1);
       else if (k === 'Enter') startChapter(Math.min(storyCleared(), STORY.length - 1));
+      else if ((k === 'ArrowUp' || k === 'ArrowDown' || k === 'Tab') && partOpen(1 - storyPart)) storyPart = 1 - storyPart;
       else if (k === 'ArrowLeft' || k === 'KeyA') setStoryEasy(storyEasy - 1);
       else if (k === 'ArrowRight' || k === 'KeyD') setStoryEasy(storyEasy + 1);
       else return;
@@ -1686,8 +1834,13 @@
   }
 
   function drawStoryMenu() {
-    text('STORY MODE', W / 2, 34, '#ffe14a', 26);
-    text('SAVE THE COLONY VESTA-9', W / 2, 58, '#8a94b0', 11);
+    text('STORY MODE', W / 2, 26, '#ffe14a', 24);
+    ['PART I: THE QUEEN', 'PART II: THE MOTHER'].forEach((name, i) => {
+      const r = partRect(i), on = i === storyPart, open = partOpen(i);
+      ctx.fillStyle = on ? '#2a1d4a' : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? '#d050ff' : '#2b3a66'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      text(open ? name : name + ' (LOCKED)', r.x + r.w / 2, r.y + r.h / 2 + 1, on ? '#fff' : open ? '#8a94b0' : '#3a4566', 11);
+    });
     STORY_EASY.forEach((E, i) => {
       const r = easyRect(i), on = i === storyEasy;
       ctx.fillStyle = on ? '#1d2d6b' : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -1696,13 +1849,16 @@
       if (i) text('EASY', r.x + r.w / 2, r.y + 22, on ? '#fff' : '#3a4566', 9);
     });
     const done = storyCleared();
-    STORY.forEach((C, i) => {
-      const r = smRect(i), open = i <= done, cleared = i < done;
+    STORY.slice(storyPart * 6, storyPart * 6 + 6).forEach((C, k) => {
+      const i = storyPart * 6 + k;
+      const r = smRect(k), open = i <= done, cleared = i < done;
+      const dn = C.diff || TIERS[C.tier];
+      if (open) text(dn.name, r.x + r.w - 14, r.y + 44, dn.color, 9, 'right');
       ctx.fillStyle = open ? (cleared ? '#0f2a17' : '#1d2d6b') : '#0b1230'; ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.strokeStyle = cleared ? '#6cff6c' : open ? '#ffe14a' : '#2b3a66'; ctx.lineWidth = open && !cleared ? 3 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
       text('CHAPTER ' + (i + 1), r.x + 14, r.y + 17, open ? '#3aa0ff' : '#3a4566', 11, 'left');
       text(open ? C.title : '? ? ?', r.x + 14, r.y + 38, open ? '#fff' : '#3a4566', 16, 'left');
-      text(cleared ? 'REPLAY ▶' : open ? 'PLAY ▶' : 'LOCKED', r.x + r.w - 14, r.y + r.h / 2, cleared ? '#6cff6c' : open ? '#ffe14a' : '#3a4566', 13, 'right');
+      text(cleared ? 'REPLAY ▶' : open ? 'PLAY ▶' : 'LOCKED', r.x + r.w - 14, r.y + 22, cleared ? '#6cff6c' : open ? '#ffe14a' : '#3a4566', 13, 'right');
     });
     ctx.fillStyle = '#0b1230'; ctx.fillRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
     ctx.strokeStyle = '#2b3a66'; ctx.lineWidth = 2; ctx.strokeRect(SM_BACK.x, SM_BACK.y, SM_BACK.w, SM_BACK.h);
@@ -1710,7 +1866,7 @@
     const E = STORY_EASY[storyEasy];
     const easyInfo = storyEasy === 0 ? 'FULL DIFFICULTY' : 'ALIENS ' + Math.round((1 - E.mult) * 100) + '% CALMER · SHOTS ' + Math.round((1 - E.bullets) * 100) + '% SLOWER · BOSS ' + Math.round((1 - E.boss) * 100) + '% WEAKER';
     text(easyInfo, W / 2, 498, storyEasy ? E.color : '#5a6380', 9);
-    text(done >= STORY.length ? 'STORY COMPLETE! VESTA-9 IS SAFE.' : (MODES[state.gameMode].lives + E.lives) + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + (storyEasy ? ' · ' + E.name : '') + ')', W / 2, 566, done >= STORY.length ? '#6cff6c' : '#5a6380', 10);
+    text(done >= STORY.length ? 'THE WHOLE STORY IS COMPLETE! PEACE AT LAST.' : done >= 6 && storyPart === 0 ? 'PART I COMPLETE! PART II IS OPEN.' : (MODES[state.gameMode].lives + E.lives) + ' SHIPS PER CHAPTER (' + MODES[state.gameMode].name + (storyEasy ? ' · ' + E.name : '') + ')', W / 2, 566, done >= STORY.length || (done >= 6 && storyPart === 0) ? '#6cff6c' : '#5a6380', 10);
   }
 
   // ---- cutscene scenes
@@ -1872,15 +2028,132 @@
         if (k < 1) { ctx.fillStyle = 'rgba(255,160,48,0.6)'; ctx.fillRect(W / 2 - 2 + k * 10 - 10, 100 + k * 210, 4, 10 * (1 - k)); }
         break;
       }
+      // ---- Part II scenes
+      case 'echo': {
+        planet(true);
+        for (let i = 0; i < 4; i++) { const r = ((t * 1.6 + i * 70) % 280); ctx.strokeStyle = `rgba(255,122,217,${1 - r / 280})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W / 2, 60, r, 0, Math.PI); ctx.stroke(); }
+        break;
+      }
+      case 'radar2': radarBg(t, 90); break;
+      case 'crystals': case 'hatch': {
+        ctx.fillStyle = '#120c1c'; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP);
+        ctx.fillStyle = '#2a1f3a'; ctx.beginPath(); ctx.moveTo(0, 360); for (let x = 0; x <= W; x += 32) ctx.lineTo(x, 340 + rnd(x) * 30); ctx.lineTo(W, SC_BOT); ctx.lineTo(0, SC_BOT); ctx.fill();
+        const crystal = (x, y, s, glow) => {
+          ctx.fillStyle = `rgba(46,230,214,${0.15 + glow * 0.2})`; ctx.beginPath(); ctx.arc(x, y, s * 1.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2ee6d6'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.55, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.55, y); ctx.fill();
+          ctx.fillStyle = '#c8fff9'; ctx.fillRect(x - 2, y - s * 0.5, 3, s * 0.5);
+        };
+        if (bg === 'crystals') {
+          for (let i = 0; i < 9; i++) crystal(30 + i * 48, 300 + rnd(i + 5) * 50, 14 + rnd(i) * 14, 0.5 + 0.5 * Math.sin(t / 15 + i));
+        } else {
+          const crack = Math.min(1, t / 90);
+          crystal(W / 2, 230, 70, 0.5 + 0.5 * Math.sin(t / 8));
+          ctx.strokeStyle = '#10131f'; ctx.lineWidth = 3; ctx.beginPath();
+          ctx.moveTo(W / 2, 170); ctx.lineTo(W / 2 - 14 * crack, 200); ctx.lineTo(W / 2 + 10 * crack, 230); ctx.lineTo(W / 2 - 8 * crack, 260 * crack + 230 * (1 - crack)); ctx.stroke();
+          if (t > 90) bigSprite(TYPES.drone.frames[Math.floor(t / 15) % 2], W / 2, 230 - Math.min(30, (t - 90) * 0.5), 0.8 + Math.min(0.6, (t - 90) / 100));
+        }
+        break;
+      }
+      case 'cargo': {
+        for (let i = 0; i < 30; i++) { const x = W - ((t * 3 + i * 61) % W); ctx.fillStyle = '#9ad0ff'; ctx.fillRect(x, SC_TOP + (i * 37) % (SC_BOT - SC_TOP), 8, 1); }
+        const cx = W / 2 + Math.sin(t / 60) * 10;
+        ctx.fillStyle = '#4a5578'; ctx.fillRect(cx - 120, 190, 240, 70); ctx.fillStyle = '#323e66'; ctx.fillRect(cx - 140, 205, 20, 40); ctx.fillRect(cx + 120, 210, 30, 30);
+        for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(46,230,214,${0.5 + 0.5 * Math.sin(t / 10 + i)})`; ctx.fillRect(cx - 100 + i * 36, 210, 22, 30); }
+        ctx.fillStyle = '#ffa030'; ctx.fillRect(cx - 150, 215, 10, 20);
+        bigSprite(shipImg(), cx - 60, 300 + Math.sin(t / 20) * 4, 1.2);
+        if (story.ch < 9) bigSprite(shipImg(), cx + 60, 310 + Math.sin(t / 20 + 1) * 4, 1);
+        break;
+      }
+      case 'storm': {
+        for (let i = 0; i < 60; i++) { const y = SC_TOP + ((t * 8 + i * 41) % (SC_BOT - SC_TOP)); const x = (i * 83 + t * 3) % W; ctx.strokeStyle = 'rgba(208,80,255,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke(); }
+        if (t % 90 < 4) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); }
+        formation(['ssssssss', 'vvvvvvvv'], t, 110, 0.8, 40, (x, y, r, c) => [Math.sin(t / 10 + c) * 10, Math.sin(t / 14 + r + c) * 8]);
+        bigSprite(shipImg(), W / 2 - 40, 330, 1.3); bigSprite(shipImg(), W / 2 + 40, 340, 1.1);
+        break;
+      }
+      case 'ambush': {
+        formation(['ssssss', 'cccccc'], t, 150, 1.2, 56, (x, y, r, c) => { const k = Math.max(0, 1 - t / 60); return [(c < 3 ? -1 : 1) * 260 * k, -80 * k]; });
+        bigSprite(shipImg(), W / 2 - 40, 340, 1.3); bigSprite(shipImg(), W / 2 + 40, 340, 1.1);
+        if (t > 55 && t < 62) { ctx.fillStyle = 'rgba(255,59,59,0.3)'; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); }
+        break;
+      }
+      case 'kaidown': {
+        bigSprite(shipImg(), W / 2 - 80, 300, 1.4);
+        const k = Math.min(1, t / 100);
+        ctx.save(); ctx.translate(W / 2 + 60 + k * 60, 200 + k * 160); ctx.rotate(k * 2.5); ctx.drawImage(shipImg(), -shipImg().width * 0.6, -shipImg().height * 0.6, shipImg().width * 1.2, shipImg().height * 1.2); ctx.restore();
+        if (t % 3 === 0 && t < 110) particles.push({ x: W / 2 + 60 + k * 60, y: 200 + k * 160, vx: (Math.random() - 0.5), vy: -1 - Math.random(), life: 40, color: Math.random() < 0.5 ? '#8a94b0' : '#ffa030' });
+        if (t === 20) explode(W / 2 + 60, 200, '#ffa030', 30, 4);
+        if (t > 40) { const py = 190 - (t - 40) * 0.6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2 + 70, py, 6, 0, Math.PI * 2); ctx.fill(); if (Math.floor(t / 10) % 2) { ctx.fillStyle = '#ff3b3b'; ctx.fillRect(W / 2 + 68, py - 2, 4, 4); } }
+        break;
+      }
+      case 'gate': case 'gatebreak': {
+        nebulaBg(t, false);
+        const open = bg === 'gatebreak' ? Math.min(1, t / 80) : 0;
+        ctx.fillStyle = `rgba(255,240,255,${0.15 + open * 0.6})`; ctx.beginPath(); ctx.ellipse(W / 2, 220, 120 * (0.3 + open * 0.7), 150 * (0.3 + open * 0.7), 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#c8ccd4'; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(W / 2, 220, 130, 160, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t / 80; ctx.fillStyle = i % 2 ? '#ff7ad9' : '#2ee6d6'; ctx.fillRect(W / 2 + Math.cos(a) * 130 - 4, 220 + Math.sin(a) * 160 - 4, 8, 8); }
+        if (bg === 'gate') { bigSprite(BOSS_IMG[Math.floor(t / 20) % 2], W / 2 - 150, 200 + Math.sin(t / 30) * 8, 1.1); bigSprite(BOSS_IMG[Math.floor(t / 20 + 1) % 2], W / 2 + 150, 200 - Math.sin(t / 30) * 8, 1.1); }
+        else bigSprite(shipImg(), W / 2, 380 - Math.min(150, t * 1.2), 1.3 - Math.min(0.8, t / 150));
+        break;
+      }
+      case 'mother': {
+        nebulaBg(t, false);
+        const y = Math.min(190, 40 + t * 1.2);
+        ctx.fillStyle = `rgba(255,122,217,${0.18 + 0.1 * Math.sin(t / 8)})`; ctx.beginPath(); ctx.arc(W / 2, y, 190, 0, Math.PI * 2); ctx.fill();
+        bigSprite(MOTHER_IMG[Math.floor(t / 20) % 2], W / 2, y, 1.6);
+        break;
+      }
+      case 'militia': {
+        for (let i = 0; i < 30; i++) { const y = SC_TOP + ((t * 6 + i * 53) % (SC_BOT - SC_TOP)); ctx.fillStyle = '#9ad0ff'; ctx.fillRect((i * 97) % W, y, 1, 10); }
+        bigSprite(MOTHER_IMG[0], W / 2, 70, 0.6);
+        for (let i = 0; i < 15; i++) { const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), col = i - row * (row + 1) / 2; const x = W / 2 + (col - row / 2) * 46, y = 200 + row * 40 + Math.max(0, 160 - t * 2) + Math.sin(t / 20 + i) * 3; bigSprite(shipImg(), x, y, i === 0 ? 1.4 : 0.9); }
+        break;
+      }
+      case 'shellbreak': {
+        nebulaBg(t, false);
+        const sh = t < 100 ? (Math.random() - 0.5) * 8 : 0;
+        bigSprite(MOTHER_IMG[0], W / 2 + sh, 200, 1.6);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+        for (let i = 0; i < Math.min(8, Math.floor(t / 10)); i++) { ctx.beginPath(); ctx.moveTo(W / 2 + (rnd(i) - 0.5) * 140, 160 + rnd(i + 9) * 40); ctx.lineTo(W / 2 + (rnd(i + 3) - 0.5) * 160, 200 + rnd(i + 4) * 50); ctx.stroke(); }
+        if (t === 100) { explode(W / 2, 200, '#c8ccd4', 80, 7); explode(W / 2, 200, '#ff7ad9', 50, 5); }
+        if (t > 95 && t < 125) { ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(t - 100) / 25})`; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP); }
+        break;
+      }
+      case 'return': {
+        nebulaBg(t, false);
+        ctx.globalAlpha = 0.85; bigSprite(MOTHER_IMG[Math.floor(t / 30) % 2], W / 2, 110, 1.2); ctx.globalAlpha = 1;
+        for (let i = 0; i < 14; i++) {
+          const k = ((t * 0.8 + i * 25) % 260) / 260;
+          const x = W / 2 + Math.sin(i * 2.1 + t / 30) * (120 * (1 - k)), y = 360 - k * 230;
+          ctx.fillStyle = `rgba(46,230,214,${0.3 + 0.7 * (1 - k)})`; ctx.beginPath(); ctx.arc(x, y, 7 + 3 * Math.sin(t / 6 + i), 0, Math.PI * 2); ctx.fill();
+        }
+        bigSprite(shipImg(), W / 2, 380, 1.2);
+        break;
+      }
+      case 'peace': {
+        const k = Math.min(1, t / 200);
+        const g = ctx.createLinearGradient(0, SC_TOP, 0, SC_BOT); g.addColorStop(0, `rgba(40,30,90,${1 - k * 0.5})`); g.addColorStop(1, `rgba(255,150,120,${0.2 + k * 0.4})`); ctx.fillStyle = g; ctx.fillRect(0, SC_TOP, W, SC_BOT - SC_TOP);
+        formation(['.cccccc.', 'wwwwwwww', 'ssssssss', 'dddddddd'], t, 220, 1 - k * 0.7, 40 * (1 - k * 0.6), (x, y) => [0, -t * 0.6]);
+        bigSprite(MOTHER_IMG[Math.floor(t / 30) % 2], W / 2, 140 - t * 0.5, 1.2 - k * 0.8);
+        break;
+      }
+      case 'home': {
+        planet(true, ['#46508a', '#ffb070']);
+        const k = Math.min(1, t / 160);
+        bigSprite(shipImg(), W / 2 - 40 + k * 20, 80 + k * 200, 1.8 - k * 1.2);
+        bigSprite(shipImg(), W / 2 + 40 - k * 10, 70 + k * 205, 1.6 - k * 1.1);
+        break;
+      }
       case 'credits': {
         nebulaBg(t, false);
-        const lines = ['NEBULA SWARM', '', 'THE STORY OF VESTA-9', '', '', 'NOVA', 'INTERCEPTOR PILOT', '', 'KAI', 'VESTA-9 DEFENSE', '', 'COMMANDER HALE', 'COLONY COMMAND', '', 'ROOK', 'CHIEF ENGINEER', '', 'THE HIVE QUEEN', 'DEFEATED', '', '', 'MUSIC', 'DASH DESTROYER (8-BIT) BY MDK', '', '', 'THANK YOU FOR PLAYING'];
+        const lines = story.ch >= 6 ? ['NEBULA SWARM', '', 'PART II: THE HIVE MOTHER', '', '', 'NOVA', 'INTERCEPTOR PILOT', '', 'KAI', 'VESTA-9 DEFENSE', '', 'COMMANDER HALE', 'COLONY COMMAND', '', 'ROOK', 'CHIEF ENGINEER', '', 'THE HIVE MOTHER', 'AT PEACE', '', 'THE QUEEN SISTERS', 'GUARDIANS OF THE GATE', '', '', 'MUSIC', 'DASH DESTROYER (8-BIT) BY MDK', '', '', 'THE SWARM NEVER RETURNED.', 'THE MINES STAYED CLOSED.', '', 'THANK YOU FOR PLAYING'] : ['NEBULA SWARM', '', 'THE STORY OF VESTA-9', '', '', 'NOVA', 'INTERCEPTOR PILOT', '', 'KAI', 'VESTA-9 DEFENSE', '', 'COMMANDER HALE', 'COLONY COMMAND', '', 'ROOK', 'CHIEF ENGINEER', '', 'THE HIVE QUEEN', 'DEFEATED', '', '', 'MUSIC', 'DASH DESTROYER (8-BIT) BY MDK', '', '', 'THANK YOU FOR PLAYING'];
         const y0 = SC_BOT + 20 - t * 0.9;
         lines.forEach((l, i) => { const y = y0 + i * 24; if (y > SC_TOP - 10 && y < 560) text(l, W / 2, y, i === 0 ? '#ffe14a' : /^[A-Z ]+$/.test(l) && lines[i + 1] && lines[i + 1] !== '' && i > 2 ? '#3aa0ff' : '#fff', i === 0 ? 26 : 14); });
         const endY = y0 + lines.length * 24 + 80;
         const fy = Math.max(250, endY);
         text('THE END', W / 2, fy, '#ffe14a', 34);
-        if (fy === 250 && Math.floor(t / 40) % 2 === 0) text('...?', W / 2 + 90, fy + 4, '#ff7ad9', 14);
+        if (fy === 250 && story.ch < 6 && Math.floor(t / 40) % 2 === 0) text('...?', W / 2 + 90, fy + 4, '#ff7ad9', 14);
+        if (fy === 250 && story.ch < 6) text('PART II UNLOCKED', W / 2, fy + 44, '#d050ff', 13);
         break;
       }
     }
@@ -1909,7 +2182,7 @@
     }
     let left = Math.floor(t * 0.8);
     if (P.bg === 'upgrade') {
-      P.lines.forEach((line, i) => { text(line.slice(0, Math.max(0, left)), W / 2, 340 + i * 30, '#6cff6c', 22); left -= line.length; });
+      P.lines.forEach((line, i) => { text(line.slice(0, Math.max(0, left)), W / 2, 340 + i * 30, line.startsWith('-') ? '#ff3b3b' : '#6cff6c', 22); left -= line.length; });
       text('NEW UPGRADE', W / 2, 110, '#fff', 14);
     } else if (P.bg !== 'credits') {
       // dialogue box
@@ -1925,8 +2198,10 @@
           const talking = left < pageChars() && Math.floor(t / 5) % 2 === 0;
           ctx.drawImage(img, bx + 12, by + 16);
           if (talking) { ctx.fillStyle = '#5a1a20'; ctx.fillRect(bx + 12 + 25, by + 16 + 37, 10, 4); }
-        } else if (P.who === 'QUEEN') {
+        } else if (P.who === 'QUEEN' || P.who === 'QUEENS') {
           bigSprite(BOSS_IMG[Math.floor(t / 10) % 2], bx + 42, by + 50, 0.62);
+        } else if (P.who === 'MOTHER') {
+          bigSprite(MOTHER_IMG[Math.floor(t / 10) % 2], bx + 42, by + 50, 0.5);
         } else {
           for (let i = 0; i < 60; i++) { ctx.fillStyle = Math.random() < 0.5 ? '#8a94b0' : '#20263a'; ctx.fillRect(bx + 12 + Math.random() * 60, by + 14 + Math.random() * 72, 3, 2); }
         }
@@ -1955,47 +2230,123 @@
     }
   }
 
-  // ---- the Hive Queen
+  // ---- bosses: the Hive Queen (chapter 6), the Queen Sisters (chapter 11) and the
+  // Hive Mother (chapter 12, three phases)
   const BOSS_HP = 120;
+  const BOSS_KINDS = {
+    queen:  { name: 'HIVE QUEEN',    hp: 120, color: '#ff7ad9', score: 5000 },
+    twins:  { name: 'QUEEN SISTERS', hp: 340, color: '#ff7ad9', score: 8000 },
+    mother: { name: 'HIVE MOTHER',   hp: 520, color: '#ffffff', score: 20000 }
+  };
   let boss = null;
-  function spawnBoss() { const hp = Math.round(BOSS_HP * storyEasyNow().boss); boss = { x: W / 2, y: -60, hp, max: hp, t: 0, flash: 0 }; }
+  function spawnBoss() {
+    const kind = (state.custom && state.custom.bossKind) || 'queen';
+    const hp = Math.round(BOSS_KINDS[kind].hp * storyEasyNow().boss);
+    boss = { kind, x: W / 2, y: kind === 'mother' ? -90 : -60, hp, max: hp, t: 0, flash: 0, phase: 1, spin: 0, laser: null,
+      parts: kind === 'twins' ? [{ x: W / 2 - 100, y: -60 }, { x: W / 2 + 100, y: -60 }] : null };
+  }
+  const bossParts = () => !boss ? [] : boss.kind === 'twins' ? boss.parts : [boss];
+  const bossHitbox = () => boss && boss.kind === 'mother' ? [58, 32] : [44, 26];
+  function bossDrones(d, x, y, type = 'drone', n = 2) {
+    for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1;
+      enemies.push({ type, row: 0, col: 0, state: 'diving', phase: 'attack', child: true,
+        angle: Math.PI / 2 + s * 0.5, x: x + s * 30, y: y + 20, speed: d.speed * 1.2, hp: hpFor(type, Math.floor(effTier())), flash: 0,
+        leader: null, turned: 0, dir: s, ox: 0, oy: 0, fired: 0 }); }
+  }
+  function aimedFan(x, y, n, spread, speed) {
+    const a = Math.atan2(player.y - y, player.x - x);
+    for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * spread; enemyBullets.push({ x, y, vx: Math.cos(a + o) * speed, vy: Math.sin(a + o) * speed }); }
+  }
   function updateBoss(d) {
     if (!boss) return;
     const b = boss;
     b.t++;
     if (b.flash > 0) b.flash--;
+    const slow = storyEasyNow().bullets;
+    if (b.kind === 'twins') {
+      const rising = b.parts[0].y < 130;
+      const sw = Math.sin(b.t / 55) * 45;
+      b.parts[0].x = W / 2 - 95 - sw; b.parts[1].x = W / 2 + 95 + sw;
+      for (const p of b.parts) p.y = rising ? p.y + 1.2 : 130 + Math.sin(b.t / 40 + (p === b.parts[0] ? 0 : Math.PI)) * 14;
+      if (rising || !player.alive) return;
+      const angry = b.hp < b.max / 2;
+      if (b.t % (angry ? 34 : 46) === 0) { const p = b.parts[Math.floor(b.t / 46) % 2]; aimedFan(p.x, p.y + 24, angry ? 5 : 3, 0.2, 4 * slow); }
+      if (b.t % 280 === 0) for (const p of b.parts) bossDrones(d, p.x, p.y, 'drone', 1);
+      if (angry && b.t % 170 === 85) for (const p of b.parts) for (let k = 0; k < 6; k++) { const a = Math.PI * (0.2 + k * 0.6 / 5); enemyBullets.push({ x: p.x, y: p.y + 20, vx: Math.cos(a) * 3 * slow, vy: Math.sin(a) * 3 * slow }); }
+      return;
+    }
+    if (b.kind === 'mother') {
+      if (b.y < 125) { b.y += 1; return; }
+      const f = b.hp / b.max;
+      const phase = f > 0.66 ? 1 : f > 0.33 ? 2 : 3;
+      if (phase !== b.phase) {
+        b.phase = phase; enemyBullets = []; b.laser = null;
+        popups.push({ x: W / 2, y: 220, text: phase === 2 ? 'PHASE 2: THE BROOD' : 'FINAL PHASE: FURY', life: 120 });
+        explode(b.x, b.y, '#ff7ad9', 50, 5); Sound.boom();
+      }
+      b.x = W / 2 + Math.sin(b.t / (phase === 3 ? 50 : 80)) * (phase === 3 ? 130 : 100);
+      if (b.laser) {
+        b.laser.t++;
+        if (b.laser.t === 55) Sound.tone('sawtooth', 200, 80, 0.6, 0.1);
+        if (b.laser.t > 55 && b.laser.t < 90 && player.alive && player.invuln === 0 && b.laser.xs.some(x => Math.abs(player.x - x) < 15)) hitPlayer();
+        if (b.laser.t >= 90) b.laser = null;
+      }
+      if (!player.alive) return;
+      // rotating bullet spiral: one arm, then two, then three
+      const every = phase === 3 ? 7 : 6;
+      if (b.t % every === 0) {
+        b.spin += phase === 1 ? 0.27 : 0.21;
+        for (let arm = 0; arm < phase; arm++) { const a = b.spin + arm * Math.PI * 2 / phase; if (Math.sin(a) < -0.2) continue; enemyBullets.push({ x: b.x, y: b.y + 26, vx: Math.cos(a) * 2.7 * slow, vy: Math.abs(Math.sin(a)) * 2.7 * slow + 0.4 }); }
+      }
+      if (phase >= 2 && b.t % 110 === 0) aimedFan(b.x, b.y + 30, 5, 0.17, 4.2 * slow);
+      if (phase === 1 && b.t % 240 === 0) bossDrones(d, b.x, b.y, 'drone', 2);
+      if (phase === 2 && b.t % 300 === 0) bossDrones(d, b.x, b.y, 'striker', 3);
+      if (phase === 3) {
+        // giant lasers: warning lines first, then the beam
+        if (!b.laser && b.t % 160 === 0) b.laser = { xs: [player.x, clamp(player.x + (Math.random() < 0.5 ? -1 : 1) * rand(90, 160), 30, W - 30)], t: 0 };
+        if (b.t % 400 === 200) bossDrones(d, b.x, b.y, 'striker', 2);
+      }
+      return;
+    }
+    // the Hive Queen
     if (b.y < 130) { b.y += 1.2; return; }
     const angry = b.hp < b.max / 2;
     b.x = W / 2 + Math.sin(b.t / (angry ? 45 : 70)) * 140;
     if (!player.alive) return;
-    if (b.t % (angry ? 48 : 70) === 0) { // aimed 5-shot fan
-      const a = Math.atan2(player.y - b.y, player.x - b.x);
-      for (let k = -2; k <= 2; k++) enemyBullets.push({ x: b.x, y: b.y + 30, vx: Math.cos(a + k * 0.18) * 4.2, vy: Math.sin(a + k * 0.18) * 4.2 });
-    }
-    if (b.t % 260 === 0) { // launches drones
-      for (const s of [-1, 1]) enemies.push({ type: 'drone', row: 0, col: 0, state: 'diving', phase: 'attack', child: true,
-        angle: Math.PI / 2 + s * 0.5, x: b.x + s * 30, y: b.y + 20, speed: d.speed * 1.2, hp: hpFor('drone', state.custom.tier), flash: 0,
-        leader: null, turned: 0, dir: s, ox: 0, oy: 0, fired: 0 });
-    }
+    if (b.t % (angry ? 48 : 70) === 0) aimedFan(b.x, b.y + 30, 5, 0.18, 4.2 * slow); // aimed 5-shot fan
+    if (b.t % 260 === 0) bossDrones(d, b.x, b.y); // launches drones
     if (angry && b.t % 150 === 75) { // downward burst
-      for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6); enemyBullets.push({ x: b.x, y: b.y + 20, vx: Math.cos(a) * 3.2, vy: Math.sin(a) * 3.2 }); }
+      for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6); enemyBullets.push({ x: b.x, y: b.y + 20, vx: Math.cos(a) * 3.2 * slow, vy: Math.sin(a) * 3.2 * slow }); }
     }
   }
   function killBoss() {
-    for (let k = 0; k < 6; k++) explode(boss.x + rand(-40, 40), boss.y + rand(-25, 25), ['#ff7ad9', '#d050ff', '#ffe14a'][k % 3], 30, 5);
-    popups.push({ x: boss.x, y: boss.y, text: 'HIVE QUEEN DOWN! +5000', life: 120 });
-    addScore(5000);
+    const K = BOSS_KINDS[boss.kind];
+    for (const p of bossParts()) for (let k = 0; k < (boss.kind === 'mother' ? 12 : 6); k++) explode(p.x + rand(-50, 50), p.y + rand(-30, 30), ['#ff7ad9', '#d050ff', '#ffe14a', '#fff'][k % 4], 30, 5);
+    popups.push({ x: W / 2, y: boss.y, text: (boss.kind === 'mother' ? 'ARMOR BROKEN!' : K.name + ' DOWN!') + ' +' + K.score, life: 140 });
+    addScore(K.score);
+    enemyBullets = [];
     Sound.boom(); Sound.extra();
     boss = null;
   }
   function drawBoss() {
     if (!boss) return;
+    const K = BOSS_KINDS[boss.kind];
+    if (boss.kind === 'mother' && boss.laser) {
+      for (const x of boss.laser.xs) {
+        if (boss.laser.t <= 55) { if (Math.floor(boss.laser.t / 5) % 2 === 0) { ctx.fillStyle = 'rgba(255,59,59,0.5)'; ctx.fillRect(x - 1, boss.y, 2, H - boss.y); } }
+        else { ctx.fillStyle = 'rgba(255,122,217,0.45)'; ctx.fillRect(x - 16, boss.y, 32, H - boss.y); ctx.fillStyle = '#fff'; ctx.fillRect(x - 6, boss.y, 12, H - boss.y); }
+      }
+    }
     if (boss.flash > 0) ctx.globalAlpha = 0.5;
-    drawSprite(BOSS_IMG[Math.floor(state.frame / 12) % 2], boss.x, boss.y);
+    if (boss.kind === 'mother') {
+      if (boss.phase === 3) { ctx.fillStyle = `rgba(255,40,60,${0.18 + 0.1 * Math.sin(state.frame / 6)})`; ctx.beginPath(); ctx.arc(boss.x, boss.y, 80, 0, Math.PI * 2); ctx.fill(); }
+      drawSprite(MOTHER_IMG[Math.floor(state.frame / 12) % 2], boss.x, boss.y);
+    } else for (const p of bossParts()) drawSprite(BOSS_IMG[Math.floor(state.frame / 12) % 2], p.x, p.y);
     ctx.globalAlpha = 1;
-    text('HIVE QUEEN', W / 2, 64, '#ff7ad9', 12);
+    text(K.name + (boss.kind === 'mother' ? ' · PHASE ' + boss.phase : ''), W / 2, 64, K.color, 12);
     ctx.fillStyle = '#2a0b12'; ctx.fillRect(74, 72, 300, 8);
-    ctx.fillStyle = boss.hp < boss.max / 2 ? '#ff3b3b' : '#ff7ad9'; ctx.fillRect(74, 72, 300 * boss.hp / boss.max, 8);
+    ctx.fillStyle = boss.hp < boss.max / 3 ? '#ff3b3b' : boss.hp < boss.max * 2 / 3 ? '#ffa030' : '#ff7ad9'; ctx.fillRect(74, 72, 300 * boss.hp / boss.max, 8);
+    if (boss.kind === 'mother') { ctx.fillStyle = '#000'; ctx.fillRect(74 + 100, 72, 2, 8); ctx.fillRect(74 + 200, 72, 2, 8); }
   }
 
   // ---------------------------------------------------------------- launch cutscene
@@ -2447,7 +2798,21 @@
     rainQueue = rainQueue.filter(r => r.at > 0);
 
     updateBot();
-    bullets = bullets.filter(b => { b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10; });
+    bullets = bullets.filter(b => {
+      if (b.missile) {
+        let best = null, bd = 1e9;
+        for (const e of enemies) { const dd = Math.hypot(e.x - b.x, e.y - b.y); if (dd < bd) { bd = dd; best = e; } }
+        for (const q of bossParts()) { const dd = Math.hypot(q.x - b.x, q.y - b.y); if (dd < bd) { bd = dd; best = q; } }
+        const sp = 6.5;
+        if (best) { const a = Math.atan2(best.y - b.y, best.x - b.x), cur = Math.atan2(b.vy, b.vx); let diff = a - cur; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; const na = cur + clamp(diff, -0.14, 0.14); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
+        else { b.vy = -sp; b.vx *= 0.9; }
+        b.x += b.vx; b.y += b.vy;
+        if (state.frame % 2 === 0) particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 10, color: '#ffa030' });
+        return --b.life > 0 && b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20;
+      }
+      b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10;
+    });
+    zaps = zaps.filter(z => --z.life > 0);
     enemyBullets = enemyBullets.filter(b => { b.x += b.vx; b.y += b.vy; return b.y < TRAY_Y; });
     for (const u of units.slice()) updateUnit(u);
     units = units.filter(u => u.y < TRAY_Y + 10 && u.y > -40);
@@ -2715,7 +3080,7 @@
       if (player.cooldown > 0) player.cooldown--;
       if (player.invuln > 0) player.invuln--;
       const perShot = (state.up.twin ? 2 : 1) + (state.up.spread ? 2 : 0);
-      const maxShots = (1 + state.up.rapid) * perShot;
+      const maxShots = (1 + state.up.rapid + (state.up.overdrive ? 1 : 0)) * perShot;
       const mine = bullets.filter(b => !b.wing).length;
       if (input.fire && mine + perShot <= maxShots && player.cooldown === 0) {
         const pierce = state.up.pierce;
@@ -2727,8 +3092,27 @@
         if (state.up.spread) {
           bullets.push({ x: player.x - 6, y: player.y - 10, vx: -2.2, pierce }, { x: player.x + 6, y: player.y - 10, vx: 2.2, pierce });
         }
-        player.cooldown = 10 - state.up.rapid * 2;
+        player.cooldown = Math.max(3, 10 - state.up.rapid * 2 - (state.up.overdrive ? 3 : 0));
         Sound.shoot();
+      }
+      // homing missiles: every 0.6 s while firing, a missile that seeks the nearest alien
+      if (state.up.homing) {
+        if (player.missileCd > 0) player.missileCd--;
+        if (input.fire && !(player.missileCd > 0)) {
+          const side = (player.missileSide = -(player.missileSide || 1));
+          bullets.push({ x: player.x + side * 14, y: player.y - 6, vx: side * 1.5, vy: -4, missile: true, life: 160, pierce: 0 });
+          player.missileCd = 36;
+          Sound.tone('triangle', 500, 900, 0.08, 0.04);
+        }
+      }
+      // orbit shields: two orbs circle the ship and destroy enemy shots they touch
+      if (state.up.orbit) {
+        for (const o of orbitOrbs()) {
+          for (const b of enemyBullets.slice()) if (Math.abs(b.x - o.x) < (b.bomb ? 12 : 8) && Math.abs(b.y - o.y) < (b.bomb ? 12 : 8)) {
+            enemyBullets.splice(enemyBullets.indexOf(b), 1);
+            particles.push({ x: o.x, y: o.y, vx: rand(-1, 1), vy: rand(-1, 1), life: 12, color: '#2ee6d6' });
+          }
+        }
       }
       // wingman: a small escort ship to the left that fires its own shot
       if (state.up.wingman) {
@@ -2753,7 +3137,21 @@
     }
 
     // bullets
-    bullets = bullets.filter(b => { b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10; });
+    bullets = bullets.filter(b => {
+      if (b.missile) {
+        let best = null, bd = 1e9;
+        for (const e of enemies) { const dd = Math.hypot(e.x - b.x, e.y - b.y); if (dd < bd) { bd = dd; best = e; } }
+        for (const q of bossParts()) { const dd = Math.hypot(q.x - b.x, q.y - b.y); if (dd < bd) { bd = dd; best = q; } }
+        const sp = 6.5;
+        if (best) { const a = Math.atan2(best.y - b.y, best.x - b.x), cur = Math.atan2(b.vy, b.vx); let diff = a - cur; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; const na = cur + clamp(diff, -0.14, 0.14); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
+        else { b.vy = -sp; b.vx *= 0.9; }
+        b.x += b.vx; b.y += b.vy;
+        if (state.frame % 2 === 0) particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 10, color: '#ffa030' });
+        return --b.life > 0 && b.y > -20 && b.y < H + 20 && b.x > -20 && b.x < W + 20;
+      }
+      b.y -= 9; b.x += b.vx || 0; return b.y > -10 && b.x > -10 && b.x < W + 10;
+    });
+    zaps = zaps.filter(z => --z.life > 0);
     enemyBullets = enemyBullets.filter(b => { b.x += b.vx; b.y += b.vy; return b.y < H + 10; });
 
     // enemies
@@ -2764,7 +3162,8 @@
 
     // collisions: player bullet vs aliens
     for (const b of bullets.slice()) {
-      if (boss && boss.y > 40 && Math.abs(b.x - boss.x) < 44 && Math.abs(b.y - boss.y) < 26) {
+      const [bhx, bhy] = bossHitbox();
+      if (boss && bossParts().some(q => q.y > 40 && Math.abs(b.x - q.x) < bhx && Math.abs(b.y - q.y) < bhy)) {
         bullets.splice(bullets.indexOf(b), 1);
         boss.flash = 3;
         if (--boss.hp <= 0) killBoss(); else if (boss.hp % 4 === 0) Sound.tone('square', 700, 500, 0.05, 0.04);
@@ -2783,7 +3182,7 @@
           if (b.pierce > 0) b.pierce--; // piercing shots keep going
           else bullets.splice(bullets.indexOf(b), 1);
           if (--e.hp > 0) { e.flash = 8; Sound.tone('square', 900, 600, 0.06, 0.04); }
-          else killEnemy(e);
+          else { killEnemy(e); if (state.up.chain) chainLightning(e.x, e.y, 2); }
           break;
         }
       }
@@ -2866,7 +3265,7 @@
     text(String(state.hi).padStart(6, '0'), W / 2, 34, '#fff', 16);
     if (state.mode !== 'title' && state.mode !== 'guide' && state.mode !== 'cheat') {
       text(state.custom ? (state.custom.label || 'LEVEL ' + (state.custom.slot + 1)) : 'WAVE ' + state.wave, W - 16, 16, '#3aa0ff', 14, 'right');
-      const ht = TIERS[tierFor(state.wave)];
+      const ht = state.custom && state.custom.diff ? state.custom.diff : TIERS[tierFor(state.wave)];
       text(ht.name, W / 2, 52, ht.color, 12);
       if (state.custom) text(state.custom.story ? 'STORY · WAVE ' + (story.wave + 1) + '/' + STORY[story.ch].waves.length + (storyEasy ? ' · ' + STORY_EASY[storyEasy].name : '') : 'MY LEVEL', 16, 52, '#ffe14a', 11, 'left');
       else text(MODES[state.gameMode].name + (state.cheat ? ' · CHEAT' : ''), 16, 52, state.cheat ? '#ff3b3b' : MODES[state.gameMode].color, 11, 'left');
@@ -2910,8 +3309,18 @@
       drawSprite(LIFE_IMG, clamp(player.x - 32, 12, W - 12), player.y + 4);
     }
     for (const b of bullets) {
+      if (b.missile) { ctx.fillStyle = '#ffa030'; ctx.fillRect(b.x - 2.5, b.y - 2.5, 5, 5); ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 1, b.y - 1, 2, 2); continue; }
       ctx.fillStyle = b.wing ? '#6cff6c' : b.pierce > 0 ? '#2ee6d6' : '#ffe14a';
       ctx.fillRect(b.x - 1, b.y - 6, 3, 12);
+    }
+    if (player && player.alive && state.up.orbit) for (const o of orbitOrbs()) {
+      ctx.fillStyle = 'rgba(46,230,214,0.3)'; ctx.beginPath(); ctx.arc(o.x, o.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2ee6d6'; ctx.beginPath(); ctx.arc(o.x, o.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const z of zaps) {
+      ctx.strokeStyle = `rgba(160,220,255,${z.life / 14})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
+      for (let k = 1; k < 5; k++) ctx.lineTo(z.x1 + (z.x2 - z.x1) * k / 5 + rand(-6, 6), z.y1 + (z.y2 - z.y1) * k / 5 + rand(-6, 6));
+      ctx.lineTo(z.x2, z.y2); ctx.stroke();
     }
     for (const e of decoys) {
       if (state.up.scanner) ctx.globalAlpha = 0.3 + 0.15 * Math.sin(state.frame / 4); // Scanner reveals fakes
@@ -2953,7 +3362,7 @@
       else if (isMega()) text('HARDER EVERY WAVE', W / 2, H / 2 + 124, '#ff9aa8', 13);
     }
     if (enemies.length === 0 && !boss && state.mode === 'playing') text(state.custom ? (state.custom.story ? 'WAVE CLEARED' : 'LEVEL CLEARED') : 'WAVE CLEARED', W / 2, H / 2, '#6cff6c', 24);
-    if (boss && boss.y < 130 && state.mode === 'playing') text('THE HIVE QUEEN', W / 2, H / 2 + 40, '#ff7ad9', 26);
+    if (boss && bossParts()[0].y < (boss.kind === 'mother' ? 125 : 130) && state.mode === 'playing') text('THE ' + BOSS_KINDS[boss.kind].name, W / 2, H / 2 + 40, BOSS_KINDS[boss.kind].color, 26);
     if (state.mode === 'customDone') {
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
       text('LEVEL ' + (state.custom.slot + 1) + ' CLEARED!', W / 2, H / 2 - 30, '#6cff6c', 28);
@@ -3281,5 +3690,5 @@
   requestAnimationFrame(loop);
 
   // Small hook for automated tests.
-  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, resetHold, openReset, difficulty, effTier, toggleMusic, cs, playCutscene, endCutscene };
+  window.__nebula = { eb: () => enemyBullets, state, input, update, draw, startGame, shopTap, SHOP, get enemies() { return enemies; }, get player() { return player; }, startInvade, playCard, deploy, get inv() { return inv; }, get units() { return units; }, BOTS, CARDS, openEditor, startCustom, levels, ed, waveLayout, leaveShop, openCheats, cheatPress, openStoryMenu, startChapter, storyTap, STORY, story, get boss() { return boss; }, get bullets() { return bullets; }, get enemyBullets() { return enemyBullets; }, resetHold, openReset, difficulty, effTier, toggleMusic, cs, playCutscene, endCutscene };
 })();
