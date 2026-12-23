@@ -47,7 +47,7 @@ function gear(g, x, y, r, a, col, hole) {
 
 // ---- Parallax backgrounds --------------------------------------------
 const LW = 1000; // width of one repeating background strip
-const bgCache = {};
+const bgCache = {}, LAYER = {}, DECOR = {}; // later areas add their own painters here
 function tree(g, r, x, base, h, w) {
   const top = base - h; g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w * 0.3, base - h * 0.3, x - w * 0.25 + r() * 10, top); g.lineTo(x + w * 0.2, top); g.quadraticCurveTo(x + w * 0.4, base - h * 0.3, x + w, base); g.fill();
   for (let i = 0; i < 5; i++) { const y = base - h * (0.45 + i * 0.11), d = i % 2 ? 1 : -1, l = h * (0.34 - i * 0.03); curve(g, w * (0.4 - i * 0.05), x, y, x + d * l * 0.5, y - 4, x + d * l, y - l * (0.4 + r() * 0.5)); curve(g, w * 0.14, x + d * l * 0.6, y - l * 0.2, x + d * l * 0.8, y - l * 0.2, x + d * l * 1.1, y - l * 0.1); }
@@ -69,7 +69,8 @@ function paintLayer(reg, k) {
   const n = [9, 6, 4][k];
   for (let i = 0; i < n; i++) {
     const x = (i + 0.2 + r() * 0.6) * LW / n, s = r();
-    if (reg === 'grove') put(x, 260, () => { g.fillStyle = g.strokeStyle = col; tree(g, seeded(i * 31 + k), x, base, 210 + s * 110 + k * 45, 13 + k * 11 + s * 6); });
+    if (LAYER[reg]) put(x, 260, () => LAYER[reg](g, x, base, s, k, i, col, R));
+    else if (reg === 'grove') put(x, 260, () => { g.fillStyle = g.strokeStyle = col; tree(g, seeded(i * 31 + k), x, base, 210 + s * 110 + k * 45, 13 + k * 11 + s * 6); });
     else if (reg === 'wick') put(x, 200, () => {
       g.fillStyle = g.strokeStyle = col; const h = 150 + s * 90 + k * 20, w = 34 + k * 14;
       g.beginPath(); g.moveTo(x - w, base); g.quadraticCurveTo(x - w * 0.7, base - h * 0.6, x - w * 0.9, base - h); g.lineTo(x + w * 0.9, base - h); g.quadraticCurveTo(x + w * 0.7, base - h * 0.6, x + w, base); g.fill();
@@ -190,7 +191,7 @@ function drawPlat(g, reg, X, Y, w, L, Q, W) {
   g.fillStyle = reg === 'wick' ? '#5a3428' : '#3a2a36'; g.fillRect(X, Y, w, 9); g.fillStyle = R.top; g.fillRect(X, Y - 1, w, 3); g.strokeStyle = R.deep; line(g, 1.2, X + 4 + W(1) * 10, Y + 5, X + 18 + W(2) * 10, Y + 5); if (L) { g.fillStyle = R.rim; g.fillRect(X, Y - 2, 4, 13); } if (Q) { g.fillStyle = R.rim; g.fillRect(X + w - 4, Y - 2, 4, 13); }
 }
 function drawSpikes(g, reg, X, Y, down, W) {
-  const c = { grove: ['#3a2431', '#b8848a'], wick: ['#3a2431', '#b8848a'], gardens: ['#0f4a48', '#8affda'], brass: ['#6a4a2c', '#ffd890'], frost: ['#8ec4e8', '#ffffff'], lamp: ['#8a6a30', '#fff4c0'] }[reg];
+  const c = { grove: ['#3a2431', '#b8848a'], wick: ['#3a2431', '#b8848a'], gardens: ['#0f4a48', '#8affda'], brass: ['#6a4a2c', '#ffd890'], frost: ['#8ec4e8', '#ffffff'], lamp: ['#8a6a30', '#fff4c0'], choir: ['#4a3a7a', '#e0d0ff'], root: ['#4a1428', '#ff7a8a'] }[reg];
   for (let i = 0; i < 3; i++) {
     const x = X + 5 + i * 11, h = 17 + W(i) * 12, lean = (W(i + 3) - 0.5) * 6, b = down ? Y : Y + T, s = down ? 1 : -1;
     g.fillStyle = c[0]; poly(g, x - 6, b, x + 6, b, x + lean, b + s * h); g.fillStyle = c[1]; poly(g, x - 1, b + s * h * 0.35, x + 2.5, b + s * h * 0.3, x + lean, b + s * h);
@@ -198,6 +199,7 @@ function drawSpikes(g, reg, X, Y, down, W) {
 }
 function decor(g, room, R, X, Y, W) {
   const reg = room.reg, k = W(0);
+  if (DECOR[reg]) { DECOR[reg](g, X, Y, W, k, R); return; }
   g.strokeStyle = R.rim; g.fillStyle = R.rim;
   if (reg === 'grove') {
     if (k < 0.7) for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? '#574050' : '#3d2c3b'; const x = X + W(i + 1) * T, h = 6 + W(i + 5) * 13; curve(g, 1.6, x, Y, x + 1, Y - h * 0.6, x + (W(i + 2) - 0.5) * 12, Y - h); }
@@ -274,7 +276,7 @@ function drawMoth(g, p) {
   if (p.atk > 0) { const q = p.atk; if (p.atkDir === 'up') a = lerp(0.9, -1.9, q) - 0.9; else if (p.atkDir === 'down') a = lerp(-0.6, 2.4, q); else a = p.alt ? lerp(1.5, -1.1, q) : lerp(-2.2, 0.9, q); hx = 6; }
   g.translate(hx, hy); g.rotate(a);
   g.strokeStyle = tint(F, cold ? '#8aa0c0' : '#c99a62'); line(g, 2.4, -13, 0, 19, 0);
-  g.fillStyle = cold ? '#dff4ff' : ['#ff9a3a', '#ffb84a', '#ffd86a', '#fff2b0'][p.blade || 0]; oval(g, 21, 0, 5.4, 3.4); g.fillStyle = tint(F, cold ? '#4a78b0' : '#8e2f22'); oval(g, 17.5, 0, 2.2, 3.2);
+  g.fillStyle = cold ? '#dff4ff' : ['#ff9a3a', '#ffb84a', '#ffd86a', '#fff2b0', '#d8b4ff'][p.blade || 0]; oval(g, 21, 0, 5.4, 3.4); g.fillStyle = tint(F, cold ? '#4a78b0' : '#8e2f22'); oval(g, 17.5, 0, 2.2, 3.2);
   g.restore();
   if (!(p.atk > 0)) flame(g, hx + Math.cos(a) * 21, hy + Math.sin(a) * 21, 5.4, t, cold ? '#6ab8ff' : '#ff8a2a', cold ? '#e8f8ff' : '#ffe08a');
 }

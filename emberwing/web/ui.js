@@ -73,7 +73,7 @@ const M = {
     { p: 'If you fall, your glims wait where you fell. Get back there to pick them up.' },
     { p: 'Difficulty: tap the coloured badge at the top right whenever you like.' }, { t: 'Back', f: () => Menu.back() }] }),
   sigils: () => ({ title: 'Sigils', sub: () => S.sig.length ? `Wear up to ${S.slots}.` : 'You have not found any yet. Look in out-of-the-way places, or ask Tallow.', two: S.sig.length > 1, items: () => S.sig.map(id => { const on = S.eq.includes(id); return { t: SIGILS[id].name, s: SIGILS[id].text, sel: on, r: on ? 'Worn' : '', off: !on && S.eq.length >= S.slots, f: () => { if (on) S.eq = S.eq.filter(q => q !== id); else S.eq.push(id); saveGame(); Menu.draw(); } }; }).concat([{ t: 'Back', f: () => Menu.back() }]) }),
-  map: () => ({ title: 'Lumenreach', sub: () => `Glowlings ${glowCount()} of 5`, wide: true, items: () => [{ el: drawMap() }, { t: 'Back', f: () => Menu.back() }] }),
+  map: () => ({ title: () => ROOMS[World.room.id].part ? 'Below the Well' : 'Lumenreach', sub: () => `Glowlings ${glowCount()} of 5`, wide: true, items: () => [{ el: drawMap() }, { t: 'Back', f: () => Menu.back() }] }),
   lamp: () => ({ title: World.room.name, sub: 'You rest. The game is saved.', items: () => [
     { t: 'Continue', f: () => Menu.closeAll() }, S.lamps.length > 1 && { t: 'Travel', s: 'Go to any lamp you have lit', f: () => Menu.open(M.travel()) },
     { t: 'Sigils', s: `${S.eq.length} of ${S.slots} worn`, f: () => Menu.open(M.sigils()) }, { t: 'Difficulty', s: D().name, dot: D().color, f: () => Menu.open(M.diff()) }] }),
@@ -84,15 +84,15 @@ const M = {
 };
 function drawMap() {
   const k = 13, c = mkCanvas(66 * k, 25 * k), g = c.getContext('2d'); g.translate(1.5 * k, 6.4 * k); g.lineJoin = 'round';
-  const xy = id => ROOMS[id].map; g.lineCap = 'round';
-  for (const id in ROOMS) if (S.seen[id]) for (const e of ROOMS[id]().exits) { const [x, y, w, h] = xy(id), r = ROOMS[id](), py = (y + e.y / r.h * h - 0.35) * k, px = (e.side < 0 ? x : x + w) * k; g.fillStyle = S.seen[e.to] ? '#ffe9c8' : '#ffb45a'; circ(g, px, py, S.seen[e.to] ? 2.5 : 4); }
+  const xy = id => ROOMS[id].map, part = ROOMS[World.room.id].part; g.lineCap = 'round';
+  for (const id in ROOMS) if (S.seen[id] && ROOMS[id].part === part) for (const e of ROOMS[id]().exits) { const [x, y, w, h] = xy(id), r = ROOMS[id](), py = (y + e.y / r.h * h - 0.35) * k, px = (e.side < 0 ? x : x + w) * k; g.fillStyle = S.seen[e.to] ? '#ffe9c8' : '#ffb45a'; circ(g, px, py, S.seen[e.to] ? 2.5 : 4); }
   for (const id in ROOMS) {
-    const [x, y, w, h] = xy(id), R = REG[ROOMS[id].reg]; if (!S.seen[id]) continue; const here = World.room.id === id;
+    const [x, y, w, h] = xy(id), R = REG[ROOMS[id].reg]; if (!S.seen[id] || ROOMS[id].part !== part) continue; const here = World.room.id === id;
     g.fillStyle = R.mid; g.strokeStyle = here ? '#ffe9c8' : R.glow; g.lineWidth = here ? 3 : 1.5; g.beginPath(); g.rect(x * k + 2, y * k + 2, w * k - 4, h * k - 4); g.fill(); g.stroke();
     const cx = (x + w / 2) * k, cy = (y + h / 2) * k; if (S.lamps.includes(id)) { flame(g, cx - (here ? 9 : 0), cy + 5, 7, 0); } if (S.ash && S.ash.room === id) { g.fillStyle = '#7fdcff'; circ(g, cx + 12, cy, 4); }
     if (here) { const h2 = G.hero; g.fillStyle = '#ffe9c8'; circ(g, (x + clamp(h2.cx / World.pw, 0.05, 0.95) * w) * k, (y + clamp(h2.cy / World.ph, 0.1, 0.9) * h) * k, 5); }
   }
-  g.font = `500 ${1.5 * k}px Title`; g.textAlign = 'center'; const seen = {}; for (const id in ROOMS) if (S.seen[id]) { const q = seen[ROOMS[id].reg] = seen[ROOMS[id].reg] || [99, 99, -99, -99], m = xy(id); q[0] = Math.min(q[0], m[0]); q[1] = Math.min(q[1], m[1]); q[2] = Math.max(q[2], m[0] + m[2]); q[3] = Math.max(q[3], m[1] + m[3]); }
+  g.font = `500 ${1.5 * k}px Title`; g.textAlign = 'center'; const seen = {}; for (const id in ROOMS) if (S.seen[id] && ROOMS[id].part === part) { const q = seen[ROOMS[id].reg] = seen[ROOMS[id].reg] || [99, 99, -99, -99], m = xy(id); q[0] = Math.min(q[0], m[0]); q[1] = Math.min(q[1], m[1]); q[2] = Math.max(q[2], m[0] + m[2]); q[3] = Math.max(q[3], m[1] + m[3]); }
   for (const r in seen) { const q = seen[r], below = r !== 'frost' && r !== 'lamp'; g.fillStyle = REG[r].glow; g.fillText(REG[r].name, (q[0] + q[2]) / 2 * k, below ? (r === 'wick' ? q[3] + 1.5 : q[3] + 1.4) * k : (q[1] - 0.5) * k); }
   return c;
 }
@@ -165,7 +165,7 @@ const Pads = {
     for (const b of this.top()) { g.globalAlpha = 0.75; g.fillStyle = '#140c1a'; circ(g, b.x, b.y, b.r); g.globalAlpha = 1; g.save(); g.translate(b.x, b.y); this.icon(g, b.n, b.r * 0.92); g.restore(); }
     if (!In.touch) return;
     const f = G.hero.flame;
-    for (const b of this.list()) { const dn = In.held[b.n], dim = (b.n === 'cast' && f < 25) || (b.n === 'heal' && f < 45); g.globalAlpha = dn ? 0.75 : 0.42; g.fillStyle = b.n === 'use' ? '#8a4a24' : dn ? '#5a3324' : '#140c1a'; circ(g, b.x, b.y, b.r * (dn ? 0.94 : 1)); g.globalAlpha = dim ? 0.3 : 0.85; g.strokeStyle = '#ffe9c8'; g.lineWidth = 1.4; g.beginPath(); g.arc(b.x, b.y, b.r * (dn ? 0.94 : 1), 0, TAU); g.stroke(); g.save(); g.translate(b.x, b.y); this.icon(g, b.n, b.r); g.restore(); }
+    for (const b of this.list()) { const dn = In.held[b.n], dim = (b.n === 'cast' && f < sparkCost()) || (b.n === 'heal' && f < 45); g.globalAlpha = dn ? 0.75 : 0.42; g.fillStyle = b.n === 'use' ? '#8a4a24' : dn ? '#5a3324' : '#140c1a'; circ(g, b.x, b.y, b.r * (dn ? 0.94 : 1)); g.globalAlpha = dim ? 0.3 : 0.85; g.strokeStyle = '#ffe9c8'; g.lineWidth = 1.4; g.beginPath(); g.arc(b.x, b.y, b.r * (dn ? 0.94 : 1), 0, TAU); g.stroke(); g.save(); g.translate(b.x, b.y); this.icon(g, b.n, b.r); g.restore(); }
     const s = In.stick, x = s ? s.x : 92, y = s ? s.y : VH - 84; g.globalAlpha = s ? 0.4 : 0.2; g.strokeStyle = '#ffe9c8'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 46, 0, TAU); g.stroke(); g.fillStyle = '#ffe9c8'; circ(g, x + (s ? s.dx : 0), y + (s ? s.dy : 0), 21); g.globalAlpha = 1;
   },
 };

@@ -41,7 +41,7 @@ Game controllers work too.
 
 ## The world
 
-Six areas, 24 rooms, 13 kinds of enemies and 5 bosses:
+Part I has six areas, 24 rooms, 13 kinds of enemies and 5 bosses:
 
 | Area | What is there | Boss | You gain |
 | --- | --- | --- | --- |
@@ -52,9 +52,17 @@ Six areas, 24 rooms, 13 kinds of enemies and 5 bosses:
 | Palewind Reach | Ice, wind and falling icicles | Flint | Blazing Dash |
 | The Great Lamp | Beams of light and dark veils | The Hungering Light | One of two endings |
 
-Along the way there are 5 lost glowlings, 6 sigils that change how you play, extra hearts, and a weapon to upgrade.
+**Part II: Below the Well** opens after either ending of Part I. Choose **Continue**, travel to Wickhaven and climb down the old well at the east end of town. Saves from version 1.0 carry over. It adds two areas, 10 rooms, 4 kinds of enemies and 3 bosses:
 
-The story is told in 8 painted cutscene sequences (intro, one after each of the first four bosses, the Queen's secret and two endings) and in conversations. Tap to move on, or **Skip** to jump ahead.
+| Area | What is there | Boss | You gain |
+| --- | --- | --- | --- |
+| The Sunken Choir | Steps that come and go with a bell | The Choirmaster | Lightstep (leap off hanging lights) |
+| The Rootdark | Rooms so dark you only see near a light | Soot and Sorrow, fought together | |
+| The Quiet | The lights go out during the fight | The Quiet | The final ending |
+
+Along the way there are 5 lost glowlings, 8 sigils that change how you play, extra hearts, and a weapon to upgrade.
+
+The story is told in 12 painted cutscene sequences (8 in Part I with two endings, 4 in Part II) and in conversations. Tap to move on, or **Skip** to jump ahead.
 
 ## Build the APK yourself
 
@@ -72,8 +80,8 @@ The release is signed with `app/emberwing-release.jks`, which is committed on pu
 
 ## Layout
 
-- `web/` holds the game. `world.js` has the rooms, `hero-physics.js` the movement, `actors.js` the creatures and bosses, `story.js` the text and cutscenes, `art.js` the drawing, `audio.js` the music, `ui.js` the menus and touch buttons, `main.js` the game loop.
+- `web/` holds the game. `world.js` has the rooms, `hero-physics.js` the movement, `actors.js` the creatures and bosses, `story.js` the text and cutscenes, `part2.js` everything that belongs to Part II, `art.js` the drawing, `audio.js` the music, `ui.js` the menus and touch buttons, `main.js` the game loop.
 - `app/` holds the Android WebView wrapper.
-- `tools/check-rooms.js` searches each room with the real movement code and reports doors or items that can't be reached. Run `node tools/check-rooms.js g4` after changing a room.
+- `tools/check-rooms.js` searches each room with the real movement code and reports doors or items that can't be reached. The search is capped, so in the very large rooms `e2` and `e3` it can report a miss that is not real. Run `node tools/check-rooms.js g4` after changing a room.
 - `download/` holds the ready-to-install APK.
 - The fonts are Grenze Gotisch and Alegreya Sans, both under the SIL Open Font License (see `web/fonts/`).

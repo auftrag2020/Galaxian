@@ -2,13 +2,15 @@
 // Cinder's movement, kept free of combat and effects so it can be tested on its own.
 const PH = { run: 190, jump: 580, dbl: 545, wallY: 540, wallX: 230, grav: 1500, fall: 620, dash: 470, dashT: 0.18 };
 function newBody(x, y) { return { x: x - 9, y: y - 30, w: 18, h: 30, vx: 0, vy: 0, face: 1, ground: false, coy: 0, jb: 0, db: 0, dash: 0, dcd: 0, airDash: true, air: true, wl: 0, wt: 0, ws: 0, kb: 0, cut: false, ev: null }; }
+// The hanging light within reach (1-based), or 0. Each one works once until you land or use another.
+function ringNear(h) { const R = World.room.rings; for (let k = 0; k < R.length; k++) if (h.lastRing !== k + 1 && Math.hypot(R[k].x - h.x - 9, R[k].y - h.y - 12) < 46) return k + 1; return 0; }
 // i: {x, down, jp (jump pressed), jh (jump held), dp (dash pressed), root}
 function heroPhysics(h, i, dt, ab) {
   h.ev = null;
   h.coy = h.ground ? 0.09 : Math.max(0, h.coy - dt);
   h.jb = i.jp ? 0.13 : Math.max(0, h.jb - dt); h.db = i.dp ? 0.12 : Math.max(0, h.db - dt);
   h.dcd = Math.max(0, h.dcd - dt); h.wl = Math.max(0, h.wl - dt); h.kb = Math.max(0, h.kb - dt);
-  if (h.ground) { h.airDash = true; h.air = true; }
+  if (h.ground) { h.airDash = true; h.air = true; h.lastRing = 0; }
   const free = h.kb <= 0 && !i.root;
   if (h.db > 0 && ab.dash && h.dcd <= 0 && h.dash <= 0 && free && (h.ground || h.airDash)) {
     if (!h.ground) h.airDash = false;
@@ -37,6 +39,7 @@ function heroPhysics(h, i, dt, ab) {
     if (h.jb > 0 && free) {
       if (h.coy > 0 && i.down && World.at(Math.floor((h.x + 9) / T), Math.floor((h.y + h.h + 2) / T)) === 2) { drop = true; h.dropT = 0.16; h.jb = 0; h.coy = 0; }
       else if (h.coy > 0) { h.vy = -PH.jump; h.jb = 0; h.coy = 0; h.cut = true; h.ev = 'jump'; }
+      else if (ab.step && ringNear(h)) { const q = ringNear(h); h.lastRing = q; h.ringed = World.room.rings[q - 1]; h.vy = -640; h.jb = 0; h.cut = true; h.air = true; h.airDash = true; h.ev = 'ring'; }
       else if (ab.wall && h.wt > 0) { h.vy = -PH.wallY; h.vx = -h.ws * PH.wallX; h.face = -h.ws; h.wl = 0.13; h.wt = 0; h.jb = 0; h.cut = true; h.air = true; h.airDash = true; h.ev = 'wall'; }
       else if (ab.wings && h.air) { h.vy = -PH.dbl; h.air = false; h.jb = 0; h.cut = true; h.ev = 'wings'; }
     }
