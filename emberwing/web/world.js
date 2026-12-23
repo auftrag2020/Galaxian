@@ -4,7 +4,7 @@
 const ROOMS = {};
 class Builder {
   constructor(id, reg, name, w, h, map) {
-    Object.assign(this, { id, reg, name, w, h, map, grid: new Uint8Array(w * h), exits: [], things: [], foes: [], movers: [], bouncers: [], winds: [], hints: [], doors: [], ice: reg === 'frost' });
+    Object.assign(this, { id, reg, name, w, h, map, grid: new Uint8Array(w * h), exits: [], things: [], foes: [], movers: [], rings: [], bouncers: [], winds: [], hints: [], doors: [], ice: reg === 'frost' });
     this.s(0, 0, w, 1); this.s(0, 0, 1, h); this.s(w - 1, 0, 1, h);
   }
   fill(x, y, w, h, v) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) this.grid[j * this.w + i] = v; return this; }
@@ -23,6 +23,9 @@ class Builder {
   lamp(x, y) { this.lampAt = { x: x * T + 16, y: y * T }; return this.t('lamp', x, y); }
   e(type, x, y) { this.foes.push({ type, x: x * T + 16, y: y * T }); return this; }
   mv(a, b, w, per = 4, ph = 0) { this.movers.push({ ax: a[0] * T, ay: a[1] * T, bx: b[0] * T, by: b[1] * T, w: w * T, per, ph }); return this; }
+  // A platform that is only there on its half of the bell's beat.
+  beat(x, y, w, ph) { this.movers.push({ ax: x * T, ay: y * T, bx: x * T, by: y * T, w: w * T, per: 4, ph: 0, beat: ph + 1 }); return this; }
+  ring(...a) { for (let i = 0; i < a.length; i += 2) this.rings.push({ x: a[i] * T + 16, y: a[i + 1] * T, t: 9 }); return this; }
   boing(x, y, v = 850) { this.bouncers.push({ x: x * T + 16, y: y * T, v, t: 9 }); return this; }
   wind(x, y, w, h, fx, fy, gust) { this.winds.push({ x: x * T, y: y * T, w: w * T, h: h * T, fx, fy, gust }); return this; }
   hint(x, touch, keys) { this.hints.push({ x: x * T, touch, keys }); return this; }
@@ -56,7 +59,7 @@ room('gB', 'grove', "Bramblejaw's Den", 30, 14, [23, 14, 4, 2], b => { b.floor(1
 // ---- Wickhaven ----
 room('wick', 'wick', 'Wickhaven', 50, 22, [9, 9, 5, 3], b => { b.floor(18)
   .s(41, 8, 9, 1).p(33, 14, 5).L(18, 'g2').R(18, 'g3').R(8, 'f1').lamp(22, 18)
-  .t('npc', 15, 18, { who: 'sconce' }).t('npc', 32, 18, { who: 'tallow' }).t('house', 9, 18, { v: 0 }).t('house', 39, 18, { v: 1 }).t('house', 26, 18, { v: 2 })
+  .t('npc', 15, 18, { who: 'sconce' }).t('npc', 32, 18, { who: 'tallow' }).t('house', 9, 18, { v: 0 }).t('house', 39, 18, { v: 1 }).t('house', 26, 18, { v: 2 }).t('well', 45, 18)
   .hint(18, 'Rest at a lamp to heal, save, and travel between lamps.', 'Press E at a lamp to rest, save, and travel between lamps.'); b.safe = true; });
 // ---- Gloamwater Gardens ----
 room('m1', 'gardens', 'Sporelight Gate', 40, 18, [23, 10, 4, 2], b => { b.floor(14)
@@ -127,7 +130,7 @@ const World = {
   boxSolid(x, y, w, h) { for (let j = Math.floor(y / T); j <= Math.floor((y + h - 0.01) / T); j++) for (let i = Math.floor(x / T); i <= Math.floor((x + w - 0.01) / T); i++) if (this.solid(i, j)) return true; return false; },
   hazard(x, y, w, h) { for (let j = Math.floor(y / T); j <= Math.floor((y + h) / T); j++) for (let i = Math.floor(x / T); i <= Math.floor((x + w) / T); i++) { const v = this.at(i, j); if (v === 5 && y + h > j * T + 10) return true; if (v === 3 && y + h > j * T + 13) return true; if (v === 4 && y < j * T + 18) return true; } return false; },
   moverPos(m, t) { const q = (1 - Math.cos((t / m.per + m.ph) * TAU)) / 2; return [lerp(m.ax, m.bx, q), lerp(m.ay, m.by, q)]; },
-  moveMovers() { for (const m of this.room.movers) { const [x, y] = this.moverPos(m, this.t); m.dx = m.x === undefined ? 0 : x - m.x; m.dy = m.y === undefined ? 0 : y - m.y; m.x = x; m.y = y; } },
+  moveMovers() { for (const m of this.room.movers) { const [x, y] = this.moverPos(m, this.t); m.dx = m.x === undefined ? 0 : x - m.x; m.dy = m.y === undefined ? 0 : y - m.y; m.x = x; m.y = y; if (m.beat) { m.q = (this.t / 3.2 + (m.beat - 1)) % 1; m.off = m.q > 0.58; } } },
   // Moves a box; sets hitX / hitY / ground. Boxes use top-left x,y.
   move(e, dx, dy, opt) {
     e.hitX = 0; e.hitY = 0;
@@ -141,7 +144,7 @@ const World = {
     else {
       const j = Math.floor((e.y + e.h) / T);
       for (let i = i0; i <= i1; i++) { const v = this.at(i, j); if (v === 1 || v === 6 || (v === 2 && !(opt && opt.drop) && foot <= j * T + 0.5)) { e.y = j * T - e.h; e.hitY = 1; e.ground = true; break; } }
-      if (!e.ground && opt && opt.ride && !opt.drop) for (const m of this.room.movers) if (e.x + e.w > m.x && e.x < m.x + m.w && foot <= m.y - m.dy + 3 && e.y + e.h >= m.y - 0.5) { e.y = m.y - e.h; e.ground = true; e.hitY = 1; e.ride = m; break; }
+      if (!e.ground && opt && opt.ride && !opt.drop) for (const m of this.room.movers) if (!m.off && e.x + e.w > m.x && e.x < m.x + m.w && foot <= m.y - m.dy + 3 && e.y + e.h >= m.y - 0.5) { e.y = m.y - e.h; e.ground = true; e.hitY = 1; e.ride = m; break; }
     }
   },
   windAt(x, y) { let fx = 0, fy = 0; for (const w of this.room.winds) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) { const g = w.gust ? this.gust() : 1; fx += w.fx * g; fy += w.fy * g; } return [fx, fy]; },

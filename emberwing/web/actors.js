@@ -5,8 +5,9 @@ const shake = n => { if (Opt.shake) G.shake = Math.max(G.shake, n); };
 function part(x, y, o) { if (G.parts.length < 340) G.parts.push(Object.assign({ x, y, vx: 0, vy: 0, g: 0, r: 2.5, life: 0.5, t: 0, c: '#ffb45a', drag: 0 }, o)); }
 function burst(x, y, n, c, sp = 160, o = {}) { for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(sp * 0.3, sp); part(x, y, Object.assign({ vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Array.isArray(c) ? pick(c) : c, life: rnd(0.25, 0.6), r: rnd(1.4, 3.6), drag: 2.5 }, o)); } }
 const ring = (x, y, r, c, life = 0.35) => G.rings.push({ x, y, r, c, t: 0, life });
-const dmgOf = () => [10, 15, 20, 26][S.nail];
+const dmgOf = () => [10, 15, 20, 26, 34][S.nail];
 const maxHearts = () => S.hearts + D().hearts;
+const sparkCost = () => has('ember') ? 15 : 25;
 const has = id => S.eq.includes(id);
 
 // ---- Hero -------------------------------------------------------------
@@ -31,7 +32,7 @@ class Hero {
     if (this.heal > 0) {
       this.heal -= dt * (d === DIFFS.easy || d === DIFFS.highkey ? 1.35 : 1); i.root = true; i.hover = !this.ground; i.x = 0; i.jp = i.dp = false;
       if (Math.random() < 0.4) part(this.cx + rnd(-22, 22), this.fy - rnd(34), { vx: 0, vy: -50, c: '#ffd07a', life: 0.4 });
-      if (this.heal <= 0) { this.flame -= 45; this.hp = Math.min(maxHearts(), this.hp + 2); Snd.play('heal'); ring(this.cx, this.cy, 60, '#ffd07a'); burst(this.cx, this.cy, 16, ['#ffd07a', '#fff4d0'], 170); }
+      if (this.heal <= 0) { this.flame -= 45; this.hp = Math.min(maxHearts(), this.hp + (has('song') ? 3 : 2)); Snd.play('heal'); ring(this.cx, this.cy, 60, '#ffd07a'); burst(this.cx, this.cy, 16, ['#ffd07a', '#fff4d0'], 170); }
     }
     if (d.regen && this.hp < maxHearts()) { this.regen += dt; if (this.regen > d.regen) { this.regen = 0; this.hp++; } }
     this.run = Math.abs(this.vx) > 30 && i.x !== 0 && this.ground;
@@ -60,6 +61,7 @@ class Hero {
     if (ev === 'wall') { Snd.play('jump'); burst(this.cx - this.face * 10, this.cy, 5, '#9a8a90', 70); }
     if (ev === 'wings') { Snd.play('wings'); burst(f[0], f[1], 12, ['#ffb45a', '#ff7a2a', '#ffe08a'], 130, { g: 120 }); this.flapT = 0.35; }
     if (ev === 'dash') { Snd.play('dash'); this.heal = 0; if (S.ab.blaze) { this.inv = Math.max(this.inv, 0.26); this.burned = new Set(); this.blaze(); } }
+    if (ev === 'ring') { Snd.play('wings'); this.flapT = 0.35; this.ringed.t = 0; ring(this.ringed.x, this.ringed.y, 60, '#ffe08a'); burst(this.ringed.x, this.ringed.y, 14, ['#ffe08a', '#fff4d0'], 170); }
     if (ev === 'land') { Snd.play('land'); burst(f[0], f[1], 5, '#8a7a80', 60); }
     if (ev === 'bounce') { Snd.play('bounce'); this.bounced.t = 0; burst(f[0], f[1], 10, ['#6fffd0', '#b8ffe8'], 140); }
   }
@@ -83,8 +85,8 @@ class Hero {
   }
   blaze() { const b = { x: this.x - 4, y: this.y, w: 26, h: 30 }; for (const e of G.foes) if (!e.gone && !e.ghost && this.burned && !this.burned.has(e) && overlap(b, e.box())) { this.burned.add(e); e.hurt(dmgOf() * 0.8, this.face, 'blaze', this); } for (const d of World.room.doors) if (!d.open && d.k === 'veil' && overlap({ x: this.x - 8, y: this.y, w: 34, h: 30 }, { x: d.x * T, y: d.y * T, w: d.w * T, h: d.h * T })) openDoor(d); }
   cast() {
-    if (this.flame < 25) { G.flameWarn = 0.5; return; }
-    this.flame -= 25; this.castT = 0.2; Snd.play('cast'); G.shots.push({ k: 'spark', x: this.cx + this.face * 14, y: this.cy - 2, vx: this.face * 520, vy: 0, r: 9, life: 0.9, dmg: dmgOf() * 2.1, c: '#ffb45a', hit: new Set() });
+    if (this.flame < sparkCost()) { G.flameWarn = 0.5; return; }
+    this.flame -= sparkCost(); this.castT = 0.2; Snd.play('cast'); G.shots.push({ k: 'spark', x: this.cx + this.face * 14, y: this.cy - 2, vx: this.face * 520, vy: 0, r: 9, life: 0.9, dmg: dmgOf() * 2.1, c: '#ffb45a', hit: new Set() });
     if (!this.ground) this.vy = Math.min(this.vy, -40); this.vx = -this.face * 90;
   }
   hurt(n, dir) {
@@ -108,7 +110,7 @@ class Hero {
     const q = this.atkT > 0 ? 1 - this.atkT / 0.15 : 0;
     drawMoth(g, { t: this.t, run: this.run, air: !this.ground, vy: this.vy, flap: this.flapT > 0, dash: this.dash > 0, atk: q, atkDir: this.atkDir, alt: this.alt, heal: this.heal > 0, wall: this.sliding, blade: S.nail });
     g.restore(); g.globalAlpha = 1;
-    if (this.atkT > 0) drawSlash(g, this.cx, this.cy, this.face, this.atkDir, q, has('reach') ? 1.28 : 1, ['#ff9a3a', '#ffb84a', '#ffd86a', '#fff2b0'][S.nail], this.alt);
+    if (this.atkT > 0) drawSlash(g, this.cx, this.cy, this.face, this.atkDir, q, has('reach') ? 1.28 : 1, ['#ff9a3a', '#ffb84a', '#ffd86a', '#fff2b0', '#d8b4ff'][S.nail], this.alt);
   }
 }
 function drawSlash(g, x, y, face, dir, q, s, c, alt) {
@@ -230,7 +232,7 @@ const BOSSES = {
       if (m === 'pogo') for (let n = e.rage ? 3 : 2; n > 0; n--) { e.vy = -640; e.ground = false; e.vx = clamp((h.cx - e.cx) / 0.5, -430, 430); yield* wait(e, 0.42); e.vx = 0; e.atkDir = 'down'; e.pose = -1; e.fly = true; e.vy = 0; yield* wait(e, 0.13); e.fly = false; e.vy = 760; do { e.vy = 760; yield; } while (!e.ground); shake(5); Snd.play('hit'); wave(e.cx, A.f, 1, 250, { c: '#8ad0ff', life: 0.5 }); wave(e.cx, A.f, -1, 250, { c: '#8ad0ff', life: 0.5 }); e.pose = 0; yield* wait(e, 0.24); }
       if (m === 'heal') { healed++; e.healing = true; e.hitHeal = false; for (let t = 0; t < 1.3 && !e.hitHeal; t += e.dt) { part(e.cx + rnd(-24, 24), e.y + rnd(40), { vy: -50, c: '#8ad0ff', life: 0.4 }); yield; } e.healing = false; if (!e.hitHeal) { e.hp = Math.min(e.max, e.hp + e.max * 0.1); Snd.play('heal'); ring(e.cx, e.cy, 60, '#8ad0ff'); } else yield* wait(e, 0.8); }
     } } },
-  light: { name: 'The Hungering Light', sub: 'What Burned in the Lamp', w: 92, h: 92, art: 'light', hp: 860, gold: 0, c: '#fff0b0', heavy: true, boss: true, fly: true, *ai(e, h) {
+  light: { name: 'The Hungering Light', sub: 'What Burned in the Lamp', w: 92, h: 92, art: 'light', eye: true, hp: 860, gold: 0, c: '#fff0b0', heavy: true, boss: true, fly: true, *ai(e, h) {
     const A = arena(); let last = ''; e.pass = true; const go = function* (x, y, sp) { while (Math.hypot(x - e.cx, y - e.cy) > 12) { const a = Math.atan2(y - e.cy, x - e.cx), v = Math.min(sp, Math.hypot(x - e.cx, y - e.cy) * 5 + 30); e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v; yield; } e.vx = e.vy = 0; };
     while (true) {
       const was = e.rage || 0; e.rage = e.hp < e.max * 0.33 ? 2 : e.hp < e.max * 0.67 ? 1 : 0; const R = e.rage;
@@ -317,7 +319,7 @@ function drawZones(g) {
       if (!on) { g.globalAlpha = 0.3 + 0.4 * k; g.fillStyle = '#ffb45a'; g.fillRect(30, -1.5, z.len, 3); } else { g.globalAlpha = k * 0.5; g.fillStyle = '#ffb45a'; g.fillRect(30, -z.wd * 1.7, z.len, z.wd * 3.4); g.globalAlpha = k; g.fillStyle = '#fff4d0'; g.fillRect(30, -z.wd, z.len, z.wd * 2); }
       g.restore(); continue;
     }
-    const steam = z.k === 'steam', c = steam ? '#ffd8a8' : '#ffe9a0'; g.save(); g.globalCompositeOperation = 'lighter';
+    const steam = z.k === 'steam', c = z.c || (steam ? '#ffd8a8' : '#ffe9a0'); g.save(); g.globalCompositeOperation = 'lighter';
     if (!on) { g.globalAlpha = 0.1 + 0.2 * k; g.fillStyle = c; g.fillRect(z.x, z.y, z.w, z.h); g.globalAlpha = 0.7; g.fillRect(z.x + z.w / 2 - z.w / 2 * k, z.y + z.h - 4, z.w * k, 4); if (steam && Math.random() < 0.4) part(z.x + rnd(z.w), z.y + z.h, { vy: -120, c: '#ffe8c8', life: 0.4 }); }
     else { g.globalAlpha = k * 0.45; g.fillStyle = c; g.fillRect(z.x - 6, z.y, z.w + 12, z.h); g.globalAlpha = k * 0.85; g.fillStyle = '#fffaf0'; g.fillRect(z.x + 5, z.y, z.w - 10, z.h); if (Math.random() < 0.5) part(z.x + rnd(z.w), z.y + z.h - rnd(60), { vy: -260, c: '#fff4d8', life: 0.35, r: 4 }); }
     g.restore();

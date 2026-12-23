@@ -103,7 +103,8 @@ function sconceTalk() {
   if (n >= 3 && !flag('glowgift1')) { setFlag('glowgift1'); S.slots = 3; out.push([W, 'Three of the little ones home! Here. I have stitched another pocket for your sigils.'], [W, 'You can wear 3 sigils now.']); }
   if (n >= 5 && !flag('glowgift2')) { setFlag('glowgift2'); S.hearts++; G.hero.hp = maxHearts(); out.push([W, 'All five. Listen to them. That is what this place used to sound like.'], [W, 'Take this heart of wax, dear. It was mine.']); }
   if (out.length) { saveGame(); return out; }
-  if (S.done) return [[W, 'However it ends up there, my spark, come and tell me about it.']];
+  if (S.done2) return [[W, 'It is a good sort of quiet now, my spark. I slept right through the night.']];
+  if (S.done) return [[W, 'The new flames keep going out, and always nearest the old well, at the east end of town.'], [W, 'Flint has gone down already. Of course he has. Go after your brother, dear. Again.']];
   if (flag('beat.flint')) return [[W, 'You found him? He is alive? Then go and finish it, and bring him home for supper.']];
   if (flag('beat.foreman')) return [[W, 'Moths. All those years, moths. And we sang songs about how bright it was.'], [W, 'There is a door up there, above the east road. Flint had wings strong enough. Now so do you.']];
   if (flag('beat.venna')) return [[W, 'Venna was the Queen\'s own dancer. If she guarded the way, the Queen must have been frightened of something.'], [W, 'Past the gardens is the Brasshive. They built the Lamp\'s insides there.']];

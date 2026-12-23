@@ -4,7 +4,7 @@
 
 > A third game, **Lucky Lodge: Idle Hotel** (an idle hotel tycoon), is in the [`lucky-lodge`](lucky-lodge/) folder. [Download LuckyLodge.apk](https://github.com/auftrag2020/Galaxian/raw/main/lucky-lodge/download/LuckyLodge.apk).
 
-> A fourth game, **Emberwing** (a story adventure in the style of Silksong, with cutscenes, bosses and a difficulty you can change at any time), is in the [`emberwing`](emberwing/) folder. [Download Emberwing.apk](https://github.com/auftrag2020/Galaxian/raw/main/emberwing/download/Emberwing.apk).
+> A fourth game, **Emberwing** (a story adventure in the style of Silksong, in two parts, with cutscenes, bosses and a difficulty you can change at any time), is in the [`emberwing`](emberwing/) folder. [Download Emberwing.apk](https://github.com/auftrag2020/Galaxian/raw/main/emberwing/download/Emberwing.apk).
 
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 

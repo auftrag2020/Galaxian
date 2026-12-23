@@ -71,6 +71,8 @@ const Snd = (() => {
     brass:   { bpm: 104, root: 45, chords: [[0, 3, 7, 12], [0, 3, 8, 12], [-2, 2, 5, 10], [-4, 0, 3, 8]], seed: 77, lead: 'square', arp: 'triangle', dens: 0.45, drum: 1 },
     frost:   { bpm: 62, root: 57, chords: [[0, 3, 7, 14], [-4, 0, 3, 10], [-7, -2, 0, 7], [-5, 0, 2, 7]], seed: 90, lead: 'sine', arp: 'sine', dens: 0.36 },
     lamp:    { bpm: 78, root: 48, chords: [[0, 4, 7, 11], [-4, 0, 3, 7], [1, 5, 8, 12], [-5, -1, 2, 7]], seed: 131, lead: 'triangle', arp: 'triangle', dens: 0.42 },
+    choir:   { bpm: 58, root: 46, chords: [[0, 3, 7, 12], [-4, 0, 3, 7], [-7, -4, 0, 5], [-5, 0, 2, 7]], seed: 412, lead: 'triangle', arp: 'sine', dens: 0.38 },
+    root:    { bpm: 50, root: 41, chords: [[0, 3, 7, 10], [1, 5, 8, 12], [-2, 1, 5, 10], [0, 3, 6, 12]], seed: 517, lead: 'sine', arp: 'sine', dens: 0.24 },
     boss:    { bpm: 142, root: 45, chords: [[0, 3, 7, 12], [-4, 0, 3, 8], [-2, 2, 5, 10], [-5, -1, 2, 7]], seed: 201, lead: 'sawtooth', arp: 'square', dens: 0.6, drum: 2 },
     final:   { bpm: 152, root: 43, chords: [[0, 3, 7, 12], [1, 5, 8, 13], [-4, 0, 3, 8], [-1, 2, 5, 11]], seed: 303, lead: 'sawtooth', arp: 'square', dens: 0.65, drum: 2 },
   };

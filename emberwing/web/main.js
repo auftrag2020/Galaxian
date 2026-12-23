@@ -22,7 +22,7 @@ function frontArt(reg) { // soft, out-of-focus shapes between the player and the
 }
 const frontCache = {};
 function loadRoom(id, from, at) {
-  const old = World.room, r = World.load(id); G.foes = []; G.shots = []; G.zones = []; G.drops = []; G.parts = []; G.rings = []; G.boss = null; G.fight = false; G.bossBar = undefined; G.near = null; G.warp = 0;
+  const old = World.room, r = World.load(id); G.foes = []; G.shots = []; G.zones = []; G.drops = []; G.parts = []; G.rings = []; G.boss = null; G.fight = false; G.bossBar = undefined; G.near = null; G.warp = 0; G.dim = 0; G.dimTo = 0;
   background(r.reg); frontLayer = frontCache[r.reg] || (frontCache[r.reg] = frontArt(r.reg)); strips = paintTerrain(r, Math.min(SC, 2)); S.seen[id] = 1;
   let x, y; if (from) { const e = r.exits.find(q => q.to === from); x = e.side < 0 ? 26 : World.pw - 26; y = e.y * T; } else { x = at.x; y = at.y; }
   const h = G.hero || (G.hero = new Hero(x, y)); h.x = x - 9; h.y = y - 30; h.ride = null; h.atkT = 0; h.dash = 0; h.safe = { x: h.x + (from ? (x < 100 ? 40 : -40) : 0), y: h.y }; h.safeT = 0; h.ground = true;
@@ -44,6 +44,7 @@ function startGame(isNew) {
   Menu.closeAll(); Snd.kick(); G.hero = null; G.notes = []; World.room = null; const l = S.lamp.room;
   const begin = () => { G.mode = 'play'; G.trans = { t: 0.3, f: null }; loadRoom(l, null, isNew ? { x: 6 * T, y: 13 * T } : lampSpot(l)); saveGame(); };
   if (isNew) { G.mode = 'cine'; Snd.music('title'); Cine.play('intro', begin); } else begin();
+  if (!isNew && S.done && !flag('two')) setTimeout(() => note('Something stirs in the old well in Wickhaven. Part II is open.'), 900);
 }
 function toTitle() { Menu.closeAll(); Talk.on = false; $('talk').className = ''; G.trans = null; G.mode = 'title'; G.hero = null; G.fight = false; G.boss = null; G.notes = []; World.room = null; Snd.music('title'); Menu.open(M.title()); }
 function camTarget() { const h = G.hero, b = G.fight || (Talk.on && G.boss) ? G.boss : null; let x = h.cx + h.face * 34, y = h.cy - 26; if (b) { x = lerp(h.cx, b.cx, 0.35); } if (In.down && h.ground && !h.run) y += 60; if (In.up && h.ground && !h.run) y -= 50; return [World.pw <= VW ? (World.pw - VW) / 2 : clamp(x - VW / 2, 0, World.pw - VW), clamp(y - VH / 2, 0, World.ph - VH + under())]; }
@@ -54,7 +55,7 @@ function camSnap() { const [x, y] = camTarget(); G.cam.x = x; G.cam.y = y; }
 function doors(shut) { const r = World.room; for (const e of r.exits) r.fill(e.side < 0 ? 0 : r.w - 1, e.y - 4, 1, 4, shut ? 6 : 0); r.shut = shut; r.shutT = 0; Snd.play('door'); shake(5); }
 function bossIntro() {
   const b = G.boss, id = b.type; G.intro = true; doors(true); G.hero.vx = 0; G.hero.face = 1; Snd.music(null);
-  const go = () => { G.lock = 1.3; Snd.play('roar'); shake(10); if (id !== 'light' && id !== 'flint') b.sq = -0.4; const n = { text: b.d.name, sub: b.d.sub, big: true, t: 0, life: 2.6 }; G.notes = [n]; Snd.music(id === 'light' ? 'final' : 'boss'); G.fight = true; b.brain = b.d.ai(b, G.hero); G.intro = false; };
+  const go = () => { G.lock = 1.3; Snd.play('roar'); shake(10); if (!['light', 'flint', 'quiet'].includes(id)) b.sq = -0.4; const n = { text: b.d.name, sub: b.d.sub, big: true, t: 0, life: 2.6 }; G.notes = [n]; Snd.music(id === 'light' || id === 'quiet' ? 'final' : 'boss'); G.fight = true; b.brain = b.d.ai(b, G.hero); G.intro = false; };
   if (flag('talk.' + id)) go(); else Talk.start(BOSS_TALK[id], () => { setFlag('talk.' + id); go(); });
 }
 function bossDown() {
@@ -62,22 +63,24 @@ function bossDown() {
   for (const f of G.foes) if (f !== b && !f.gone) f.die(); for (let i = 0; i < 4; i++) ring(b.cx, b.cy, 90 + i * 70, b.d.c, 0.5 + i * 0.22); burst(b.cx, b.cy, 90, [b.d.c, '#fff', '#ffb45a'], 420, { life: 1.4 }); G.lock = 2.4; saveGame();
   G.after = { t: 2.3, f: () => {
     const next = () => { doors(false); if (r.boss.gift) r.things.push({ k: 'gift', x: World.pw / 2, y: r.fy * T, ab: r.boss.gift, t: 0 }); Snd.music(r.reg); saveGame(); };
-    if (id === 'light') { Menu.open(M.ending()); return; } G.mode = 'cine'; Snd.music('title'); Cine.play(id, () => { G.mode = 'play'; next(); });
+    if (id === 'light') { Menu.open(M.ending()); return; } if (id === 'quiet') { finish('endQuiet'); return; } G.mode = 'cine'; Snd.music('title'); Cine.play(id, () => { G.mode = 'play'; next(); });
   } };
 }
-function finish(id) { G.mode = 'cine'; S.done = true; delete S.flags['beat.light']; S.lamp = { room: 'l3' }; if (!S.lamps.includes('l3')) S.lamps.push('l3'); saveGame(); Snd.music(id === 'endOld' ? 'lamp' : 'wick'); Cine.play(id, toTitle); }
+function finish(id) {
+  const two = id === 'endQuiet', room = two ? 'q1' : 'l3'; G.mode = 'cine'; S.done = true; if (two) S.done2 = true; delete S.flags[two ? 'beat.quiet' : 'beat.light']; S.lamp = { room }; if (!S.lamps.includes(room)) S.lamps.push(room); saveGame(); Snd.music(id === 'endOld' ? 'lamp' : 'wick'); Cine.play(id, toTitle); }
 
 // ---- Things in rooms --------------------------------------------------
 function useThing(t) {
   if (t.k === 'lamp') {
     const h = G.hero; S.lamp = { room: World.room.id }; if (!S.lamps.includes(World.room.id)) { S.lamps.push(World.room.id); burst(t.x + 18, t.y - 54, 30, ['#ffb45a', '#fff0b0'], 200); } h.hp = maxHearts(); h.phoenix = true; Snd.play('lamp'); ring(t.x + 18, t.y - 54, 120, '#ffb45a', 0.7);
     G.foes = World.room.foes.map(f => new Foe(f.type, f.x, f.y)); saveGame(); Menu.open(M.lamp());
-  } else if (t.k === 'npc') { if (t.who === 'sconce') Talk.start(sconceTalk()); else { const l = tallowTalk(); if (l) Talk.start(l, () => { saveGame(); Menu.open(M.shop()); }); else Menu.open(M.shop()); } }
+  } else if (t.k === 'npc') { if (t.who === 'sconce') Talk.start(sconceTalk()); else if (t.who === 'flint') Talk.start(flintTalk(), saveGame); else { const l = tallowTalk(); if (l) Talk.start(l, () => { saveGame(); Menu.open(M.shop()); }); else Menu.open(M.shop()); } }
   else if (t.k === 'sign') Talk.start([['', t.text]]);
   else if (t.k === 'echo') echoScene();
+  else if (t.k === 'well') useWell();
 }
 function echoScene() { setFlag('echo'); G.mode = 'cine'; Snd.music('title'); Cine.play('queen', () => { G.mode = 'play'; Snd.music('lamp'); saveGame(); }); }
-const canUse = t => t.k === 'lamp' || t.k === 'npc' || t.k === 'sign' || t.k === 'echo';
+const canUse = t => t.k === 'lamp' || t.k === 'npc' || t.k === 'sign' || t.k === 'echo' || (t.k === 'well' && (S.done || World.room.id !== 'wick'));
 function stepThings(dt) {
   const r = World.room, h = G.hero, q = dt * D().espd; G.near = null;
   for (const t of r.things) {
@@ -100,7 +103,7 @@ function stepThings(dt) {
     else if (t.k === 'icicle') { if (t.st === 0 && dx < 46 && h.y > t.y) { t.st = 1; t.t = 0; } if (t.st === 1 && t.t > 0.45) { t.st = 2; t.t = 0; shot('icicle', t.x, t.y + 22, 0, 60, { g: 1100, r: 9, c: '#cfefff', soft: true }); Snd.play('clink'); } if (t.st === 2 && t.t > 4) { t.st = 0; } }
   }
   r.things = r.things.filter(t => t.k !== 'gift' || !t.got);
-  for (const b of r.bouncers) b.t += dt; if (r.shut !== undefined) r.shutT += dt;
+  for (const b of r.bouncers) b.t += dt; for (const q of r.rings) q.t += dt; if (r.shut !== undefined) r.shutT += dt;
   const a = S.ash; if (a && a.room === r.id && !h.dead && Math.hypot(h.cx - a.x, h.cy - a.y) < 34) { S.glims += a.n; S.ash = null; h.flame = Math.min(S.flameMax, h.flame + 45); Snd.play('get'); ring(a.x, a.y, 80, '#7fdcff', 0.6); note(`You got your ${a.n} glims back`); saveGame(); }
   for (const q of r.hints) if (!q.done && h.cx > q.x) { q.done = true; setFlag('hint.' + r.id + q.x); G.notes = G.notes.filter(n => n.big); G.notes.push({ text: In.touch ? q.touch : q.keys, t: -0.2, life: 6 }); }
 }
@@ -113,7 +116,7 @@ function step(dt) {
   if (on && G.near && (In.hit('use') || (!In.touch && !G.upWas && In.up && h.ground))) { G.upWas = true; useThing(G.near); return; } G.upWas = In.up; if (!G.near) In.edge.use = false;
   h.step(dt, on);
   for (const e of G.foes) if (e !== G.boss && !e.gone && Math.abs(e.cx - h.cx) < VW * 0.9 + 100) e.step(dt, h);
-  const b = G.boss; if (b) { if (!b.gone) { if (b.type === 'light') { b.lookX = h.cx - b.cx; b.lookY = h.cy - b.cy; } if (G.lock <= 0 || !G.fight) b.step(dt, h); else b.t += dt; } if (!G.fight && !G.intro && !b.gone && h.ground && (b.type === 'light' ? h.cx > T * 6 : h.cx > T * 7) && !G.trans) bossIntro(); if (b.gone && G.fight) bossDown(); }
+  const b = G.boss; if (b) { if (!b.gone) { if (b.d.eye) { b.lookX = h.cx - b.cx; b.lookY = h.cy - b.cy; } if (G.lock <= 0 || !G.fight) b.step(dt, h); else b.t += dt; } if (!G.fight && !G.intro && !b.gone && h.ground && (b.d.fly ? h.cx > T * 6 : h.cx > T * 7) && !G.trans) bossIntro(); if (b.gone && G.fight) bossDown(); }
   G.foes = G.foes.filter(e => !e.gone); if (b && G.fight && !G.foes.includes(b)) G.foes.push(b);
   stepShots(dt, h); stepZones(dt, h); stepDrops(dt, h); stepParts(dt); stepThings(dt);
   if (G.after) { G.after.t -= dt; if (G.after.t <= 0) { const f = G.after.f; G.after = null; f(); return; } }
@@ -121,7 +124,7 @@ function step(dt) {
     const lose = Math.floor(S.glims * D().lose); if (lose > 0) { S.ash = { room: r.id, x: clamp(h.safe.x + 9, 50, World.pw - 50), y: h.safe.y + 10, n: lose }; S.glims -= lose; } G.fight = false; respawn();
   }
   if (!G.trans && !h.dead) { if (h.cx < 0) { const e = r.exits.find(q => q.side < 0 && Math.abs(q.y * T - h.fy) < 150); if (e) go(e.to, r.id); } else if (h.cx > World.pw) { const e = r.exits.find(q => q.side > 0 && Math.abs(q.y * T - h.fy) < 150); if (e) go(e.to, r.id); } }
-  S.time += dt;
+  G.dim = approach(G.dim || 0, G.fight ? G.dimTo || 0 : 0, dt * 1.6); S.time += dt;
 }
 
 // ---- Drawing ----------------------------------------------------------
@@ -129,7 +132,8 @@ function drawThing(g, t) {
   const R = REG[World.room.reg], T0 = G.t; g.save(); g.translate(t.x, t.y);
   if (t.k === 'lamp') drawLampPost(g, T0, S.lamps.includes(World.room.id), World.room.reg);
   else if (t.k === 'deadlamp') drawLampPost(g, T0, false, 'grove');
-  else if (t.k === 'npc') { g.save(); g.scale(G.hero.cx > t.x ? 1 : t.who === 'tallow' ? 1 : -1, 1); t.who === 'sconce' ? drawSconce(g, T0) : drawTallow(g, T0); g.restore(); }
+  else if (t.k === 'npc') { g.save(); g.scale(G.hero.cx > t.x ? 1 : t.who === 'tallow' ? 1 : -1, 1); t.who === 'sconce' ? drawSconce(g, T0) : t.who === 'flint' ? (g.scale(1.2, 1.2), drawMoth(g, { t: T0 })) : drawTallow(g, T0); g.restore(); }
+  else if (t.k === 'well') drawWell(g, T0, S.done);
   else if (t.k === 'sign') { g.fillStyle = '#5a3a34'; g.fillRect(-3, -24, 6, 24); rrect(g, -22, -42, 44, 22, 3); g.strokeStyle = '#d8b08a'; line(g, 2, -13, -35, 13, -35); line(g, 2, -13, -28, 6, -28); }
   else if (t.k === 'echo') { if (!flag('echo')) drawQueen(g, T0, 0.75 + Math.sin(T0 * 2) * 0.15); else { g.fillStyle = '#c8b088'; for (let i = 0; i < 7; i++) oval(g, -30 + i * 10, -3 - i % 2 * 3, 10, 5, i); } }
   else if (t.k === 'house') { const w = 62, h = 96; g.fillStyle = '#3a2434'; g.beginPath(); g.moveTo(-w, 2); g.quadraticCurveTo(-w * 0.8, -h * 0.6, -w * 0.9, -h); g.lineTo(w * 0.9, -h); g.quadraticCurveTo(w * 0.8, -h * 0.6, w, 2); g.fill(); g.fillStyle = ['#7a3a34', '#5a3a5a', '#6a4a2c'][t.v]; g.beginPath(); g.moveTo(-w * 1.25, -h + 10); g.quadraticCurveTo(-10, -h - 20, 14, -h - 74); g.quadraticCurveTo(26, -h - 20, w * 1.25, -h + 10); g.fill(); g.fillStyle = '#ffc870'; rrect(g, -38, -76, 22, 28, 10); rrect(g, 20, -72, 17, 22, 8); g.fillStyle = '#1a1020'; rrect(g, -13, -50, 27, 52, 13); g.strokeStyle = '#3a2434'; line(g, 2, -27, -76, -27, -48); line(g, 2, -38, -62, -16, -62); glow(g, -27, -62, 50, '#ffb45a', 0.4); glow(g, 28, -61, 40, '#ffb45a', 0.4); }
@@ -150,23 +154,25 @@ function drawWorld(g, dt) {
   drawBackground(g, r.reg, cx, cy, G.t, World.ph);
   g.save(); g.translate(-cx, -cy);
   for (const w of r.winds) { g.strokeStyle = '#ffffff'; const gu = w.gust ? World.gust() : 1; for (let i = 0; i < 26 && gu > 0; i++) { g.globalAlpha = 0.22 * gu; const s = seeded(i), a = s(), b = s(), sp = 0.5 + s(); if (w.fx) { const x = w.x + ((a - G.t * sp * 0.55) % 1 + 1) % 1 * w.w, y = w.y + b * w.h; line(g, 1.5, x, y, x + 60, y - 3); } else { const x = w.x + a * w.w, y = w.y + ((b - G.t * sp * 0.6) % 1 + 1) % 1 * w.h; line(g, 1.5, x, y, x, y + 46); } } g.globalAlpha = 1; }
-  for (const t of r.things) if (['house', 'lamp', 'deadlamp', 'echo', 'sign'].includes(t.k) && Math.abs(t.x - cx - VW / 2) < VW) drawThing(g, t);
+  for (const t of r.things) if (['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well'].includes(t.k) && Math.abs(t.x - cx - VW / 2) < VW) drawThing(g, t);
   for (const s of strips) if (s.x < cx + VW && s.x + s.w > cx) g.drawImage(s.c, s.x, 0, s.w, s.h);
   if (under()) { g.fillStyle = R.deep; g.fillRect(cx - 9, World.ph - 0.5, VW + 18, 60); }
   for (const t of r.things) if (t.k === 'water') { g.fillStyle = r.reg === 'gardens' ? '#1fb0a0' : R.glow; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(t.x, t.y + t.h); for (let x = 0; x <= t.w; x += 16) g.lineTo(t.x + x, t.y + 9 + Math.sin(x * 0.05 + G.t * 2.4) * 3); g.lineTo(t.x + t.w, t.y + t.h); g.fill(); g.strokeStyle = '#d8fff0'; g.globalAlpha = 0.9; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= t.w; x += 16) g.lineTo(t.x + x, t.y + 9 + Math.sin(x * 0.05 + G.t * 2.4) * 3); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.25) part(t.x + rnd(t.w), t.y + 8, { vy: -30, c: '#8affda', life: 0.8, r: 2 }); }
-  for (const m of r.movers) { g.save(); g.translate(m.x, m.y); for (let i = 0; i < m.w / T; i++) drawPlat(g, r.reg, i * T, 0, T, i === 0, i === m.w / T - 1, q => (q * 0.37) % 1); if (r.reg === 'brass' || r.reg === 'lamp') gear(g, m.w / 2, 12, 11, G.t * 3, R.rim, R.deep); g.restore(); }
+  for (const m of r.movers) { g.save(); g.translate(m.x, m.y); if (m.beat) g.globalAlpha = m.off ? 0.16 : m.q > 0.44 ? 0.55 + 0.4 * Math.sin(G.t * 34) : 1; for (let i = 0; i < m.w / T; i++) drawPlat(g, r.reg, i * T, 0, T, i === 0, i === m.w / T - 1, q => (q * 0.37) % 1); if (r.reg === 'brass' || r.reg === 'lamp') gear(g, m.w / 2, 12, 11, G.t * 3, R.rim, R.deep); g.restore(); }
+  for (const q of r.rings) drawRing(g, q, ringNear(h) && r.rings[ringNear(h) - 1] === q && S.ab.step);
   for (const b of r.bouncers) { const q = b.t < 0.5 ? Math.sin(b.t * 30) * Math.exp(-b.t * 7) : 0; g.save(); g.translate(b.x, b.y); g.scale(1 + q * 0.3, 1 - q * 0.45); mushroom(g, 0, 2, 13, 56, '#e0589a', '#8a3a6a'); g.fillStyle = '#ffd0e8'; for (let i = 0; i < 4; i++) oval(g, -16 + i * 11, -23 - (i % 3 ? 5 : 0), 3.4, 2.4); g.restore(); glow(g, b.x, b.y - 20, 44, '#ff8ac0', 0.35); }
   for (const d of r.doors) if (!d.open) { const X = d.x * T, Y = d.y * T, W = d.w * T, H = d.h * T; if (d.k === 'crack') { g.fillStyle = R.rock; g.fillRect(X, Y, W, H); g.strokeStyle = R.top; g.globalAlpha = 0.75; line(g, 2, X + 8, Y, X + W * 0.6, Y + H * 0.3, X + W * 0.3, Y + H * 0.55, X + W * 0.7, Y + H); line(g, 1.5, X + W * 0.6, Y + H * 0.3, X + W, Y + H * 0.4); line(g, 1.5, X + W * 0.3, Y + H * 0.55, X, Y + H * 0.7); g.globalAlpha = 1; } else { g.fillStyle = '#0a0610'; g.fillRect(X + 3, Y, W - 6, H); for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#2a1838' : '#120a1a'; oval(g, X + W / 2 + Math.sin(G.t * 1.5 + i * 2) * W * 0.4, Y + (i + 0.5) * H / 9, W * 0.45, H / 11); } g.strokeStyle = '#ff8a2a'; g.globalAlpha = 0.5 + 0.3 * Math.sin(G.t * 3); g.strokeRect(X + 3, Y, W - 6, H); g.globalAlpha = 1; } }
   if (r.shut !== undefined) for (const e of r.exits) { const X = e.side < 0 ? 0 : World.pw - T, H = 4 * T * (r.shut ? ease(r.shutT * 5) : 1 - ease(r.shutT * 3)); if (H > 1) { g.fillStyle = R.deep; g.fillRect(X, (e.y - 4) * T, T, H); g.fillStyle = R.rim; for (let i = 0; i < 3; i++) g.fillRect(X + 4 + i * 9, (e.y - 4) * T, 4, H); } }
-  for (const t of r.things) if (!['house', 'lamp', 'deadlamp', 'echo', 'sign', 'water'].includes(t.k)) drawThing(g, t);
+  for (const t of r.things) if (!['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well', 'water'].includes(t.k)) drawThing(g, t);
   if (S.ash && S.ash.room === r.id) { const a = S.ash; glow(g, a.x, a.y, 50, '#7fdcff', 0.7); flame(g, a.x, a.y + 10 + Math.sin(G.t * 2) * 3, 15, G.t, '#4a9aff', '#e8f8ff'); }
   for (const e of G.foes) if (Math.abs(e.cx - cx - VW / 2) < VW) e.draw(g); if (G.boss && !G.boss.gone && !G.foes.includes(G.boss)) G.boss.draw(g);
   drawZones(g); drawDrops(g); glow(g, h.cx, h.cy, 105, '#ffb45a', h.dead ? 0 : 0.3); if (!(G.warp > 0.2)) h.draw(g); drawShots(g); drawParts(g);
-  if (G.near && !Talk.on && !Menu.on) { const t = G.near, y = t.y - (t.k === 'lamp' ? 88 : t.who ? 92 : 60) + Math.sin(G.t * 3) * 2; txt(g, { lamp: 'Rest', npc: t.who === 'tallow' ? 'Shop' : 'Talk', sign: 'Read', echo: 'Listen' }[t.k] + (In.touch ? '' : ' (E)'), t.x, y, 15, '#ffe0b0', 'center'); }
+  if (G.near && !Talk.on && !Menu.on) { const t = G.near, y = t.y - (t.k === 'lamp' ? 88 : t.who ? 92 : 60) + Math.sin(G.t * 3) * 2; txt(g, { lamp: 'Rest', npc: t.who === 'tallow' ? 'Shop' : 'Talk', sign: 'Read', echo: 'Listen', well: World.room.id === 'wick' ? 'Climb down' : 'Climb up' }[t.k] + (In.touch ? '' : ' (E)'), t.x, y, 15, '#ffe0b0', 'center'); }
   g.restore();
   // Air, foreground shapes and mood
   const air = R.air, n = 34; for (let i = 0; i < n; i++) { const s = 1 + (i % 5) * 0.35, sp = air === 'snow' ? 46 : air === 'ash' ? 22 : -14, x = (((i * 173 + Math.sin(G.t * 0.7 + i) * 26 - cx * 0.6 * s - (air === 'snow' ? G.t * 40 : 0)) % (VW + 40)) + VW + 40) % (VW + 40) - 20, y = (((i * 97 + G.t * sp * s - cy * 0.6 * s) % (VH + 20)) + VH + 20) % (VH + 20) - 10; g.globalAlpha = air === 'snow' ? 0.8 : 0.3 + 0.35 * Math.sin(G.t * 2 + i); if (g.globalAlpha < 0) g.globalAlpha = 0; g.fillStyle = air === 'ash' ? '#c8b0a8' : air === 'snow' ? '#ffffff' : R.glow; circ(g, x, y, s * 1.1); } g.globalAlpha = 1;
   const fx = -((cx * 1.35) % LW + LW) % LW, fyy = (World.ph - VH - cy) * 1.3; if (fyy < VH && fyy > -VH) { g.globalAlpha = 0.85; for (let x = fx; x < VW; x += LW) g.drawImage(frontLayer, x, fyy + 8, LW, VH); g.globalAlpha = 1; }
+  if (r.dark || G.dim > 0) drawDark(g, cx, cy, r.dark ? 0.93 : G.dim);
   g.drawImage(vignette, 0, 0, VW, VH);
   G.red = Math.max(0, (G.red || 0) - dt * 2.4); if (G.red > 0) { g.globalAlpha = G.red * 0.28; g.fillStyle = '#ff3a1a'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   G.flash = Math.max(0, (G.flash || 0) - dt * 1.4); if (G.flash > 0) { g.globalAlpha = Math.min(1, G.flash); g.fillStyle = '#fff4d8'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
