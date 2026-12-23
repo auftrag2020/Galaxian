@@ -1,0 +1,41 @@
+@font-face { font-family: Title; src: url(fonts/grenze-gotisch-latin-500-normal.woff2); }
+@font-face { font-family: Text; font-weight: 500; src: url(fonts/alegreya-sans-latin-500-normal.woff2); }
+@font-face { font-family: Text; font-weight: 700; src: url(fonts/alegreya-sans-latin-700-normal.woff2); }
+:root { --u: calc(100vh / 400); --ember: #ffb45a; --cream: #ffe9c8; --plum: #1a1020; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #0c0712; color: var(--cream); font: 500 calc(15 * var(--u)) Text, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#cap { position: fixed; left: 0; right: 0; bottom: 0; height: 21%; display: none; align-items: center; justify-content: center; text-align: center; padding: 0 12%; pointer-events: none; }
+#cap.on { display: flex; }
+#cap p { font-size: calc(17 * var(--u)); line-height: 1.35; text-wrap: balance; }
+#skip { position: fixed; top: calc(9 * var(--u)); right: calc(22 * var(--u)); display: none; min-width: calc(70 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u)); font: 700 calc(13 * var(--u)) Text; color: var(--cream); background: #0008; border: 1px solid #ffe9c855; border-radius: 99px; }
+#skip.on { display: block; }
+#talk { position: fixed; left: 50%; bottom: calc(14 * var(--u)); transform: translateX(-50%); width: min(74%, calc(560 * var(--u))); display: none; gap: calc(14 * var(--u)); align-items: center; padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)); background: #140c1aee; border-radius: calc(14 * var(--u)); border: 1px solid #d89a5a66; pointer-events: none; }
+#talk.on { display: flex; }
+#talk canvas { width: calc(74 * var(--u)); height: calc(74 * var(--u)); flex: none; border-radius: calc(9 * var(--u)); background: #2a1932; }
+#talk h3 { font: 500 calc(17 * var(--u)) Title; color: var(--ember); }
+#talk p { font-size: calc(15 * var(--u)); line-height: 1.3; min-height: 2.6em; }
+.menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0a060ecc; }
+.menu.on { display: flex; }
+.menu.title { background: none; justify-content: flex-start; padding-left: 9%; }
+.panel { width: min(90%, calc(500 * var(--u))); max-height: 96%; display: flex; flex-direction: column; }
+.menu.wide .panel { width: min(94%, calc(680 * var(--u))); }
+.menu.title .panel { width: calc(250 * var(--u)); }
+.menu header { text-align: center; padding-bottom: calc(8 * var(--u)); }
+.menu.title header { text-align: left; }
+.menu h1 { font: 500 calc(32 * var(--u))/1.05 Title; color: var(--ember); }
+.menu.title h1 { font-size: calc(68 * var(--u)); line-height: .9; color: #ffd9a0; }
+.menu header p { color: #d8bfa8; line-height: 1.3; }
+#mBody { overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: calc(6 * var(--u)); padding: calc(3 * var(--u)); }
+#mBody.two { display: grid; grid-template-columns: 1fr 1fr; }
+#mBody button { flex: none; display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: calc(42 * var(--u)); padding: calc(5 * var(--u)) calc(14 * var(--u)); text-align: left; font: 700 calc(16 * var(--u)) Text; color: var(--cream); background: #2b1b30f2; border: 1px solid #6a4a5a; border-radius: calc(9 * var(--u)); }
+#mBody button span { flex: 1; } #mBody button small { display: block; font: 500 calc(12.5 * var(--u))/1.2 Text; color: #cbb2a4; }
+#mBody button b { color: var(--ember); white-space: nowrap; }
+#mBody button.sel { background: #5a3324; border-color: var(--ember); }
+#mBody button.cur { outline: calc(2 * var(--u)) solid #ffe9c8; outline-offset: 0; }
+#mBody button[disabled] { opacity: .45; }
+#mBody i.dot { flex: none; width: calc(13 * var(--u)); height: calc(13 * var(--u)); border-radius: 50%; }
+#mBody canvas { width: 100%; border-radius: calc(9 * var(--u)); background: #120a18; }
+#mBody p.txt { line-height: 1.4; padding: calc(4 * var(--u)) calc(8 * var(--u)); }
+#turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 10%; background: #0c0712; font-size: 22px; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
