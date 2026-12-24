@@ -16,7 +16,7 @@ const Scene = {
   update(dt) {
     const s = this.list[this.i]; this.t += dt; const k = clamp(this.t / (s.d || 5), 0, 1), e = ease(k), P = (p, o) => { const a = p[0], b = p[1] || a; o.set(lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e)); };
     if (s.cam) { P(s.cam, G.camPos); P(s.look, G.camLook); } if (s.tick) s.tick(k, dt);
-    for (const n in this.actors) { const a = this.actors[n]; a.t += dt; if (a.pose.speed) { a.phase += dt * 9 * a.pose.speed; } a.rig.root.position.set(a.x, a.y, a.z); a.rig.root.rotation.y = a.yaw; if (a.rig.type === 'human') poseHuman(a.rig, { t: a.t, phase: a.phase, ...a.pose }); }
+    for (const n in this.actors) { const a = this.actors[n]; a.t += dt; if (a.pose.speed) { a.phase += dt * 9 * a.pose.speed; } a.rig.root.position.set(a.x, a.y, a.z); a.rig.root.rotation.y = a.yaw; if (a.rig.type !== 'worm') poseFoe(a.rig, { t: a.t, phase: a.phase, ...a.pose }); }
     if (s.text) { const o = Math.floor(this.shown); this.shown = Math.min(s.text.length, this.shown + dt * 46); if (Math.floor(this.shown) !== o) { UI.caption(s.who, s.text.slice(0, Math.floor(this.shown)), this.shown >= s.text.length); if (s.who && o % 4 === 0) Snd.play('text'); } }
     else if (this.t >= (s.d || 3)) this.next();
   },
@@ -53,14 +53,15 @@ const Story = {
     };
     const m = MARKS[DECOR[id].mark]; Scene.play([
       { d: 5, cam: [at(-26, 24, -34), at(-14, 20, -8)], look: [[m.at[0], 12, Math.max(m.at[1], -80)], [0, 4, 30]], on: () => UI.card(g.name, g.sub) },
-      { d: 4.5, who: 'Wren', cam: [at(7, 5, 88), at(3.5, 3.4, 86)], look: [at(0, 1.4, 74), at(0, 1.4, 72)], text: lines[id], on: () => UI.card(null) },
+      { d: 4.5, who: lines[id] ? 'Wren' : Story2.arrive[id][0], cam: [at(7, 5, 88), at(3.5, 3.4, 86)], look: [at(0, 1.4, 74), at(0, 1.4, 72)], text: lines[id] || Story2.arrive[id][1], on: () => UI.card(null) },
     ], done);
   },
   bossIntro(id, boss, done) {
-    const A = G.world.arena, h = G.hero, L = { mossback: ['Wren', 'The hill has eyes. The hill has EYES!'], worm: ['Wren', "Don't stand still. It hears your feet!"], queen: ['Vintra', 'Hush. The king asked for a long night, and I have made him one.'], titan: ['Vulkar', 'I made the sword that broke the sun. You think a little lamplighter can break me?'], king: ['Vesper', 'Stop there, lamplighter. One more step, and the morning comes.'] }[id];
+    const A = G.world.arena, h = G.hero, L = { mossback: ['Wren', 'The hill has eyes. The hill has EYES!'], worm: ['Wren', "Don't stand still. It hears your feet!"], queen: ['Vintra', 'Hush. The king asked for a long night, and I have made him one.'], titan: ['Vulkar', 'I made the sword that broke the sun. You think a little lamplighter can break me?'], king: ['Vesper', 'Stop there, lamplighter. One more step, and the morning comes.'] }[id] || Story2.boss[id];
     h.x = A.x; h.z = A.z + 12; h.yaw = Math.PI; h.y = gy(h.x, h.z); h.atk = null; h.roll = 0; boss.hidden = false; const b = boss.info, H = boss.height;
     const shots = [{ d: 3.2, cam: [at(A.x + 9, 2, A.z + 6), at(A.x + 6, 2.4, A.z + 4)], look: [[boss.x, boss.y + H * 0.35, boss.z], [boss.x, boss.y + H * 0.62, boss.z]], on: () => { UI.card(b.name, b.sub); Snd.play('roar'); G.shake = 0.6; boss.yaw = 0.3; }, tick: (k, dt) => { boss.t += dt; if (id === 'worm') boss.up = Math.min(1, boss.up + dt * 1.6); boss.cast = k < 0.7 ? 1 : 0; boss.sync(); if (id === 'worm' && k < 0.4) Fx.burst(boss.x, boss.y + 0.4, boss.z, '#e8bd78', 3, 8, 0.4, 0.8); } },
       { d: 4, who: L[0], text: L[1], cam: [at(A.x - 4, 2.2, A.z + 17), at(A.x - 3, 2.1, A.z + 16)], look: [[boss.x, boss.y + H * 0.45, boss.z], [boss.x, boss.y + H * 0.45, boss.z]], on: () => UI.card(null), tick: (k, dt) => { boss.t += dt; boss.cast = 0; boss.sync(); } }];
+    if (id === 'null') Story2.bossMore.forEach(([who, text], i) => shots.push({ d: 4, who, text, on: () => { if (who === 'Nova') Scene.actor('n', calm(novaModel()), A.x + 2, A.z + 13, Math.PI); }, cam: i ? [at(A.x + 3.4, 1.9, A.z + 9.4), at(A.x + 3, 1.8, A.z + 9.8)] : [at(A.x + 3, 2.4, A.z - 3), at(A.x + 2.2, 2.6, A.z - 4)], look: i ? [at(A.x + 1.4, 1.5, A.z + 13), at(A.x + 1.4, 1.5, A.z + 13)] : [[boss.x, boss.y + 3, boss.z], [boss.x, boss.y + 3.2, boss.z]] }));
     if (id === 'king') shots.push(
       { d: 4, who: 'Vesper', text: 'The doctors said that my daughter would not live past sunrise. So I made sure the sun would never rise.', cam: [at(A.x + 3, 2.8, A.z - 3), at(A.x + 2.4, 3, A.z - 4)], look: [[boss.x, boss.y + 3.4, boss.z], [boss.x, boss.y + 3.5, boss.z]] },
       { d: 4, who: 'Wren', text: "Papa. It's me. I've been gone for a long time now. I only stayed so you wouldn't be alone in the dark.", cam: [at(A.x + 2.4, 1.8, A.z + 14.6), at(A.x + 2, 1.8, A.z + 14.2)], look: [at(A.x, 1.7, A.z + 12), at(A.x, 1.8, A.z + 12)] },
@@ -99,7 +100,7 @@ const Story = {
     ], () => { G.wrenAt = null; done(); });
   },
   // What the people in town say. Lines change with how many pieces of the sun you have.
-  elder() { const n = shardCount(); if (S.ended) return [['Elder Isolde', 'Good morning, lamplighter. I will never get tired of saying that.'], ['Elder Isolde', 'The Long Night, by the east wall, still has shadows in it. They make good practice.']]; return [
+  elder() { const n = shardCount(); if (S.ended) return Story2.elder(); return [
     [['Elder Isolde', 'So the lamp picked you. Good. It has better taste than I do.'], ['Elder Isolde', 'Buy something with an edge from Brunna, and something solid from Osric. Then walk through the north gate to Goldmeadow.'], ['Elder Isolde', 'In every land there are three night rifts. Close them all and the thing guarding the sun piece will have to face you.']],
     [['Elder Isolde', 'I saw the sky change. I had forgotten that shadows have colours in them.'], ['Elder Isolde', 'The second piece fell in the Sunscar Desert. Keep moving out there. The sand listens.']],
     [['Elder Isolde', 'Two pieces. The bakers have started arguing about breakfast again. It is wonderful.'], ['Elder Isolde', 'Next is Frostpine. Queen Vintra was a friend of the king, before all this.']],

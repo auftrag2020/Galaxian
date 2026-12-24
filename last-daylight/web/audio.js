@@ -60,6 +60,11 @@ const Snd = (() => {
     boom: t => { noise(fx, t, 0.5, 0.9, 300, 0.6, 'lowpass', 50); tone(fx, 'sine', 110, 32, t, 0.45, 0.7); },
     roar: t => { tone(fx, 'sawtooth', 120, 50, t, 0.9, 0.42, 0.06); tone(fx, 'square', 88, 44, t, 0.9, 0.18, 0.06); noise(fx, t, 0.9, 0.4, 420, 0.6, 'lowpass', 160); },
     warn: t => { tone(fx, 'triangle', 740, 740, t, 0.08, 0.14); tone(fx, 'triangle', 988, 988, t + 0.08, 0.1, 0.14); },
+    laser: t => tone(fx, 'square', 1250, 320, t, 0.09, 0.06),
+    beam: t => { tone(fx, 'sawtooth', 900, 90, t, 0.45, 0.3); tone(fx, 'square', 1350, 140, t, 0.35, 0.12); noise(fx, t, 0.35, 0.4, 1400, 0.6, 'lowpass', 200); },
+    glitch: t => [880, 330, 1320, 220, 660].forEach((f, i) => tone(fx, 'square', f, f, t + i * 0.035, 0.035, 0.09)),
+    bonk: t => { tone(fx, 'triangle', 420, 130, t, 0.13, 0.4); noise(fx, t, 0.06, 0.3, 900, 0.8); },
+    gold: t => [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tone(fx, 'square', hz(72 + n), hz(72 + n), t + i * 0.07, 0.12, 0.1)),
     shoot: t => tone(fx, 'square', 460, 180, t, 0.13, 0.1),
     shatter: t => { noise(fx, t, 0.7, 0.8, 3200, 0.5, 'highpass', 900); [24, 19, 15, 10].forEach((n, i) => tone(fx, 'triangle', hz(66 + n), hz(60 + n), t + i * 0.05, 0.6, 0.14)); },
     chest: t => [0, 5, 9, 12].forEach((n, i) => tone(fx, 'triangle', hz(67 + n), hz(67 + n), t + i * 0.09, 0.5, 0.22)),
@@ -78,6 +83,11 @@ const Snd = (() => {
     citadel: { bpm: 84, root: 46, chords: [[0, 3, 7, 12], [-4, 0, 3, 7], [1, 5, 8, 12], [-5, -1, 2, 7]], seed: 140, lead: 'triangle', arp: 'sine', dens: 0.42, drum: 1 },
     boss:    { bpm: 144, root: 45, chords: [[0, 3, 7, 12], [-4, 0, 3, 8], [-2, 2, 5, 10], [-5, -1, 2, 7]], seed: 223, lead: 'sawtooth', arp: 'square', dens: 0.6, drum: 2 },
     final:   { bpm: 156, root: 43, chords: [[0, 3, 7, 12], [1, 5, 8, 13], [-4, 0, 3, 8], [-1, 2, 5, 11]], seed: 341, lead: 'sawtooth', arp: 'square', dens: 0.65, drum: 2 },
+    glitch:  { bpm: 118, root: 48, chords: [[0, 4, 7, 11], [-4, 0, 3, 8], [-7, -3, 0, 5], [-2, 1, 5, 10]], seed: 512, lead: 'square', arp: 'square', dens: 0.46, drum: 1 },
+    hive:    { bpm: 100, root: 45, chords: [[0, 3, 7, 10], [1, 5, 8, 12], [-4, 0, 3, 7], [-2, 1, 5, 8]], seed: 588, lead: 'triangle', arp: 'square', dens: 0.44, drum: 2 },
+    null:    { bpm: 90, root: 50, chords: [[0, 3, 7, 14], [-4, 0, 3, 10], [-7, -4, 0, 5], [-5, -2, 2, 7]], seed: 640, lead: 'square', arp: 'sine', dens: 0.4, drum: 1 },
+    siege:   { bpm: 138, root: 47, chords: [[0, 3, 7, 12], [-2, 2, 5, 10], [-4, 0, 3, 8], [-2, 2, 5, 9]], seed: 701, lead: 'square', arp: 'triangle', dens: 0.6, drum: 2 },
+    fair:    { bpm: 126, root: 55, chords: [[0, 4, 7, 12], [-3, 0, 4, 9], [-7, -3, 0, 5], [-5, -1, 2, 7]], seed: 777, lead: 'square', arp: 'triangle', dens: 0.62, drum: 1 },
     dawn:    { bpm: 72, root: 55, chords: [[0, 4, 7, 14], [-7, -3, 0, 7], [-3, 0, 4, 9], [-5, 0, 2, 7]], seed: 402, lead: 'sine', arp: 'triangle', dens: 0.48 },
   };
   function tune(s) {

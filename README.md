@@ -6,7 +6,7 @@
 
 > A fourth game, **Emberwing** (a story adventure in the style of Silksong, in two parts, with cutscenes, bosses and a difficulty you can change at any time), is in the [`emberwing`](emberwing/) folder. [Download Emberwing.apk](https://github.com/auftrag2020/Galaxian/raw/main/emberwing/download/Emberwing.apk).
 
-> A fifth game, **Last Daylight** (a 3D adventure where you buy weapons and armour, beat five bosses and save the world), is in the [`last-daylight`](last-daylight/) folder. [Download LastDaylight.apk](https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight.apk).
+> A fifth game, **Last Daylight** (a 3D adventure where you buy weapons and armour, beat eight bosses, play fair games for coins and save the world twice), is in the [`last-daylight`](last-daylight/) folder. [Download LastDaylight.apk](https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight.apk).
 
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 
