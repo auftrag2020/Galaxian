@@ -70,6 +70,9 @@ const Snd = (() => {
     chest: t => [0, 5, 9, 12].forEach((n, i) => tone(fx, 'triangle', hz(67 + n), hz(67 + n), t + i * 0.09, 0.5, 0.22)),
     ui: t => tone(fx, 'triangle', 620, 740, t, 0.06, 0.15),
     text: t => tone(fx, 'sine', 440 + Math.random() * 60, 420, t, 0.03, 0.05),
+    pen: t => noise(fx, t, 0.035, 0.1, 3800, 2.2),
+    page: t => { noise(fx, t, 0.3, 0.45, 1200, 0.6, 'bandpass', 4200); noise(fx, t + 0.16, 0.12, 0.25, 700, 0.8); },
+    cannon: t => { noise(fx, t, 0.16, 0.4, 420, 0.7, 'lowpass', 90); tone(fx, 'triangle', 190, 60, t, 0.14, 0.32); },
     dead: t => [0, -3, -7, -12].forEach((n, i) => tone(fx, 'triangle', hz(60 + n), hz(60 + n), t + i * 0.22, 0.8, 0.3)),
   };
   // Songs: a chord loop, an arpeggio shape and a fixed tune picked with a seed.
@@ -88,6 +91,12 @@ const Snd = (() => {
     null:    { bpm: 90, root: 50, chords: [[0, 3, 7, 14], [-4, 0, 3, 10], [-7, -4, 0, 5], [-5, -2, 2, 7]], seed: 640, lead: 'square', arp: 'sine', dens: 0.4, drum: 1 },
     siege:   { bpm: 138, root: 47, chords: [[0, 3, 7, 12], [-2, 2, 5, 10], [-4, 0, 3, 8], [-2, 2, 5, 9]], seed: 701, lead: 'square', arp: 'triangle', dens: 0.6, drum: 2 },
     fair:    { bpm: 126, root: 55, chords: [[0, 4, 7, 12], [-3, 0, 4, 9], [-7, -3, 0, 5], [-5, -1, 2, 7]], seed: 777, lead: 'square', arp: 'triangle', dens: 0.62, drum: 1 },
+    moth:    { bpm: 82, root: 45, chords: [[0, 3, 7, 14], [-4, 0, 3, 7], [-2, 2, 5, 10], [-5, -2, 2, 7]], seed: 811, lead: 'triangle', arp: 'sine', dens: 0.44, drum: 1 },
+    tank:    { bpm: 128, root: 41, chords: [[0, 3, 7, 12], [-2, 1, 5, 10], [-4, 0, 3, 8], [-5, -1, 2, 7]], seed: 845, lead: 'square', arp: 'square', dens: 0.42, drum: 2 },
+    lodge:   { bpm: 134, root: 53, chords: [[0, 4, 7, 9], [-3, 1, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5]], seed: 872, lead: 'triangle', arp: 'triangle', dens: 0.6, drum: 1 },
+    blank:   { bpm: 60, root: 52, chords: [[0, 4, 7, 14], [-3, 0, 4, 11], [-7, -3, 0, 7], [-5, 0, 2, 7]], seed: 903, lead: 'sine', arp: 'sine', dens: 0.26 },
+    narr:    { bpm: 148, root: 46, chords: [[0, 3, 7, 11], [-4, 0, 3, 8], [1, 5, 8, 13], [-1, 2, 5, 11]], seed: 931, lead: 'sawtooth', arp: 'triangle', dens: 0.62, drum: 2 },
+    flip:    { bpm: 168, root: 55, chords: [[0, 4, 7, 12], [2, 5, 9, 14], [-3, 0, 4, 9], [-1, 2, 7, 11]], seed: 966, lead: 'square', arp: 'square', dens: 0.66, drum: 2 },
     dawn:    { bpm: 72, root: 55, chords: [[0, 4, 7, 14], [-7, -3, 0, 7], [-3, 0, 4, 9], [-5, 0, 2, 7]], seed: 402, lead: 'sine', arp: 'triangle', dens: 0.48 },
   };
   function tune(s) {

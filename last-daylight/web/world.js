@@ -43,6 +43,7 @@ const DECOR = {
   glitch: { solid: [['boxtree', 80, 0.9, 0.8, 1.5], ['oak', 44, 0.7, 0.8, 1.4], ['blocks', 34, 1.1, 0.7, 1.5], ['pylon', 26, 0.6, 0.8, 1.3]], grass: ['#4fb078', '#7ae0a0', 1800], mark: 'screen' },
   hive: { solid: [['ribs', 70, 0.9, 0.8, 1.8], ['egg', 54, 1.1, 0.7, 1.4], ['hull', 22, 1.5, 0.9, 1.6], ['rock', 24, 1, 0.7, 1.6]], grass: ['#a85a9a', '#d88ab8', 900], mark: 'crash' },
   mother: { solid: [['pylon', 40, 0.6, 0.9, 1.6], ['blocks', 34, 1.1, 0.7, 1.6], ['oak', 12, 0.7, 0.8, 1.2], ['pine', 12, 0.7, 0.8, 1.3], ['cactus', 10, 0.6, 0.8, 1.2], ['house', 5, 3.4, 0.8, 1]], grass: ['#3f5fb0', '#5cf2e0', 500], mark: 'hole' },
+  lastpage: { solid: [], grass: ['#c8b890', '#b8a880', 0] },
   arena: { solid: [['shardrock', 16, 0.8, 0.8, 1.6]], grass: ['#8a7ac0', '#b8a0e8', 200] },
 };
 const MARKS = {
@@ -90,10 +91,11 @@ class World {
       this.riftAt = [[-46 * m, 34], [50 * m, 6], [-38 * m, -26]];
       this.chestAt = [[66 * m, 48], [-78 * m, -8], [18 * m, -22], [70 * m, -40]];
       this.cageAt = [[-66 * m, 62], [38 * m, -38]];
+    } else if (id === 'lastpage') { this.spawn = [0, 13]; this.riftAt = []; this.chestAt = []; this.cageAt = []; this.arena = { x: 0, z: 0, r: 22 };
     } else { this.spawn = id === 'town' ? [0, 13] : [0, 0]; this.riftAt = []; this.chestAt = []; this.cageAt = []; this.arena = null; }
     this.flat = [[...this.spawn, 11], ...this.riftAt.map(p => [...p, 13]), ...this.chestAt.map(p => [...p, 4]), ...this.cageAt.map(p => [...p, 7])];
     if (this.arena) this.flat.push([this.arena.x, this.arena.z, this.arena.r + 3]);
-    if (id === 'town') this.flat = [[0, 0, 40]]; if (id === 'arena') this.flat = [[0, 0, 40]];
+    if (id === 'town') this.flat = [[0, 0, 40]]; if (id === 'arena' || id === 'lastpage') this.flat = [[0, 0, 40]];
     const P = this.riftAt; this.paths = this.isLand ? [[this.spawn, P[0]], [this.spawn, P[1]], [P[0], P[2]], [P[1], P[2]], [P[2], [0, -46]], [P[1], [0, -46]]] : id === 'town' ? [[[0, 40], [0, -30]], [[-14, 31], [14, 31]], [[-15, -6], [15, -6]], [[-15, 9], [15, 9]]] : [];
     this.level = g.edge === 'lava' ? -2.4 : id === 'meadow' || id === 'frost' ? -2.9 : -99;
     this.buildTerrain(); this.buildSky(); this.buildDecor();
@@ -180,7 +182,7 @@ class World {
   place(parts, x, z, ry = 0, s = 1, y = null, mat) { const o = mk(parts, mat); o.position.set(x, y === null ? this.height(x, z) : y, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   clear(x, z, pad) { // true when nothing important is here
     if (this.pathDist(x, z) < 2.6 + pad) return false;
-    if (this.id === 'town' && ((z > 25 && Math.abs(x) < 21) || dist2(x, z, 28, 23) < 8 || dist2(x, z, 32, 6) < 6)) return false; // the fair, the crashed ship and the arch
+    if (this.id === 'town' && ((z > 25 && Math.abs(x) < 21) || dist2(x, z, 28, 23) < 8 || dist2(x, z, 32, 6) < 6 || dist2(x, z, -13.5, -17) < 5)) return false; // the fair, the crashed ship, the arch and the big book
     for (const [fx, fz, fr] of this.flat) if (dist2(x, z, fx, fz) < (this.id === 'town' ? 30 : this.id === 'arena' ? 27 : fr * 0.92) + pad) return false;
     return this.level < -50 || this.height(x, z) > this.level + 0.5;
   }
@@ -207,7 +209,7 @@ class World {
       if (this.g.edge === 'void') this.place([['cone', [26, 40, 9], [0, -20, 0], '#3a3358', { r: [Math.PI, 0, 0], s: [1.1, 1, 0.5] }]], m.at[0], m.at[1] - 3, 0, 1, y).castShadow = false;
     }
     if (this.arena) { // a ring of markers around the boss's ground
-      const pr = { meadow: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon' }[this.id], l = [];
+      const pr = { meadow: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon', lastpage: 'column' }[this.id], l = [];
       for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + 0.17; if (Math.abs(angDiff(a, 0)) < 0.3) continue; const x = this.arena.x + Math.sin(a) * 26, z = this.arena.z + Math.cos(a) * 26; l.push([x, this.height(x, z) - 0.2, z, a, pr === 'mesa' ? 0.7 : 1.5]); this.addSolid(x, z, 1.3); }
       inst(PROPS[pr], l, true);
     }

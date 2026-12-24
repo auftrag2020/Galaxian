@@ -1,6 +1,6 @@
 # Last Daylight
 
-A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning. Then, in Chapter 2, another game falls out of the sky.
+A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning. Then, in Chapter 2, another game falls out of the sky. In Chapter 3, the story itself turns on you.
 
 It is a WebGL game (drawn with [three.js](https://threejs.org)) wrapped in a small Android app. It lives in its own folder, separate from the other four games in this repository.
 
@@ -52,6 +52,20 @@ Chapter 2 starts once the sun is whole again. Saves that finished version 1.0 ca
 | The second attack | Five waves, with Nova and Vesper at your side |
 | The Dead Channel | Null (three phases, one of them inside the old arcade cabinet, then the ending) |
 
+### Chapter 3: The One Who Tells It
+
+*This part gives the surprise away.* Chapter 3 starts once Chapter 2 is finished: talk to Elder Isolde, then look at the big book behind the weapon shop. The narrator who has told the whole story does not want it to end, so it rewrites the game. Every page of the book is a different kind of game, and each one borrows from another game in this repository.
+
+| Page | What it is |
+| --- | --- |
+| The Moth in the Dark | A side-scroller with Cinder from Emberwing. The words the narrator writes are solid, and some do what they say |
+| The Iron Ring | A tank battle like Iron Circle, where the rules keep changing |
+| The Hotel of Monsters | A hotel like Lucky Lodge. The guests are the bosses you have beaten |
+| The Blank Page | Only text, and choices |
+| The Last Page | The Narrator, who changes the game five times during the fight, then the ending |
+
+Hearts on the pages depend on the difficulty, from 4 on Extra Hard to 10 on Highkey Easy. Finished pages can be read again for coins.
+
 Each land also hides four chests and two caged villagers. People you free move to Lanternhold.
 
 ## Lanternhold
@@ -59,11 +73,13 @@ Each land also hides four chests and two caged villagers. People you free move t
 - **Weapons:** 13 weapons in 6 classes (sword, hammer, daggers, spear, bow, staff), each class with its own special attack. Some burn, freeze, or throw lightning.
 - **Armour:** 7 suits with helmets, and 4 shields. You see it on your hero before you buy. A matching helmet and suit give a set bonus.
 - **Charms and potions:** 7 charms with different effects.
-- **Upgrades:** weapons, armour and shields go up to +5.
+- **Upgrades:** weapons, armour and shields go up to +5, and up to +10 once Chapter 2 is finished.
 - **Bounty board:** hunts for extra coins.
-- **The Long Night:** endless waves, once you have one piece of the sun.
+- **The Long Night:** waves of enemies, once you have one piece of the sun. You choose the starting wave, from 1 to 1000, and the night ends after wave 1100. Every wave is stronger than the one before and pays more. Wave 1000 is meant to be practically impossible. The numbers are in `NIGHT` in `chapter3.js`.
 
 - **Nova's Workshop** (Chapter 2): 8 more weapons with 2 new classes (blaster and star disc), 3 suits with helmets, the Force Field, 3 charms, and upgrades for the street lamps that defend the town.
+
+- **Chapter 3:** 3 more weapons in Nova's Workshop, and 3 weapons, a suit with a helmet and a charm that you win from the big book.
 
 New gear goes on sale each time you win back a piece of the sun, and as Chapter 2 goes on.
 
@@ -108,7 +124,7 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 ## Layout
 
-- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
 - `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
 - `app/` holds the Android WebView wrapper.
 - `download/` holds the ready-to-install APK.

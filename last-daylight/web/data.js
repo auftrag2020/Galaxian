@@ -45,6 +45,13 @@ const ITEMS = {
   quasar:      { slot: 'weapon', name: 'Quasar Bow',      cls: 'bow',    dmg: 292, price: 8800, need: 7, el: 'storm', col: ['#c6a5ff', '#2b2f6a', '#6fe8ff'], text: 'Strung with a comet tail.' },
   bothworlds:  { slot: 'weapon', name: 'Edge of Both Worlds', cls: 'sword', dmg: 305, price: 11500, need: 7, el: 'sun', col: ['#dffcff', '#2b4fa8', '#ffe27a'], text: 'Half sunlight, half starlight.' },
 
+  match:       { slot: 'weapon', name: "Cinder's Match", cls: 'spear',  dmg: 335, price: 9000, need: 99, prize: 'Finish the first page of the big book', c3: 1, el: 'fire', col: ['#ffa030', '#d8a860', '#8a2f24'], text: 'Very big, for a match. It never burns down.' },
+  inkbrush:    { slot: 'weapon', name: 'Ink Brush',       cls: 'staff',  dmg: 345, price: 14500, need: 8, el: 'storm', col: ['#2b1f3a', '#8a5f3c', '#7a5cff'], text: 'Write something. It happens.' },
+  papercut:    { slot: 'weapon', name: 'Paper Cuts',      cls: 'dagger', dmg: 326, price: 14000, need: 8, el: 'frost', col: ['#fff8e8', '#5c2347', '#ffcf4a'], text: 'Everybody knows how much these hurt.' },
+  roundel:     { slot: 'weapon', name: 'Hotel Dinner Plate', cls: 'disc', dmg: 350, price: 14500, need: 8, el: 'glitch', col: ['#f4f0ff', '#c4483c', '#ffe27a'], text: 'Please return it to the kitchen.' },
+  pencil:      { slot: 'weapon', name: 'The Eleventh Pencil', cls: 'sword', dmg: 352, price: 12000, need: 99, prize: 'Finish the blank page of the big book', c3: 1, el: 'sun', col: ['#ffd23c', '#ff9ad0', '#2b1f3a'], text: 'It has bite marks.' },
+  lastword:    { slot: 'weapon', name: 'The Last Word',   cls: 'hammer', dmg: 385, price: 16000, need: 99, prize: 'Beat the Narrator', c3: 1, el: 'sun', col: ['#ffd98a', '#5c2347', '#ff8a6a'], text: 'You always wanted to have it.' },
+
   travelhood:  { slot: 'helm', set: 'travel', name: "Traveller's Hood", def: 2,  price: 0,    need: 0, text: 'Keeps the rain off.' },
   travelcoat:  { slot: 'body', set: 'travel', name: "Traveller's Coat", def: 4,  price: 0,    need: 0, text: 'Patched at both elbows.' },
   scouthood:   { slot: 'helm', set: 'scout',  name: 'Scout Mask',       def: 6,  price: 90,   need: 0, text: 'Light leather and a green scarf.' },
@@ -67,6 +74,9 @@ const ITEMS = {
   starhelm:    { slot: 'helm', set: 'star',   name: 'Starforged Helm',  def: 88,  price: 5600, need: 7, text: 'A small sky, just for you.' },
   starplate:   { slot: 'body', set: 'star',   name: 'Starforged Plate', def: 150, price: 8400, need: 7, text: 'Osric and Nova made it together. They argued the whole time.' },
 
+  tankhelm:    { slot: 'helm', set: 'tank',   name: 'Turret Helm',      def: 98,  price: 8000,  need: 99, prize: 'Finish the tank page of the big book', c3: 1, text: 'Turns all the way round. Try not to.' },
+  tankplate:   { slot: 'body', set: 'tank',   name: 'Tank Plate',       def: 168, price: 12000, need: 99, prize: 'Finish the tank page of the big book', c3: 1, text: 'It has its own headlights.' },
+
   buckler:     { slot: 'shield', name: 'Oak Buckler',   def: 4,  guard: 12, price: 100,  need: 0, col: ['#8a5f38', '#b9b4a4'], text: 'Blocks one hit every 12 seconds.' },
   kiteshield:  { slot: 'shield', name: 'Kite Shield',   def: 10, guard: 10, price: 380,  need: 1, col: ['#2f5a8a', '#dfe6ee'], text: 'Blocks one hit every 10 seconds.' },
   mirror:      { slot: 'shield', name: 'Mirror Shield', def: 18, guard: 8,  price: 860,  need: 2, reflect: 1, col: ['#a8ecff', '#f3fbff'], text: 'Blocks one hit every 8 seconds. Blocked shots fly back.' },
@@ -84,6 +94,7 @@ const ITEMS = {
   magnet:      { slot: 'charm', name: 'Coin Magnet',   price: 1500, need: 5, icon: '#ff3b3b', text: 'Coins fly to you from far away, and you find 40% more.' },
   wingman:     { slot: 'charm', name: 'Wingman Drone', price: 3200, need: 5, icon: '#3aa0ff', text: 'A little ship flies beside you and shoots.' },
   phoenix:     { slot: 'charm', name: 'Phoenix Core',  price: 5200, need: 7, icon: '#ffa030', text: 'Get back up once per visit to a land, with half your health.' },
+  roomkey:     { slot: 'charm', name: 'Room Key', price: 0, need: 99, prize: 'Finish the hotel page of the big book', c3: 1, icon: '#ffcf4a', text: 'Potions heal you completely, and you get 40 more health.' },
   medal:       { slot: 'charm', name: "Champion's Medal", price: 0, need: 99, prize: 'Win gold in all 4 fair games', icon: '#ffcf4a', text: '10% more damage, 30 more health and 25% more coins.' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
@@ -98,9 +109,10 @@ const SETS = {
   pilot:  { name: 'Pilot set',  text: 'Set bonus: your special attack recharges 25% faster' },
   hive:   { name: 'Hive set',   text: 'Set bonus: enemies that hit you get hurt too' },
   star:   { name: 'Starforged set', text: 'Set bonus: 15% more damage, and dodging leaves a burst of light' },
+  tank:  { name: 'Tank set',   text: 'Set bonus: all hits hurt you 20% less' },
 };
-const MAX_UP = 5;
-const upCost = it => Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + (S.own[it.id] || 0) * 0.55) / 5) * 5;
+const maxUp = () => S.ended2 ? 10 : 5; // the last five cost a lot, for coins from the Long Night
+const upCost = it => { const n = S.own[it.id] || 0; return Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + n * 0.55) * (n > 4 ? Math.pow(1.7, n - 4) : 1) / 5) * 5; };
 const itemDmg = (it, up = S.own[it.id] || 0) => it.dmg * (1 + up * 0.13);
 const itemDef = (it, up = S.own[it.id] || 0) => Math.round(it.def * (1 + up * 0.12) + up);
 
@@ -167,6 +179,8 @@ const REGIONS = {
   mother: { name: 'The Dead Channel', sub: 'The place between the worlds', tier: 8, R: 92, seed: 108, song: 'null', edge: 'void', amp: 3, pixel: 1,
     ground: ['#262a5c', '#30367a', '#4fd0d8', '#1a1a40'], top: ['#04040f', '#2a2f7a'], hor: ['#1f6a7a', '#5cc8d8'], fog: ['#101438', '#4a6ab0'], sun: ['#8ab8ff', '#dff8ff'], power: [1.8, 2.8], tear: 1,
     foes: ['commander', 'lancer', 'copyknight', 'bomber', 'weaver'], boss: 'null', people: ['A very lost postman', 'Juno from Vesta-9'] },
+  lastpage: { name: 'The Last Page', sub: 'There is nothing after this one', tier: 8, R: 34, seed: 131, song: 'narr', edge: 'void', amp: 0,
+    ground: ['#d8c8a4', '#e8dcc0', '#f4ecd8', '#8a7a94'], top: ['#1a1030', '#4aa3e8'], hor: ['#7a3a4a', '#ffe2a8'], fog: ['#3a2440', '#e8dcc8'], sun: ['#ffd0a0', '#fff0cc'], power: [1.5, 2.4], boss: 'narrator' },
   arena: { name: 'The Long Night', sub: 'How many waves can you hold?', tier: 1, R: 34, seed: 71, song: 'boss', edge: 'void', amp: 0,
     ground: ['#6a6288', '#7d739c', '#a294b8', '#3a3358'], top: ['#0a0a24', '#0a0a24'], hor: ['#7a3f6c', '#7a3f6c'], fog: ['#2c2050', '#2c2050'], sun: ['#c8a8ff', '#c8a8ff'], power: [2.2, 2.2] },
 };
@@ -184,6 +198,7 @@ const BOSSES = {
   gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 2600, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
   hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 3600, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
   null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 6000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
+  narrator:  { name: 'The Narrator',      sub: 'The one who tells it',         hp: 620000, dmg: 420, xp: 8000, coins: 9000, spd: 4.4, r: 1.7, moves: [['wordrain', 'sentence', 'fullstop', 'dots'], ['crossout', 'lavafloor', 'castof'], ['nova']] },
 };
 const xpNeed = l => Math.round(45 * Math.pow(l, 1.42));
 const MAX_LVL = 45;

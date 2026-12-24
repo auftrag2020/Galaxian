@@ -34,17 +34,19 @@ const Mini = {
   },
   // ---- running a game ----
   start(id, o = {}) {
-    G.fade(o.boss ? 'PLAYER TWO WANTS TO PLAY' : GAMES[id].name, () => {
-      this.id = id; this.o = o; this.on = true; G.mode = 'mini'; Input.reset(); document.body.classList.add('mini'); this.score = 0; this.lives = 3; this.time = o.boss ? 45 : GAMES[id].time; this.t = 0; this.ready = 2.2; this.over = 0; this.streak = 0; this.px = this.dx = 0; this.keys = {}; this.items = []; this.bits = []; this.pops = []; this.ptr = null;
-      const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400); this.sun = new THREE.DirectionalLight('#fff2d8', 2.6); this.sun.position.set(-4, 9, 6); s.add(new THREE.HemisphereLight('#e4e8ff', '#7a6a8a', 2), this.sun); this.g = STAGES[id]; this.g.init(this); this.cam.updateProjectionMatrix(); $('mini').hidden = false; $('miniQuit').hidden = !!o.boss; Snd.music(o.boss ? 'final' : id === 'cabinet' ? 'siege' : 'fair'); this.msg(o.boss ? 'Beat the wave!' : 'Get ready'); this.hud();
+    const P = PAGES[id], story = !GAMES[id]; G.fade(story ? o.boss ? '' : P.name : o.boss ? 'PLAYER TWO WANTS TO PLAY' : GAMES[id].name, () => {
+      for (const k in this) if (!MINI_KEYS.has(k)) delete this[k]; // nothing may be left over from the last game
+      this.id = id; this.story = story; this.hits = 0; this.status = ''; this.shake = 0; UI.close(); UI.toastClear(); this.o = o; this.on = true; G.mode = 'mini'; Input.reset(); document.body.classList.add('mini'); this.score = 0; this.lives = !story ? 3 : id === 'flip' ? 5 : maxHearts(); this.time = story ? 1 : o.boss ? 45 : GAMES[id].time; this.t = 0; this.ready = ['blank', 'title'].includes(id) ? 0.3 : story ? 1.2 : 2.2; this.over = 0; this.streak = 0; this.px = this.dx = 0; this.keys = {}; this.items = []; this.bits = []; this.pops = []; this.ptr = null;
+      const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400); this.sun = new THREE.DirectionalLight('#fff2d8', 2.6); this.sun.position.set(-4, 9, 6); this.hemi = new THREE.HemisphereLight('#e4e8ff', '#7a6a8a', 2); s.add(this.hemi, this.sun); this.g = STAGES[id]; if (this.g.pad) document.body.classList.add('pad', this.g.pad); this.g.init(this); this.cam.updateProjectionMatrix(); $('mini').hidden = false; $('miniQuit').hidden = !!o.boss; Snd.music(story ? (P ? P.song : id === 'flip' ? 'flip' : 'title') : o.boss ? 'final' : id === 'cabinet' ? 'siege' : 'fair'); this.msg(story ? { moth: o.boss ? 'Smash the word!' : '', tanks: o.boss ? 'Four of them!' : '', lodge: o.boss ? 'Serve five!' : '', flip: 'Get ready!' }[id] || '' : o.boss ? 'Beat the wave!' : 'Get ready'); this.hud();
     });
   },
   add(m, x = 0, y = 0, z = 0) { m.position.set(x, y, z); this.scene.add(m); return m; },
   msg(t) { const m = $('miniMsg'); m.textContent = t; m.style.opacity = t ? 1 : 0; },
-  hud() { UI.set('miniScore', this.o.boss ? '' : String(this.score)); UI.set('miniTime', Math.ceil(Math.max(0, this.time)) + ' s'); UI.set('miniLives', this.g.lives && !this.o.boss ? '<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 7.600A5.200 5.200 0 0 1 12 5.500a5.200 5.200 0 0 1 10 2.100C22 11.500 19 15 12 21z"/></svg>'.repeat(Math.max(0, this.lives)) : this.streak > 1 ? this.streak + ' in a row' : ''); },
+  hud() { UI.set('miniScore', this.o.boss || this.story ? '' : String(this.score)); UI.set('miniTime', this.story ? this.status || '' : Math.ceil(Math.max(0, this.time)) + ' s'); UI.set('miniLives', this.g.lives && (this.story || !this.o.boss) ? '<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 7.600A5.200 5.200 0 0 1 12 5.500a5.200 5.200 0 0 1 10 2.100C22 11.500 19 15 12 21z"/></svg>'.repeat(Math.max(0, this.lives)) : this.streak > 1 ? this.streak + ' in a row' : ''); },
   gain(n, x, y, z, col) { this.score = Math.max(0, this.score + n); this.pops.push({ x, y, z, t: (n > 0 ? '+' : '') + n, c: col || (n > 0 ? '#ffe27a' : '#ff7d6b'), a: 0 }); },
   burst(x, y, z, cols, n = 10, sp = 5, size = 0.2) { for (let i = 0; i < n && this.bits.length < 160; i++) { const m = mk([['box', [1, 1, 1], [0, 0, 0], pick(cols), { glow: true }]]), a = rnd(TAU), u = rnd(-0.5, 1); m.scale.setScalar(size * rnd(0.6, 1.3)); this.add(m, x, y, z); this.bits.push({ m, vx: Math.cos(a) * sp * rnd(0.3, 1), vy: u * sp, vz: Math.sin(a) * sp * rnd(0.3, 1), t: 0 }); } },
-  hurt() { this.lives--; this.shake = 0.5; Snd.play('hurt'); if (!this.o.boss && this.lives <= 0) this.time = 0; },
+  win() { if (this.won) return; this.won = true; this.over = this.id === 'title' ? 2.6 : 2; this.msg(this.o.boss || this.id === 'blank' ? '' : 'Page finished'); Snd.play('level'); },
+  hurt() { if (this.over) return; this.lives--; this.hits++; this.shake = 0.5; Snd.play('hurt'); if (this.story) { if (this.lives <= 0) { Snd.play('dead'); this.g.retry(this); this.lives = maxHearts(); } return; } if (!this.o.boss && this.lives <= 0) this.time = 0; },
   spot(x, y, z) { _v.set(x, y, z).project(this.cam); return [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight]; },
   // The thing nearest to the finger, if the finger is close enough to it.
   pickAt(px, py, list, r) { let b = null, bd = 1e9; for (const o of list) { const p = this.spot(o.m.position.x, o.m.position.y + (o.hy || 0), o.m.position.z), q = this.spot(o.m.position.x + (o.hr || 0.6), o.m.position.y + (o.hy || 0), o.m.position.z), R = Math.max(r, Math.abs(q[0] - p[0]) * 1.35), d = Math.hypot(p[0] - px, p[1] - py); if (d < R && d < bd) { bd = d; b = o; } } return b; },
@@ -54,9 +56,9 @@ const Mini = {
   key(code, on) { this.keys[code] = on; if (!on || !this.g.swipe || this.ready > 0) return; if (['ArrowLeft', 'KeyA'].includes(code)) this.g.swipe(this, -1, 0); if (['ArrowRight', 'KeyD'].includes(code)) this.g.swipe(this, 1, 0); if (['ArrowUp', 'KeyW', 'Space'].includes(code)) this.g.swipe(this, 0, 1); },
   step(dt) {
     this.t += dt; if (this.ready > 0) { this.ready -= dt; if (this.ready <= 0) { this.msg(''); Snd.play('level'); } }
-    else if (!this.over) { this.time -= dt; this.g.step(this, dt); if (this.time <= 0) { this.over = 1.7; this.msg(this.o.boss ? 'STAGE CLEAR' : this.lives <= 0 ? 'Game over' : "Time's up!"); Snd.play(this.lives <= 0 && !this.o.boss ? 'dead' : 'gold'); } }
+    else if (!this.over) { if (!this.story) this.time -= dt; this.g.step(this, dt); if (!this.story && this.time <= 0) { this.over = 1.7; this.msg(this.o.boss ? 'STAGE CLEAR' : this.lives <= 0 ? 'Game over' : "Time's up!"); Snd.play(this.lives <= 0 && !this.o.boss ? 'dead' : 'gold'); } }
     else { this.over -= dt; if (this.over <= 0) return this.finish(); }
-    if (this.g.anim) this.g.anim(this, dt); this.dx = 0;
+    if (this.g.anim) this.g.anim(this, dt); this.dx = 0; if (this.story) Tell.update(dt);
     for (const b of this.bits) { b.t += dt; b.vy -= 9 * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.m.rotation.x += dt * 7; b.m.scale.multiplyScalar(1 - dt * 2.2); } this.bits = this.bits.filter(b => { if (b.t < 0.7) return true; b.m.removeFromParent(); return false; });
     this.shake = Math.max(0, (this.shake || 0) - dt * 1.6); const c = this.cam, a = innerWidth / innerHeight; if (Math.abs(c.aspect - a) > 0.01) { c.aspect = a; c.updateProjectionMatrix(); } this.g.cam(this, c, dt); if (this.shake) { c.position.x += rnd(-1, 1) * this.shake * 0.25; c.position.y += rnd(-1, 1) * this.shake * 0.25; } c.updateMatrixWorld(); this.hud(); this.draw(dt);
   },
@@ -64,8 +66,9 @@ const Mini = {
     const c = UI.over.getContext('2d'); c.setTransform(UI.d, 0, 0, UI.d, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); c.textAlign = 'center'; c.lineJoin = 'round';
     for (const p of this.pops) { p.a += dt; const q = this.spot(p.x, p.y + p.a * 1.6, p.z); c.globalAlpha = clamp(2 - p.a * 2.4, 0, 1); c.font = '900 24px Overlock'; c.lineWidth = 5; c.strokeStyle = 'rgba(12,14,38,.85)'; c.strokeText(p.t, q[0], q[1]); c.fillStyle = p.c; c.fillText(p.t, q[0], q[1]); } c.globalAlpha = 1; this.pops = this.pops.filter(p => p.a < 0.85);
   },
-  close() { this.on = false; this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
+  close() { this.on = false; this.story = false; if (this.g.end) this.g.end(this); Tell.clear(); document.body.classList.remove('pad', 'moth', 'tanks'); this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
   finish() {
+    if (this.story) { const hits = this.id === 'flip' ? 5 - this.lives : this.hits; this.over = 9; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
     if (this.o.boss) { const hits = 3 - this.lives; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
     const id = this.id, score = this.score, before = S.mini[id] || 0, coins = this.pays(id, score), was = medalOf(id, before), now = medalOf(id, score), bonus = now > was ? this.coin() * 8 * (now - was) : 0; S.coins += coins + bonus; if (score > before) S.mini[id] = score; saveNow();
     G.fade('', () => { this.close(); Snd.music(G.townSong()); Snd.play(bonus ? 'gold' : 'buy'); this.booth(id, { score, coins, bonus, medal: now, isBest: score > before && before > 0 }); if (!('medal' in S.own) && Object.keys(GAMES).every(k => medalOf(k, S.mini[k] || 0) === 3)) { S.own.medal = 0; UI.toast("Gold in all four games! You won the <b>Champion's Medal</b>. It's with your charms."); saveNow(); } });
@@ -74,6 +77,8 @@ const Mini = {
 };
 
 // ---- The four stages ----
+const MINI_KEYS = new Set(Object.keys(Mini));
+
 const starField = () => { const R = seeded(7), p = []; for (let i = 0; i < 90; i++) p.push(['box', [0.16, 0.16, 0.16], [(R() - 0.5) * 90, -4 - R() * 10, 8 - R() * 90], ['#ffffff', '#6fe8ff', '#ff9ad0', '#ffe9a8'][i % 4], { glow: true }]); return mk(p); };
 const COLS = [['#2ee6d6', '#ffffff'], ['#d050ff', '#ffffff'], ['#ffe14a', '#ff3b3b']];
 const STAGES = {

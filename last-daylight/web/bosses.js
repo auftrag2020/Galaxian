@@ -5,18 +5,19 @@
 class Boss extends Foe {
   constructor(id, arena, tier) {
     super(null, arena.x, arena.z - 9, tier); const b = BOSSES[id]; this.boss = true; this.id2 = id; this.info = b; this.A = arena; this.max = this.hp = b.hp; this.dmg = b.dmg; this.phaseNo = 1; this.solid = true;
-    this.f = { size: 3, col: { mossback: ['#7d8078', '#8fbf4a', '#ffc24a'], worm: ['#b8653a', '#f0dca8', '#ff5a3c'], queen: ['#a8ecff', '#ffffff', '#7fe0ff'], titan: ['#5c4c50', '#ff7a35', '#ffcf4a'], king: ['#43386f', '#ffc24a', '#5c2347'], gold: ['#a88a1f', '#ffe14a', '#ff3b3b'], hivequeen: ['#7a2fa0', '#d050ff', '#ff7ad9'], null: ['#231d48', '#5cf2e0', '#ff7ad9'] }[id], spd: { mossback: 2.6, worm: 0, queen: 3.6, titan: 2.8, king: 5 }[id] || b.spd, xp: 0, hp: 1 };
-    this.rig = bossModel(id); this.height = id === 'worm' ? 5.4 : this.rig.height; this.r = { mossback: 1.9, worm: 1.5, queen: 0.9, titan: 1.9, king: 1.05 }[id] || b.r; G.world.scene.add(this.rig.root); this.yaw = 0; this.last = ''; this.cast = 0; this.up = id === 'worm' ? 0 : 1; this.hidden = false; this.ghost = id === 'worm'; this.sync();
+    this.f = { size: 3, col: { mossback: ['#7d8078', '#8fbf4a', '#ffc24a'], worm: ['#b8653a', '#f0dca8', '#ff5a3c'], queen: ['#a8ecff', '#ffffff', '#7fe0ff'], titan: ['#5c4c50', '#ff7a35', '#ffcf4a'], king: ['#43386f', '#ffc24a', '#5c2347'], gold: ['#a88a1f', '#ffe14a', '#ff3b3b'], hivequeen: ['#7a2fa0', '#d050ff', '#ff7ad9'], null: ['#231d48', '#5cf2e0', '#ff7ad9'], narrator: ['#5c2347', '#f4ecd8', '#ff9a7a'] }[id], spd: { mossback: 2.6, worm: 0, queen: 3.6, titan: 2.8, king: 5 }[id] || b.spd, xp: 0, hp: 1 };
+    this.rig = bossModel(id); this.height = id === 'worm' ? 5.4 : this.rig.height; this.r = { mossback: 1.9, worm: 1.5, queen: 0.9, titan: 1.9, king: 1.05 }[id] || b.r; G.world.scene.add(this.rig.root); this.yaw = 0; this.last = ''; this.cast = 0; this.up = id === 'worm' ? 0 : 1; this.hidden = false; this.ghost = id === 'worm'; this.flipN = id === 'narrator' ? 0 : -1; this.sync();
   }
   aimY() { return this.id2 === 'worm' ? 2.4 : this.height * 0.45; }
   interrupt() { this.atk = null; }
   wake() {}
-  die() { this.dead = 0.001; if (this.rig.halo) this.rig.halo.visible = false; Tele.clear(); Waves.clear(); Shots.clear(); for (const f of G.foes) if (f !== this && !f.dead && !f.isRift) f.hp > 0 && f.damage(1e7, { dot: 1 }); G.onBossDown(this); }
+  die() { if (this.flipN >= 0 && this.flipN < NARR.flips.length) { this.hp = 1; return; } this.dead = 0.001; this.wipeLine(); if (this.rig.halo) this.rig.halo.visible = false; Tele.clear(); Waves.clear(); Shots.clear(); for (const f of G.foes) if (f !== this && !f.dead && !f.isRift) f.hp > 0 && f.damage(1e7, { dot: 1 }); G.onBossDown(this); }
   // ---- script runner ----
   think(dt) {
     this.yawTo = Math.atan2(G.hero.x - this.x, G.hero.z - this.z); this.far = dist2(this.x, this.z, G.hero.x, G.hero.z); this.dt = dt; if (G.mode !== 'play' || G.hero.dead) { this.move = damp(this.move, 0, 8, dt); return; }
-    const ph = this.hp < this.max * 0.33 ? 3 : this.hp < this.max * 0.66 ? 2 : 1; if (ph > this.phaseNo) { this.phaseNo = ph; this.next = 'rage'; }
-    if (!this.script) { let pool = this.moves(); if (pool.length > 1) pool = pool.filter(m => m !== this.last); const m = this.next || pick(pool); this.next = null; this.last = m; this.script = this[m](); this.wait = 0; }
+    const ph = this.hp < this.max * 0.33 ? 3 : this.hp < this.max * 0.66 ? 2 : 1; if (ph > this.phaseNo) { this.phaseNo = ph; if (this.flipN < 0) this.next = 'rage'; }
+    if (this.flipN >= 0 && !this.flipping) { const k = NARR.flips[this.flipN]; if (k && this.hp <= this.max * k.at) { this.flipping = true; this.next = 'flipNow'; this.script = this.until = null; } }
+    if (!this.script) { let pool = this.moves(); if (pool.length > 1) pool = pool.filter(m => m !== this.last); const m = this.next || pick(pool); this.next = null; this.last = m; this.flipping = m === 'flipNow'; this.script = this[m](); this.wait = 0; }
     if (this.wait > 0) { this.wait -= dt; return; }
     for (let guard = 0; guard < 8; guard++) { if (this.until) { if (!this.until(dt)) return; this.until = null; } const s = this.script.next(); if (s.done) { this.script = null; this.wait = 0; return; } if (typeof s.value === 'number') { this.wait = s.value; return; } this.until = s.value; }
   }
@@ -96,7 +97,7 @@ class Boss extends Foe {
   update(dt) { if (this.dead) { this.dead = Math.min(1, this.dead + dt * 0.45); this.t += dt; if (Math.random() < dt * 30) Fx.burst(this.x + rnd(-2, 2), this.y + rnd(0.5, this.height), this.z + rnd(-2, 2), ['#ffe27a', '#fff6cf', this.f.col[1]], 5, 5, 0.3, 0.9, -1); this.sync(); return; } super.update(dt); }
   pose() {
     const r = this.rig, sc = this.dead ? 1 - step01(0.75, 1, this.dead) : 1; r.root.scale.setScalar(r.sc * Math.max(0.001, sc)); this.castK = damp(this.castK || 0, this.cast, 7, 1 / 60);
-    if (r.type === 'worm') return this.poseWorm(r); if (r.type === 'voxel') return poseFoe(r, { t: this.t, speed: this.move, phase: this.phase, atk: this.atk, cast: this.castK, dead: this.dead ? step01(0, 0.7, this.dead) : 0 }); if (this.id2 === 'null' && !this.dead && r.chest) r.root.position.x += Math.random() < 0.05 ? rnd(-0.25, 0.25) : 0; const fl = this.id2 === 'queen' ? 0.55 + Math.sin(this.t * 2) * 0.12 : this.id2 === 'king' && this.phaseNo > 1 && !this.dead ? 0.35 + Math.sin(this.t * 2) * 0.08 : 0; r.root.position.y = this.y + fl;
+    if (r.type === 'worm') return this.poseWorm(r); if (r.type === 'voxel' || r.type === 'book') return poseFoe(r, { t: this.t, speed: this.move, phase: this.phase, atk: this.atk, cast: this.castK, dead: this.dead ? step01(0, 0.7, this.dead) : 0 }); if (this.id2 === 'null' && !this.dead && r.chest) r.root.position.x += Math.random() < 0.05 ? rnd(-0.25, 0.25) : 0; const fl = this.id2 === 'queen' ? 0.55 + Math.sin(this.t * 2) * 0.12 : this.id2 === 'king' && this.phaseNo > 1 && !this.dead ? 0.35 + Math.sin(this.t * 2) * 0.08 : 0; r.root.position.y = this.y + fl;
     poseHuman(r, { t: this.t, speed: this.move * (fl ? 0.25 : 1), phase: this.phase * 0.55, atk: this.atk, cast: this.castK > 0.02 ? this.castK : 0, dead: this.dead ? step01(0, 0.6, this.dead) : 0 }); if (r.halo) r.halo.rotation.z = this.t * 0.7;
   }
   poseWorm(r) {
