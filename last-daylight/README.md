@@ -1,0 +1,90 @@
+# Last Daylight
+
+A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning.
+
+It is a WebGL game (drawn with [three.js](https://threejs.org)) wrapped in a small Android app. It lives in its own folder, separate from the other four games in this repository.
+
+## Install on Android
+
+1. On your phone, download **[LastDaylight.apk](https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight.apk)**.
+2. Open the file and allow "Install unknown apps" if Android asks.
+3. Tap **Install**, then open **Last Daylight**. The game plays sideways.
+
+To play in a browser instead, open `web/index.html`.
+
+## Controls
+
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Move | Drag on the left side | WASD or arrow keys |
+| Look around | Drag on the right side | Drag with the mouse, wheel to zoom |
+| Attack (hold to keep going) | Big weapon button | J |
+| Dodge | ↻ button | Shift or L |
+| Jump | ↑ button | Space |
+| Special attack | Star button | K or R |
+| Potion | Potion button | Q |
+| Talk, shop, open | Yellow button | E |
+| Gear, pause | Top right | I, Esc |
+
+Game controllers work too. Red shapes on the ground show where a hit is about to land: dodge or walk out of them. Jump over rings.
+
+## The world
+
+Every land starts in the dark. Closing its three night rifts brings back some of the light and opens the ring where the boss waits.
+
+| Land | Boss |
+| --- | --- |
+| Goldmeadow | Old Mossback |
+| Sunscar Desert | Sahrak |
+| Frostpine | Vintra, the Winter Queen |
+| The Cinderdeep | Vulkar, the Forge Titan |
+| Eclipse Citadel | King Vesper (three phases, then the ending) |
+
+Each land also hides four chests and two caged villagers. People you free move to Lanternhold.
+
+## Lanternhold
+
+- **Weapons:** 13 weapons in 6 classes (sword, hammer, daggers, spear, bow, staff), each class with its own special attack. Some burn, freeze, or throw lightning.
+- **Armour:** 7 suits with helmets, and 4 shields. You see it on your hero before you buy. A matching helmet and suit give a set bonus.
+- **Charms and potions:** 6 charms with different effects.
+- **Upgrades:** weapons, armour and shields go up to +5.
+- **Bounty board:** hunts for extra coins.
+- **The Long Night:** endless waves, once you have one piece of the sun.
+
+New gear goes on sale each time you win back a piece of the sun.
+
+## Difficulty
+
+Tap the difficulty at the top right to change it at any time, even in a boss fight.
+
+| Difficulty | Damage you take | Enemy health | Enemy speed | Coins lost when you fall |
+| --- | --- | --- | --- | --- |
+| Extra Hard | 170% | 135% | 115% | 20% |
+| Normal | 100% | 100% | 100% | 10% |
+| Lowkey Easy | 75% | 85% | 93% | 5% |
+| Easy | 50% | 65% | 85% | none |
+| Highkey Easy | 25% | 42% | 72% | none, and you heal all the time |
+
+If the game is slow on your phone, it lowers the resolution by itself. You can also set **Graphics** to Fast in the pause menu.
+
+## Build the APK yourself
+
+Requires JDK 17+ and the Android SDK (set `ANDROID_HOME` or `sdk.dir` in `local.properties`).
+
+```sh
+cd last-daylight
+./gradlew assembleRelease
+# -> app/build/outputs/apk/release/app-release.apk
+```
+
+Every push to main that touches this folder, and every pull request, also builds the APK on GitHub Actions (the **Build Last Daylight APK** workflow).
+
+The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
+
+## Layout
+
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
+- `app/` holds the Android WebView wrapper.
+- `download/` holds the ready-to-install APK.
+- The fonts are Germania One and Overlock, both under the SIL Open Font License (see `web/fonts/`).
