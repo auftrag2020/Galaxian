@@ -1,6 +1,6 @@
 # Last Daylight
 
-A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning.
+A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning. Then, in Chapter 2, another game falls out of the sky.
 
 It is a WebGL game (drawn with [three.js](https://threejs.org)) wrapped in a small Android app. It lives in its own folder, separate from the other four games in this repository.
 
@@ -40,18 +40,43 @@ Every land starts in the dark. Closing its three night rifts brings back some of
 | The Cinderdeep | Vulkar, the Forge Titan |
 | Eclipse Citadel | King Vesper (three phases, then the ending) |
 
+### Chapter 2: Player Two
+
+Chapter 2 starts once the sun is whole again. Saves that finished version 1.0 carry on straight into it: talk to Elder Isolde. The crack in the sky lets in glitched copies of the aliens from Nebula Swarm, drawn as blocks from that game's own sprites, and the pilot Nova crash-lands in town.
+
+| Part | What happens |
+| --- | --- |
+| The first attack | Four waves attack Lanternhold. Keep the great lamp burning |
+| The Glitchwood | The Gold Commander |
+| Starfall Hollow | The Hive Queen |
+| The second attack | Five waves, with Nova and Vesper at your side |
+| The Dead Channel | Null (three phases, one of them inside the old arcade cabinet, then the ending) |
+
 Each land also hides four chests and two caged villagers. People you free move to Lanternhold.
 
 ## Lanternhold
 
 - **Weapons:** 13 weapons in 6 classes (sword, hammer, daggers, spear, bow, staff), each class with its own special attack. Some burn, freeze, or throw lightning.
 - **Armour:** 7 suits with helmets, and 4 shields. You see it on your hero before you buy. A matching helmet and suit give a set bonus.
-- **Charms and potions:** 6 charms with different effects.
+- **Charms and potions:** 7 charms with different effects.
 - **Upgrades:** weapons, armour and shields go up to +5.
 - **Bounty board:** hunts for extra coins.
 - **The Long Night:** endless waves, once you have one piece of the sun.
 
-New gear goes on sale each time you win back a piece of the sun.
+- **Nova's Workshop** (Chapter 2): 8 more weapons with 2 new classes (blaster and star disc), 3 suits with helmets, the Force Field, 3 charms, and upgrades for the street lamps that defend the town.
+
+New gear goes on sale each time you win back a piece of the sun, and as Chapter 2 goes on.
+
+### The fair
+
+Four games on the south side of town pay coins from the start of the story. Payouts grow as you get further, every new medal pays a bonus, and gold in all four wins the Champion's Medal.
+
+| Game | How to play |
+| --- | --- |
+| Star Cabinet | Drag to steer the ship. It shoots by itself |
+| Target Range | Tap the targets, not the farmers |
+| Whack-a-Gloomling | Tap the gloomlings, not the people |
+| Tusker Race | Swipe to change lanes, swipe up to jump |
 
 ## Difficulty
 
@@ -83,7 +108,7 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 ## Layout
 
-- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
 - `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
 - `app/` holds the Android WebView wrapper.
 - `download/` holds the ready-to-install APK.

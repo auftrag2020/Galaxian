@@ -110,6 +110,8 @@ const SHOT_MESH = {
   arrow: c => mk([['cyl', [0.025, 0.025, 0.9, 5], [0, 0, 0], '#8a6a48', { r: [Math.PI / 2, 0, 0] }], ['cone', [0.07, 0.24, 4], [0, 0, 0.5], c, { r: [Math.PI / 2, 0, 0], glow: true }], ['box', [0.16, 0.02, 0.18], [0, 0, -0.42], '#f2e6cc'], ['box', [0.02, 0.16, 0.18], [0, 0, -0.42], '#f2e6cc']]),
   orb: c => { const g = mk([['ball', [0.2, 1], [0, 0, 0], c, { glow: true }]]); g.add(glowSprite(c, 1.5, 0.8)); return g; },
   ice: c => { const g = mk([['oct', [0.24], [0, 0, 0], c, { s: [0.7, 0.7, 2.4], glow: true }]]); g.add(glowSprite(c, 1.3, 0.6)); return g; },
+  laser: c => mk([['box', [0.09, 0.09, 0.85], [0, 0, 0], c, { glow: true }], ['box', [0.045, 0.045, 1], [0, 0, 0.05], '#ffffff', { glow: true }]]),
+  disc: c => { const g = new THREE.Group(), d = mk([['tor', [0.42, 0.06, 16], [0, 0, 0], c, { r: [Math.PI / 2, 0, 0], glow: true }], ['tor', [0.24, 0.03, 12], [0, 0, 0], '#ffffff', { r: [Math.PI / 2, 0, 0], glow: true }], ...[0, 1, 2, 3, 4].map(i => ['cone', [0.09, 0.26, 4], [Math.sin(i * TAU / 5) * 0.52, 0, Math.cos(i * TAU / 5) * 0.52], '#e8e4f4', { r: [Math.PI / 2, 0, -i * TAU / 5], s: [1, 1, 0.4] }])]); g.add(d, glowSprite(c, 1.6, 0.4)); g.turn = d; return g; },
   rock: () => mk([['ball', [0.6, 0], [0, 0, 0], '#8a8578']]),
   wave: c => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.5, 16, 1, Math.PI * 0.12, Math.PI * 0.76), addMat({ color: c })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.position.z = -0.8; m.scale.y = -1; g.add(m); return g; },
 };
@@ -121,7 +123,10 @@ const Shots = {
     for (const s of this.list) {
       const k = s.foe ? Diff().espd : 1; s.t += dt;
       if (s.home && !s.home.dead && !s.foe) { const sp = Math.hypot(s.vx, s.vz), a = turn(Math.atan2(s.vx, s.vz), Math.atan2(s.home.x - s.x, s.home.z - s.z), dt * 7); s.vx = Math.sin(a) * sp; s.vz = Math.cos(a) * sp; s.y = damp(s.y, s.home.y + s.home.aimY(), 6, dt); }
-      s.x += s.vx * dt * k; s.z += s.vz * dt * k; s.y += (s.vy || 0) * dt * k; s.m.position.set(s.x, s.y, s.z); s.m.rotation.y = Math.atan2(s.vx, s.vz);
+      if (s.back && s.t > s.back) { // a disc on its way home
+        if (!s.homing) { s.homing = true; s.hits.clear(); } const d = dist2(s.x, s.z, h.x, h.z), sp = 25; if (d < 0.9) { this.drop(s); continue; } s.vx = (h.x - s.x) / d * sp; s.vz = (h.z - s.z) / d * sp; s.y = damp(s.y, h.y + 1.1, 6, dt);
+      }
+      s.x += s.vx * dt * k; s.z += s.vz * dt * k; s.y += (s.vy || 0) * dt * k; s.m.position.set(s.x, s.y, s.z); s.m.rotation.y = Math.atan2(s.vx, s.vz); if (s.m.turn) s.m.turn.rotation.y += dt * 24;
       if (s.trail && Math.random() < 0.6) Fx.bit(s.x, s.y, s.z, rnd(-0.4, 0.4), rnd(-0.2, 0.6), rnd(-0.4, 0.4), s.color, 0.12, 0.35);
       const ground = W.height(s.x, s.z); if (!s.flat && s.y < ground - 0.1) s.gone = true; if (s.flat) s.y = ground + 0.7;
       if (s.t > s.life) s.gone = true;
@@ -131,6 +136,7 @@ const Shots = {
     }
     this.list = this.list.filter(s => { if (!s.gone) return true; s.m.removeFromParent(); return false; });
   },
+  drop(s) { s.m.removeFromParent(); s.gone = true; },
   clear() { for (const s of this.list) s.m.removeFromParent(); this.list = []; },
 };
 function blast(x, z, r, dmg, color, skip, stag = 1, el) {
@@ -146,7 +152,7 @@ const Drops = {
   update(dt) {
     const h = G.hero; for (const d of this.list) {
       d.t += dt; const g = G.world.height(d.x, d.z) + 0.35, q = dist2(d.x, d.z, h.x, h.z);
-      if (d.t > 0.5 && q < 6.5 && !h.dead) { const s = 13 * dt / Math.max(q, 0.1); d.x += (h.x - d.x) * Math.min(1, s); d.z += (h.z - d.z) * Math.min(1, s); d.y = damp(d.y, h.y + 0.9, 8, dt); if (q < 0.9) { d.gone = true; if (d.kind === 'coin') { S.coins += d.n; Snd.play('coin'); UI.coinPop(d.n); } else { h.heal(h.stats().hp * 0.14); Snd.play('drink'); } } }
+      if (d.t > 0.5 && q < (S.eq.charm === 'magnet' ? 22 : 6.5) && !h.dead) { const s = 13 * dt / Math.max(q, 0.1); d.x += (h.x - d.x) * Math.min(1, s); d.z += (h.z - d.z) * Math.min(1, s); d.y = damp(d.y, h.y + 0.9, 8, dt); if (q < 0.9) { d.gone = true; if (d.kind === 'coin') { S.coins += d.n; Snd.play('coin'); UI.coinPop(d.n); } else { h.heal(h.stats().hp * 0.14); Snd.play('drink'); } } }
       else { d.vy -= 14 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y < g) { d.y = g; d.vy = Math.abs(d.vy) > 2 ? -d.vy * 0.4 : 0; d.vx *= 0.5; d.vz *= 0.5; } }
       d.m.position.set(d.x, d.y, d.z); d.m.rotation.y += dt * 4;
     }
@@ -159,9 +165,9 @@ const Drops = {
 const setOf = () => { const a = ITEMS[S.eq.helm], b = ITEMS[S.eq.body]; return a && b && a.set === b.set ? a.set : ''; };
 function calcStats(eq = S.eq) {
   const w = ITEMS[eq.weapon], C = CLASSES[w.cls], set = ITEMS[eq.helm].set === ITEMS[eq.body].set ? ITEMS[eq.helm].set : '';
-  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (set === 'forge') dmg *= 1.12;
+  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15;
   const def = ['helm', 'body', 'shield'].reduce((a, s) => a + (eq[s] ? itemDef(ITEMS[eq[s]]) : 0), 0);
-  return { dmg, def, cut: 100 / (100 + def * 1.05), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' ? 40 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
+  return { dmg, def, cut: 100 / (100 + def * 1.05), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' ? 40 : eq.charm === 'medal' ? 30 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
 }
 class Hero {
   constructor(x, z, yaw = Math.PI) {
@@ -179,7 +185,8 @@ class Hero {
     const n = Math.max(1, Math.round(dmg * st.cut * Diff().hurt * rnd(0.92, 1.08))); S.hp -= n; this.inv = 0.7; this.hurtT = 0.25; this.sinceHit = 0; G.shake = Math.max(G.shake, 0.35); Snd.play('hurt'); UI.flash(); UI.num(this.x, this.y + 2.1, this.z, '-' + n, '#ff6d5a');
     Fx.burst(this.x, this.y + 1.1, this.z, '#ff6d5a', 8, 4, 0.13, 0.4);
     if (by && st.set !== 'iron') { const a = Math.atan2(this.x - by.x, this.z - by.z); this.kx = Math.sin(a) * 7; this.kz = Math.cos(a) * 7; }
-    if (by && st.set === 'frost' && !by.boss) by.slow = 3;
+    if (by && st.set === 'frost' && !by.boss) by.slow = 3; if (by && st.set === 'hive' && by.damage) by.damage(st.dmg * 1.3, { stag: 1 });
+    if (S.hp <= 0 && S.eq.charm === 'phoenix' && !this.risen) { this.risen = true; S.hp = Math.round(st.hp * 0.5); this.inv = 2; Snd.play('light'); Fx.pillar(this.x, this.y, this.z, '#ff8a3c', 2.4, 22, 1.4); Fx.burst(this.x, this.y + 1, this.z, ['#ff8a3c', '#ffe27a'], 40, 9, 0.26, 1); UI.toast('The Phoenix Core brings you back!'); return; }
     if (S.hp <= 0) { S.hp = 0; this.dead = 0.001; this.atk = null; this.roll = 0; Snd.play('dead'); G.onDeath(); }
   }
   // The enemy the next blow should go for: close, and roughly where you are pushing the stick.
@@ -189,13 +196,15 @@ class Hero {
     return best;
   }
   startAttack() {
-    const { C, w } = this.stats(), rng = w.cls === 'bow' || w.cls === 'staff'; const t = this.target(rng ? C.range : C.range + 2.6);
+    const { C, w } = this.stats(), rng = RANGED[w.cls]; const t = this.target(rng ? C.range : C.range + 2.6);
     if (t) this.yaw = Math.atan2(t.x - this.x, t.z - this.z); else { const mv = Input.move(); if (mv.m > 0.3) this.yaw = mv.a; }
-    const n = this.comboT > 0 ? this.combo % C.hits : 0; this.atk = { cls: w.cls, n, t: 0, dur: C.time, target: t, k: 0 }; this.combo = n + 1; this.comboT = C.time + 0.5; Snd.play(w.cls === 'hammer' ? 'heavy' : rng ? 'jump' : 'swing');
+    const n = this.comboT > 0 ? this.combo % C.hits : 0; this.atk = { cls: w.cls, n, t: 0, dur: C.time, target: t, k: 0 }; this.combo = n + 1; this.comboT = C.time + 0.5; if (w.cls !== 'blaster') Snd.play(w.cls === 'hammer' ? 'heavy' : rng && w.cls !== 'disc' ? 'jump' : 'swing');
   }
   strike() {
     const st = this.stats(), { C, w } = st, a = this.atk, el = w.el && ELEMENTS[w.el].color, last = a.n === C.hits - 1 && C.hits > 1, cls = w.cls;
     if (cls === 'bow') { this.shoot(this.yaw, st.dmg, w); return; }
+    if (cls === 'blaster') { this.gun = -(this.gun || 1); const y = this.yaw + rnd(-0.03, 0.03), v = 38, t = a.target; Shots.add({ kind: 'laser', x: this.x + Math.sin(y) * 0.9, y: this.y + 1.35, z: this.z + Math.cos(y) * 0.9, vx: Math.sin(y) * v, vz: Math.cos(y) * v, vy: t ? (t.y + t.aimY() - this.y - 1.35) / Math.max(0.08, dist2(this.x, this.z, t.x, t.z) / v) : 0, dmg: st.dmg, el: w.el, color: w.col[2], life: 0.55, stag: 0.25 }); Snd.play('laser'); return; }
+    if (cls === 'disc') { const v = 27; Shots.add({ kind: 'disc', x: this.x + Math.sin(this.yaw) * 0.8, y: this.y + 1.1, z: this.z + Math.cos(this.yaw) * 0.8, vx: Math.sin(this.yaw) * v, vz: Math.cos(this.yaw) * v, dmg: st.dmg, el: w.el, color: w.col[2], r: 0.75, pierce: 1, back: 0.42, life: 2.4, stag: C.stag, flat: 1 }); return; }
     if (cls === 'staff') { const col = w.col[2]; Shots.add({ kind: 'orb', x: this.x + Math.sin(this.yaw) * 0.8, y: this.y + 1.7, z: this.z + Math.cos(this.yaw) * 0.8, vx: Math.sin(this.yaw) * 17, vz: Math.cos(this.yaw) * 17, home: a.target, dmg: st.dmg, el: w.el, color: col, blast: 2.2, trail: 1, life: 1.4 }); Snd.play('bolt'); return; }
     const col = el || (cls === 'spear' ? '#ffe9c0' : '#dfeaff'), hy = this.y + 1.1;
     if (cls === 'hammer') { const fx = this.x + Math.sin(this.yaw) * 2, fz = this.z + Math.cos(this.yaw) * 2; Fx.ring(fx, this.y, fz, col, 2.6, 0.3); Fx.burst(fx, this.y + 0.3, fz, ['#b9a68c', col], 10, 5, 0.18, 0.5); G.shake = Math.max(G.shake, 0.2); Snd.play('boom'); }
@@ -206,18 +215,38 @@ class Hero {
   }
   shoot(yaw, dmg, w) { const c = w.el ? ELEMENTS[w.el].color : '#ffe9a0'; Shots.add({ kind: 'arrow', x: this.x + Math.sin(yaw) * 0.7, y: this.y + 1.35, z: this.z + Math.cos(yaw) * 0.7, vx: Math.sin(yaw) * 34, vz: Math.cos(yaw) * 34, dmg, el: w.el, color: c, life: 0.85, trail: w.el, vy: this.atk && this.atk.target ? (this.atk.target.y + this.atk.target.aimY() - this.y - 1.35) / Math.max(0.1, dist2(this.x, this.z, this.atk.target.x, this.atk.target.z) / 34) : 0 }); Snd.play('bow'); }
   useSkill() {
-    if (this.skillCd > 0 || this.roll || this.dead) return; const st = this.stats(), { w, C } = st, cls = w.cls, rng = cls === 'bow' || cls === 'staff', t = this.target(rng ? C.range : 9);
+    if (this.skillCd > 0 || this.roll || this.dead) return; const st = this.stats(), { w, C } = st, cls = w.cls, rng = RANGED[cls], t = this.target(rng ? C.range : 9);
     if (t) this.yaw = Math.atan2(t.x - this.x, t.z - this.z); this.skillCd = this.skillMax = st.skillCd; Snd.play('skill');
-    this.atk = { cls, n: 0, t: 0, k: 0, target: t, skill: cls, dur: { sword: 0.75, hammer: 0.85, dagger: 0.3, spear: 0.42, bow: 0.5, staff: 0.6 }[cls], spin: cls === 'sword' ? 2 : 0, ticks: 0, hit: new Set() };
+    this.atk = { cls, n: 0, t: 0, k: 0, target: t, skill: cls, dur: { sword: 0.75, hammer: 0.85, dagger: 0.3, spear: 0.42, bow: 0.5, staff: 0.6, blaster: 0.7, disc: 0.45 }[cls], spin: cls === 'sword' ? 2 : 0, ticks: 0, hit: new Set() };
     if (cls === 'dagger' || cls === 'spear') this.inv = Math.max(this.inv, this.atk.dur + 0.1); if (cls === 'sword') this.inv = Math.max(this.inv, 0.25);
   }
   runSkill(a, dt) {
     const st = this.stats(), w = st.w, col = w.el ? ELEMENTS[w.el].color : '#ffe9c0';
     if (a.skill === 'sword') { if (a.k > a.ticks / 4 && a.ticks < 4) { a.ticks++; Fx.slash(this.x, this.y + 1, this.z, this.yaw + a.k * 9, 4, 2.9, col, 0.1); Snd.play('swing'); for (const f of G.foes) if (!f.dead && !f.hidden && dist2(this.x, this.z, f.x, f.z) < 4 + f.r) f.damage(st.dmg * 0.85, { el: w.el, stag: 1.5, yaw: Math.atan2(f.x - this.x, f.z - this.z) }); if (a.ticks === 4 && w.el === 'sun') { for (let i = 0; i < 8; i++) Shots.add({ kind: 'wave', x: this.x, y: this.y + 0.8, z: this.z, vx: Math.sin(i * TAU / 8) * 16, vz: Math.cos(i * TAU / 8) * 16, r: 1.3, dmg: st.dmg * 0.6, color: '#ffd75e', pierce: 1, life: 0.7, flat: 1 }); Fx.pillar(this.x, this.y, this.z, '#ffe27a', 2, 16, 0.7); } } }
+    else if (a.skill === 'blaster') {
+      if (a.k < 0.45) Fx.bit(this.x + Math.sin(this.yaw) * 1.1 + rnd(-0.5, 0.5), this.y + 1.35 + rnd(-0.5, 0.5), this.z + Math.cos(this.yaw) * 1.1 + rnd(-0.5, 0.5), 0, 0, 0, w.col[2], 0.16, 0.2);
+      if (a.k > 0.45 && !a.ticks) {
+        a.ticks = 1; const L = 24, s = Math.sin(this.yaw), c = Math.cos(this.yaw), g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, L), addMat({ color: w.col[2] })), n = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, L), addMat({ color: '#ffffff' })); g.add(m, n); g.position.set(this.x + s * (L / 2 + 0.9), this.y + 1.35, this.z + c * (L / 2 + 0.9)); g.rotation.y = this.yaw;
+        Fx.add(g, 0.4, k => { m.material.opacity = 0.75 * (1 - k); n.material.opacity = 1 - k; g.scale.set(1 - k * 0.8, 1 - k * 0.8, 1); }); Snd.play('beam'); G.shake = 0.5; this.kx = -s * 6; this.kz = -c * 6;
+        for (const f of G.foes) if (!f.dead && !f.hidden && Tele.inside({ line: [this.x, this.z, this.yaw, 1.3, L] }, f.x, f.z, f.r)) f.damage(st.dmg * 9, { el: w.el, stag: 4, yaw: this.yaw });
+      }
+    }
+    else if (a.skill === 'disc') { if (a.k > 0.4 && !a.ticks) { a.ticks = 1; this.startHalo(w); } }
     else if (a.skill === 'hammer') { if (a.k > 0.5 && !a.ticks) { a.ticks = 1; Snd.play('boom'); G.shake = 0.6; Fx.ring(this.x, this.y, this.z, '#fff', 4, 0.3); blast(this.x + Math.sin(this.yaw) * 1.5, this.z + Math.cos(this.yaw) * 1.5, 6.5, st.dmg * 1.5, col, null, 9, w.el); } }
     else if (a.skill === 'dagger' || a.skill === 'spear') { const sp = a.skill === 'dagger' ? 32 : 20; this.x += Math.sin(this.yaw) * sp * dt; this.z += Math.cos(this.yaw) * sp * dt; Fx.bit(this.x + rnd(-0.4, 0.4), this.y + rnd(0.4, 1.6), this.z + rnd(-0.4, 0.4), 0, 0, 0, col, 0.28, 0.35); const reach = a.skill === 'spear' ? 2.6 : 1.7; for (const f of G.foes) if (!f.dead && !f.hidden && !a.hit.has(f) && dist2(this.x + Math.sin(this.yaw) * reach * 0.5, this.z + Math.cos(this.yaw) * reach * 0.5, f.x, f.z) < reach + f.r) { a.hit.add(f); f.damage(st.dmg * (a.skill === 'spear' ? 2.3 : 2.9), { el: w.el, stag: 3, yaw: this.yaw }); Fx.slash(f.x, f.y + 1, f.z, this.yaw + 1, 2, 1.2, col, 0.8); } }
     else if (a.skill === 'bow') { if (a.k > 0.45 && !a.ticks) { a.ticks = 1; for (let i = -3; i <= 3; i++) this.shoot(this.yaw + i * 0.13, st.dmg * 0.75, w); } }
     else if (a.k > 0.45 && !a.ticks) { a.ticks = 1; const tx = a.target ? a.target.x : this.x + Math.sin(this.yaw) * 7, tz = a.target ? a.target.z : this.z + Math.cos(this.yaw) * 7; dropRock(tx, tz, 4.6, 0.55, w.col[2], () => { Snd.play('boom'); G.shake = 0.5; blast(tx, tz, 4.6, st.dmg * 2.7, w.col[2], null, 4, w.el); }); }
+  }
+  startHalo(w) { this.endHalo(); const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const d = SHOT_MESH.disc(w.col[2]); d.position.set(Math.sin(i * TAU / 5) * 2.5, 1, Math.cos(i * TAU / 5) * 2.5); g.add(d); } G.world.scene.add(g); this.halo = { g, t: 5, hit: 0, w }; }
+  endHalo() { if (this.halo) { this.halo.g.removeFromParent(); this.halo = null; } }
+  // The things that fly along with you: the disc special and the wingman charm.
+  helpers(dt, st) {
+    const o = this.halo; if (o) { o.t -= dt; o.hit -= dt; o.g.position.set(this.x, this.y, this.z); o.g.rotation.y += dt * 5; if (o.hit <= 0) { o.hit = 0.32; for (const f of G.foes) if (!f.dead && !f.hidden && dist2(f.x, f.z, this.x, this.z) < 3.4 + f.r) f.damage(st.dmg * 0.5, { el: o.w.el, stag: 0.5, yaw: Math.atan2(f.x - this.x, f.z - this.z) }); } if (o.t <= 0) this.endHalo(); }
+    if (S.eq.charm === 'wingman') {
+      if (!this.wing) { this.wing = mk(voxels(SPRITES.player, 0.06, 2)); G.world.scene.add(this.wing); this.wingT = 1; this.wp = { x: this.x, y: this.y + 3, z: this.z }; } const p = this.wp, a = this.yaw - 2.1; p.x = damp(p.x, this.x + Math.sin(a) * 1.5, 5, dt); p.y = damp(p.y, this.y + 2.3 + Math.sin(this.t * 3) * 0.12, 5, dt); p.z = damp(p.z, this.z + Math.cos(a) * 1.5, 5, dt); this.wingT -= dt;
+      let t = null, b = 15; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && (f.alert || f.boss || f.isRift)) { const d = dist2(f.x, f.z, p.x, p.z); if (d < b) { b = d; t = f; } } const yaw = t ? Math.atan2(t.x - p.x, t.z - p.z) : this.yaw; this.wing.position.set(p.x, p.y, p.z); this.wing.rotation.set(Math.PI / 2, yaw, 0, 'YXZ');
+      if (t && this.wingT <= 0) { this.wingT = 0.55; const v = 30; Shots.add({ kind: 'laser', x: p.x, y: p.y, z: p.z, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: (t.y + t.aimY() - p.y) / Math.max(0.08, b / v), dmg: st.dmg / st.C.mult * 0.28, color: '#6fe8ff', life: 0.7, stag: 0.1 }); Snd.play('laser'); }
+    } else if (this.wing) { this.wing.removeFromParent(); this.wing = null; }
   }
   update(dt) {
     const st = this.stats(), inp = Input, W = G.world; this.t += dt; const mv = inp.move(); this.sinceHit += dt;
@@ -226,17 +255,17 @@ class Hero {
     const reg = Diff().regen + (st.set === 'dawn' ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
     if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
     if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = 8.6; this.jumped = true; Snd.play('jump'); }
-    if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
+    this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
     let sp = 0;
-    if (this.roll) { this.roll += dt / 0.42; const v = 12.5 * (1 - this.roll * 0.35); this.x += Math.sin(this.yaw) * v * dt; this.z += Math.cos(this.yaw) * v * dt; if (this.roll >= 1) this.roll = 0; this.move = 0.6; }
+    if (this.roll) { this.roll += dt / 0.42; const v = 12.5 * (1 - this.roll * 0.35); this.x += Math.sin(this.yaw) * v * dt; this.z += Math.cos(this.yaw) * v * dt; if (this.roll >= 1) { this.roll = 0; if (st.set === 'star') blast(this.x, this.z, 3.4, st.dmg * 0.8, '#c6a5ff'); } this.move = 0.6; }
     else {
       const a = this.atk; if (!a && inp.held('attack')) this.startAttack();
       if (a) {
         a.t += dt; a.k = Math.min(1, a.t / a.dur);
-        if (a.skill) this.runSkill(a, dt); else { if (a.k > 0.42 && !a.done) { a.done = true; this.strike(); } if (a.target && !a.target.dead && !['bow', 'staff'].includes(a.cls)) { const d = dist2(this.x, this.z, a.target.x, a.target.z) - a.target.r - 0.4; if (d > 1.3 && a.k < 0.5) { this.x += Math.sin(this.yaw) * dt * 9; this.z += Math.cos(this.yaw) * dt * 9; } } }
+        if (a.skill) this.runSkill(a, dt); else { if (a.k > 0.42 && !a.done) { a.done = true; this.strike(); } if (a.target && !a.target.dead && !RANGED[a.cls]) { const d = dist2(this.x, this.z, a.target.x, a.target.z) - a.target.r - 0.4; if (d > 1.3 && a.k < 0.5) { this.x += Math.sin(this.yaw) * dt * 9; this.z += Math.cos(this.yaw) * dt * 9; } } }
         if (a.k >= 1 || (!a.skill && a.k > 0.78 && inp.held('attack'))) { this.atk = null; if (inp.held('attack') && !a.skill) this.startAttack(); }
       }
-      if (mv.m > 0.08) { const slow = this.atk ? (['bow', 'staff'].includes(this.atk.cls) ? 0.5 : 0.3) : 1; sp = st.speed * Math.min(1, mv.m * 1.15) * slow; if (!this.atk) this.yaw = turn(this.yaw, mv.a, dt * 14); this.x += Math.sin(mv.a) * sp * dt; this.z += Math.cos(mv.a) * sp * dt; }
+      if (mv.m > 0.08) { const slow = this.atk ? (RANGED[this.atk.cls] ? this.atk.cls === 'blaster' ? 0.7 : 0.5 : 0.3) : 1; sp = st.speed * Math.min(1, mv.m * 1.15) * slow; if (!this.atk) this.yaw = turn(this.yaw, mv.a, dt * 14); this.x += Math.sin(mv.a) * sp * dt; this.z += Math.cos(mv.a) * sp * dt; }
       this.move = damp(this.move, this.atk ? sp / st.speed * 0.7 : sp / st.speed, 12, dt);
     }
     this.x += this.kx * dt; this.z += this.kz * dt; this.kx = damp(this.kx, 0, 9, dt); this.kz = damp(this.kz, 0, 9, dt);
@@ -265,7 +294,7 @@ class Foe {
     const f = FOES[kind], T = TIER[tier]; this.kind = kind; this.f = f; this.id = foeId++; this.x = this.hx = x; this.z = this.hz = z; this.y = G.world.height(x, z); this.yaw = rnd(TAU); this.max = this.hp = f ? T.hp * f.hp * (o.hpx || 1) : 1; this.dmg = f ? T.dmg * f.dmg : 0; this.tier = tier; this.r = f ? 0.55 * f.size * (f.bulk || 1) : 1; this.t = rnd(9); this.phase = 0; this.state = 'idle'; this.st = rnd(2); this.cd = rnd(0.6, 1.6); this.move = 0; this.flash = 0; this.slow = 0; this.burn = 0; this.stag = 0; this.kx = this.kz = 0; this.group = o.group; this.solid = true; this.seen = 0; this.born = o.pop ? 0 : 1;
     if (f) { this.rig = foeModel(f); this.height = this.rig.height; G.world.scene.add(this.rig.root); if (o.pop) { Fx.burst(x, this.y + 0.6, z, ['#7a5fc4', '#b98aff', '#2a1f4c'], 14, 4, 0.22, 0.6); this.state = 'chase'; this.alert = true; } this.sync(); }
   }
-  aimY() { return this.rig && this.rig.fly ? 1.9 : this.height * 0.5; }
+  aimY() { return this.rig && this.rig.fly ? this.rig.aim || 1.9 : this.height * 0.5; }
   damage(n, o = {}) {
     if (this.dead || this.hidden) return; if (this.shielded) { Snd.play('block'); UI.num(this.x, this.y + this.height + 0.4, this.z, 'Shielded', '#c6a5ff'); return; }
     const crit = !o.dot && Math.random() < 0.08; n = Math.max(1, Math.round(n * rnd(0.9, 1.1) * (crit ? 1.8 : 1) / Diff().ehp)); this.hp -= n; this.seen = 4;
@@ -273,6 +302,7 @@ class Foe {
     if (!o.dot) {
       this.flash = 0.12; Snd.play(crit ? 'crit' : 'hit'); const c = this.f ? this.f.col[1] : '#ffe9c0'; Fx.burst(this.x, this.y + this.aimY(), this.z, [c, '#ffffff'], 7, 5, 0.14, 0.4); this.wake();
       if (o.el === 'fire') this.burn = 3; if (o.el === 'frost') this.slow = 2.5;
+      if (o.el === 'glitch' && !o.chain && Math.random() < 0.25) { Fx.burst(this.x, this.y + this.aimY(), this.z, ['#5cf2e0', '#ff7ad9'], 12, 6, 0.24, 0.5, 0); Snd.play('glitch'); if (!this.boss && !this.isRift) { this.interrupt(); this.state = 'stun'; this.st = 0.9; } this.damage(n * Diff().ehp, { chain: 1 }); if (this.dead) return; }
       if (o.el === 'storm' && !o.chain) { let c = 0; for (const f of G.foes) if (f !== this && !f.dead && !f.hidden && c < 2 && dist2(f.x, f.z, this.x, this.z) < 7) { c++; Fx.bolt({ x: this.x, y: this.y + this.aimY(), z: this.z }, { x: f.x, y: f.y + f.aimY(), z: f.z }); f.damage(n * 0.4 * Diff().ehp, { chain: 1, el: 'storm' }); } }
       if (!this.boss && !this.isRift) { const m = (o.stag || 0) / (this.f.size * (this.f.bulk || 1)); this.stag += m; if (o.yaw !== undefined) { this.kx += Math.sin(o.yaw) * m * 4.5; this.kz += Math.cos(o.yaw) * m * 4.5; } if (this.stag > 1.4 && this.state !== 'stun') { this.stag = 0; this.interrupt(); this.state = 'stun'; this.st = o.stag > 5 ? 1.6 : 0.45; } }
     }
@@ -282,8 +312,8 @@ class Foe {
   wake() { if (this.state === 'idle') { this.state = 'chase'; this.alert = true; } for (const f of G.foes) if (f.group !== undefined && f.group === this.group && f.state === 'idle') { f.state = 'chase'; f.alert = true; } }
   die() {
     this.dead = 0.001; this.interrupt(); Snd.play('kill'); const f = this.f, T = TIER[this.tier]; Fx.burst(this.x, this.y + this.aimY(), this.z, ['#ffe27a', f.col[1], '#fff6cf'], 20, 6, 0.2, 0.8);
-    Drops.coins(this.x, this.z, T.coin * f.hp * rnd(0.8, 1.25) * (S.eq.charm === 'luckycoin' ? 1.5 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
-    if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8][this.tier]); G.onKill(this);
+    Drops.coins(this.x, this.z, T.coin * f.hp * rnd(0.8, 1.25) * ({ luckycoin: 1.5, magnet: 1.4, medal: 1.25 }[S.eq.charm] || 1) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
+    if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5][this.tier]); G.onKill(this);
   }
   // Where the creature wants to go, with a little push away from its friends.
   walk(tx, tz, sp, dt) { const a = Math.atan2(tx - this.x, tz - this.z); this.yaw = turn(this.yaw, a, dt * 8); let vx = Math.sin(this.yaw) * sp, vz = Math.cos(this.yaw) * sp; for (const f of G.foes) if (f !== this && !f.dead && f.solid) { const d = dist2(f.x, f.z, this.x, this.z), m = f.r + this.r + 0.5; if (d < m && d > 0.01) { vx += (this.x - f.x) / d * 3; vz += (this.z - f.z) / d * 3; } } this.x += vx * dt; this.z += vz * dt; this.move = damp(this.move, sp > 0.2 ? Math.min(1, sp / this.f.spd) : 0, 10, dt); }
@@ -294,7 +324,7 @@ class Foe {
     const f = this.f, sl = this.slow > 0 ? 0.55 : 1, q = dt * Diff().espd * sl; this.t += dt; if (this.born < 1) this.born = Math.min(1, this.born + dt * 2.5); if (this.seen > 0) this.seen -= dt; if (this.slow > 0) { this.slow -= dt; if (Math.random() < dt * 8) Fx.bit(this.x + rnd(-0.5, 0.5), this.y + rnd(0.2, 1.5), this.z + rnd(-0.5, 0.5), 0, -0.6, 0, '#a8ecff', 0.12, 0.6); }
     if (this.burn > 0) { const o = Math.ceil(this.burn * 2); this.burn -= dt; Fx.bit(this.x + rnd(-0.4, 0.4), this.y + rnd(0.3, 1.4), this.z + rnd(-0.4, 0.4), 0, 2, 0, '#ff8a3c', 0.18, 0.4); if (Math.ceil(this.burn * 2) !== o) { this.damage(h.stats().dmg * 0.12, { dot: 1 }); if (this.dead) return; } }
     this.flash = Math.max(0, this.flash - dt); this.stag = Math.max(0, this.stag - dt * 0.8); this.cd -= q; this.st -= q; this.x += this.kx * dt; this.z += this.kz * dt; this.kx = damp(this.kx, 0, 8, dt); this.kz = damp(this.kz, 0, 8, dt);
-    if (this.boss) this.think(q, dt); else this.ai(q, dt, far, f, h);
+    if (this.boss) this.think(q, dt); else if (this.group === 'siege' && Siege.guide(this, q, far)) { /* busy with the great lamp */ } else this.ai(q, dt, far, f, h);
     if (!this.ghost) G.world.collide(this, this.r); G.boundsFoe(this); this.y = G.world.height(this.x, this.z); this.phase += dt * (3 + f.spd * 1.4) * (this.move > 0.05 ? sl : 0); if (this.atk) { this.atk.t += q; this.atk.k = Math.min(1, this.atk.t / this.atk.dur); if (this.atk.k >= 1) this.atk = null; } this.sync();
   }
   ai(dt, rdt, far, f, h) {
@@ -304,7 +334,7 @@ class Foe {
     if (h.dead || (far > 34 && !this.group_rift)) { this.state = 'idle'; this.alert = false; this.st = 0; return; }
     if (this.state === 'wind') { this.move = damp(this.move, 0, 10, dt); return; }
     if (this.state === 'rest') { this.move = damp(this.move, 0, 10, dt); if (this.st <= 0) this.state = 'chase'; return; }
-    const ranged = f.atk === 'shoot' || f.atk === 'mage', want = ranged ? f.range * 0.62 : f.range * 0.75, face = Math.atan2(h.x - this.x, h.z - this.z);
+    const ranged = ['shoot', 'mage', 'fan', 'bombs', 'beam'].includes(f.atk), want = ranged ? f.range * 0.62 : f.range * 0.75, face = Math.atan2(h.x - this.x, h.z - this.z);
     const busy = G.foes.filter(o => o !== this && !o.dead && o.state === 'wind').length;
     if (this.cd <= 0 && far < f.range + this.r && busy < 3 && Math.abs(angDiff(this.yaw, face)) < 0.6) { this.attack(far, h); return; }
     if (far > want) this.walk(h.x, h.z, f.spd, dt); else if (ranged && far < want * 0.55) { this.walk(this.x * 2 - h.x, this.z * 2 - h.z, f.spd * 0.8, dt); } else { const a = face + (this.id % 2 ? 1 : -1) * 1.4; this.walk(this.x + Math.sin(a) * 3, this.z + Math.cos(a) * 3, f.spd * 0.35, dt); this.yaw = turn(this.yaw, face, dt * 14); }
@@ -316,6 +346,9 @@ class Foe {
     else if (f.atk === 'mage') go({ circle: [h.x, h.z, 2.5] }, 1.05, this.dmg, () => { Snd.play('boom'); const k = this.tele.kind.circle; Fx.pillar(k[0], G.world.height(k[0], k[1]), k[1], f.col[2], 2.2, 9, 0.4); end(2.2); });
     else if (f.atk === 'burst') { go({ circle: [this.x, this.z, 3.2] }, 0.8, this.dmg, () => { Snd.play('boom'); Fx.ring(this.x, this.y, this.z, '#ff8a3c', 3.6); Fx.burst(this.x, this.y + 0.5, this.z, ['#ff8a3c', '#ffe27a'], 24, 8, 0.24, 0.7); this.die(); }); }
     else if (f.atk === 'shoot') { this.atk = { cls: this.rig.cls || 'fist', n: 0, t: 0, dur: 1.4, k: 0 }; this.tele = Tele.add({ line: [this.x, this.z, y, 0.16, 11] }, 0.75, 0, this, () => { const a = Math.atan2(h.x - this.x, h.z - this.z), aim = turn(y, a, 0.25), sy = this.y + (this.rig.fly ? 1.7 : 1.3), v = 15; Shots.add({ kind: this.rig.fly ? 'orb' : 'arrow', foe: true, owner: this, x: this.x + Math.sin(aim), y: sy, z: this.z + Math.cos(aim), vx: Math.sin(aim) * v, vz: Math.cos(aim) * v, vy: (h.y + 1 - sy) / Math.max(0.2, dist2(h.x, h.z, this.x, this.z) / v), dmg: this.dmg, color: f.col[2], trail: 1 }); Snd.play('shoot'); end(1.8); }); }
+    else if (f.atk === 'beam') go({ line: [this.x, this.z, y, 0.55, 20] }, 1.05, this.dmg, () => { Snd.play('beam'); for (let q = 1; q < 20; q += 1.5) Fx.pillar(this.x + Math.sin(y) * q, this.y, this.z + Math.cos(y) * q, f.col[1], 0.45, 3, 0.3); end(2.4); });
+    else if (f.atk === 'bombs') { this.atk = { cls: 'fist', n: 0, t: 0, dur: 1.4, k: 0 }; for (let i = 0; i < 3; i++) { const a = rnd(TAU), d = i ? rnd(2.4, 4.5) : 0, x = h.x + Math.sin(a) * d, z = h.z + Math.cos(a) * d, tm = 1 + i * 0.22, t = Tele.add({ circle: [x, z, 2.2] }, tm, this.dmg * 0.85, this, () => { Snd.play('boom'); Fx.ring(x, G.world.height(x, z), z, '#ffa030', 2.8); Fx.burst(x, G.world.height(x, z) + 0.4, z, ['#ffa030', '#ffe14a'], 12, 6, 0.2, 0.5); if (i === 2) end(2.4); }, '#ff8a2e'); if (i === 2) this.tele = t; dropRock(x, z, 1.4, tm / Diff().espd, '#ffa030', () => {}); } }
+    else if (f.atk === 'fan') { this.atk = { cls: 'fist', n: 0, t: 0, dur: 1.4, k: 0 }; this.tele = Tele.add({ cone: [this.x, this.z, y, 0.42, 8] }, 0.75, 0, this, () => { const n = f.size > 1.5 ? 5 : 3, b = turn(y, Math.atan2(h.x - this.x, h.z - this.z), 0.25); for (let i = 0; i < n; i++) { const a = b + (i / (n - 1) - 0.5) * 0.75; Shots.add({ kind: 'orb', foe: true, owner: this, x: this.x + Math.sin(a), y: this.y + 1.1, z: this.z + Math.cos(a), vx: Math.sin(a) * 12.5, vz: Math.cos(a) * 12.5, dmg: this.dmg * 0.85, color: f.col[1], flat: 1, life: 2 }); } Snd.play('shoot'); end(2); }); }
     else { const len = f.atk === 'charge' ? 11 : 6.5, tm = f.atk === 'charge' ? 0.85 : 0.6; go({ line: [this.x, this.z, y, 0.7 * sz, len] }, tm, 0, () => { this.tele = null; this.dash = { t: len / (f.atk === 'charge' ? 16 : 14), sp: f.atk === 'charge' ? 16 : 14 }; this.cd = rnd(1.4, 2.4); Snd.play('roll'); }); }
   }
   sync() { const r = this.rig; if (!r) return; r.root.position.set(this.x, this.y, this.z); r.root.rotation.y = this.yaw; if (!this.dead) r.root.scale.setScalar(r.sc * ease(this.born)); const e = this.flash > 0 ? (this.boss ? 0.22 : 0.85) : 0; if (e) r.mat.emissive.setRGB(e, e, e); else if (this.slow > 0) r.mat.emissive.setRGB(0.05, 0.25, 0.4); else if (this.state === 'wind') r.mat.emissive.setRGB(0.3, 0.04, 0.02); else r.mat.emissive.setRGB(0, 0, 0); this.pose(); }
@@ -342,6 +375,6 @@ class Rift extends Foe {
   }
   waves() { return this.tier === 1 ? 2 : 3; }
   next() { const foes = G.world.g.foes, n = Math.min(5, 2 + this.wave + (this.i > 0 ? 1 : 0)); this.wave++; for (let k = 0; k < n; k++) { const a = k * TAU / n + rnd(0.5), f = new Foe(this.wave === 1 && k < 2 ? foes[0] : pick(foes), this.x + Math.sin(a) * 6, this.z + Math.cos(a) * 6, this.tier, { group: 'rift' + this.i, pop: true }); f.group_rift = true; f.cd = 0.8 + k * 0.5; G.foes.push(f); } }
-  die() { this.dead = 1; this.closed = true; this.lamp(); Snd.play('shatter'); Snd.play('light'); G.shake = 0.6; Fx.burst(this.x, this.y + 2, this.z, ['#b98aff', '#ffe27a', '#fff6cf'], 60, 12, 0.3, 1.4); Fx.pillar(this.x, this.y, this.z, '#ffe27a', 3, 40, 2.4); Fx.ring(this.x, this.y, this.z, '#ffe27a', 22, 1.2); Drops.coins(this.x, this.z, TIER[this.tier].coin * 9); G.hero.heal(G.hero.stats().hp * 0.4); G.gainXp(30 * [1, 1, 2, 3.6, 5.6, 8][this.tier]); G.onRift(this); }
+  die() { this.dead = 1; this.closed = true; this.lamp(); Snd.play('shatter'); Snd.play('light'); G.shake = 0.6; Fx.burst(this.x, this.y + 2, this.z, ['#b98aff', '#ffe27a', '#fff6cf'], 60, 12, 0.3, 1.4); Fx.pillar(this.x, this.y, this.z, '#ffe27a', 3, 40, 2.4); Fx.ring(this.x, this.y, this.z, '#ffe27a', 22, 1.2); Drops.coins(this.x, this.z, TIER[this.tier].coin * 9); G.hero.heal(G.hero.stats().hp * 0.4); G.gainXp(30 * [1, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5][this.tier]); G.onRift(this); }
   sync() { /* the rift moves itself */ }
 }

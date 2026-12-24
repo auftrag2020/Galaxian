@@ -4,6 +4,7 @@
 // ---- Weapons: grip at the origin, blade along +y ----
 function weaponParts(it) {
   const [a, b, c] = it.col, cls = it.cls, g = it.el ? { glow: true } : {};
+  if (it.id === 'pixelsword') { const u = 0.11, p = [['box', [u, u * 3, u], [0, 0, 0], b], ['box', [u * 5, u, u], [0, 0.22, 0], c], ['box', [u, u, u * 1.2], [0, 0.22, 0], '#ffffff', { glow: true }]]; for (let i = 0; i < 11; i++) p.push(['box', [i > 9 ? u : u * 2, u, u * 0.7], [i > 9 ? u / 2 : 0, 0.33 + i * u, 0], i % 4 === 1 ? c : a, i % 4 === 1 ? { glow: true } : {}]); return p; }
   if (cls === 'sword') {
     const w = it.dmg > 60 ? 0.2 : it.dmg > 30 ? 0.16 : 0.13, l = it.dmg > 60 ? 1.35 : 1.12;
     const p = [['cyl', [0.035, 0.04, 0.26, 6], [0, 0, 0], b], ['ball', [0.06, 0], [0, -0.16, 0], c],
@@ -14,6 +15,8 @@ function weaponParts(it) {
     if (it.id === 'frostbrand') p.push(['oct', [0.1], [0.13, 0.55, 0], a, { s: [1, 1.6, 0.5], glow: true }], ['oct', [0.09], [-0.13, 0.85, 0], a, { s: [1, 1.6, 0.5], glow: true }]);
     return p;
   }
+  if (cls === 'blaster') { const big = it.dmg > 120 ? 1.3 : 1; return [['box', [0.13 * big, 0.5, 0.17 * big], [0, 0.22, -0.05], a], ['cyl', [0.045 * big, 0.055 * big, 0.36, 7], [0, 0.6, -0.07], b], ['cyl', [0.075 * big, 0.075 * big, 0.07, 8], [0, 0.78, -0.07], c, { glow: true }], ['box', [0.08, 0.13, 0.26], [0, 0, 0.1], b, { r: [0.25, 0, 0] }], ['box', [0.14 * big, 0.26, 0.05], [0, 0.26, -0.07], c, { glow: true }], ['box', [0.05, 0.2, 0.07], [0, 0.18, -0.17], b], ...(big > 1 ? [['cyl', [0.03, 0.04, 0.4, 6], [0.1, 0.52, -0.05], a], ['cyl', [0.03, 0.04, 0.4, 6], [-0.1, 0.52, -0.05], a]] : [])]; }
+  if (cls === 'disc') return [['tor', [0.34, 0.055, 18], [0, 0.4, 0], a], ['tor', [0.25, 0.03, 16], [0, 0.4, 0], c, { glow: true }], ['ball', [0.09, 1], [0, 0.4, 0], c, { glow: true }], ...[0, 1, 2, 3, 4].map(i => ['cone', [0.07, 0.24, 4], [Math.sin(i * TAU / 5) * 0.44, 0.4 + Math.cos(i * TAU / 5) * 0.44, 0], a, { r: [0, 0, -i * TAU / 5], s: [1, 1, 0.35] }]), ['box', [0.44, 0.06, 0.05], [0, 0.4, 0], b], ['cyl', [0.03, 0.03, 0.16, 5], [0, 0.02, 0], b]];
   if (cls === 'hammer') return [['cyl', [0.045, 0.05, 1.35, 6], [0, 0.4, 0], b], ['box', [0.62, 0.38, 0.38], [0, 1.1, 0], a], ['box', [0.1, 0.42, 0.42], [0.2, 1.1, 0], c, g], ['box', [0.1, 0.42, 0.42], [-0.2, 1.1, 0], c, g], ['cone', [0.1, 0.22, 4], [0, 1.4, 0], c]];
   if (cls === 'dagger') return [['cyl', [0.03, 0.035, 0.2, 6], [0, 0, 0], b], ['box', [0.2, 0.05, 0.07], [0, 0.11, 0], c], ['box', [0.1, 0.46, 0.03], [0, 0.35, 0], a, g], ['cone', [0.07, 0.2, 4], [0.0, 0.67, 0], a, { s: [1, 1, 0.3], ...g }]];
   if (cls === 'spear') return [['cyl', [0.032, 0.036, 2.3, 6], [0, 0.35, 0], b], ['cone', [0.12, 0.5, 4], [0, 1.72, 0], a, { s: [1, 1, 0.35], ...g }], ['box', [0.34, 0.06, 0.07], [0, 1.42, 0], c], ['cone', [0.05, 0.2, 4], [0.17, 1.5, 0], c], ['cone', [0.05, 0.2, 4], [-0.17, 1.5, 0], c], ['oct', [0.07], [0, 1.4, 0], c, g]];
@@ -23,6 +26,7 @@ function weaponParts(it) {
 const shieldParts = it => {
   const [a, b] = it.col;
   if (it.id === 'buckler') return [['cyl', [0.34, 0.34, 0.07, 10], [0, 0, 0], a, { r: [Math.PI / 2, 0, 0] }], ['tor', [0.33, 0.04, 10], [0, 0, 0.02], b], ['ball', [0.1, 1], [0, 0, 0.05], b]];
+  if (it.id === 'forcefield') return [['cyl', [0.12, 0.16, 0.1, 8], [0, 0, 0], a, { r: [Math.PI / 2, 0, 0] }], ['tor', [0.46, 0.03, 6], [0, 0, 0.06], b, { glow: true }], ['tor', [0.3, 0.018, 6], [0, 0, 0.08], b, { glow: true }], ...[0, 1, 2, 3, 4, 5].map(i => ['box', [0.03, 0.34, 0.02], [Math.sin(i * TAU / 6) * 0.27, Math.cos(i * TAU / 6) * 0.27, 0.05], a, { r: [0, 0, -i * TAU / 6] }]), ['ball', [0.09, 1], [0, 0, 0.08], '#ffffff', { glow: true }]];
   const rim = it.reflect ? { glow: true } : {};
   const p = [['box', [0.56, 0.5, 0.08], [0, 0.12, 0], a], ['cone', [0.4, 0.5, 4], [0, -0.38, 0], a, { r: [Math.PI, Math.PI / 4, 0], s: [1, 1, 0.14] }], ['box', [0.08, 0.72, 0.1], [0, 0, 0.02], b, rim], ['box', [0.5, 0.08, 0.1], [0, 0.12, 0.02], b, rim]];
   if (it.id === 'aegis') p.push(['ball', [0.13, 1], [0, 0.12, 0.08], '#fff6cf', { glow: true }]);
@@ -77,8 +81,14 @@ const HELMS = {
   frosthelm: [['ball', [0.24, 1], [0, 0.34, -0.01], '#7fa8cc', { s: [1, 0.74, 1] }], ['box', [0.36, 0.08, 0.36], [0, 0.27, -0.01], '#eef6fc'], ['box', [0.35, 0.26, 0.14], [0, 0.12, -0.12], '#7fa8cc'], ['cone', [0.06, 0.36, 5], [0.24, 0.42, 0], '#a8ecff', { r: [0, 0, -0.55], glow: true }], ['cone', [0.06, 0.36, 5], [-0.24, 0.42, 0], '#a8ecff', { r: [0, 0, 0.55], glow: true }]],
   forgehelm: [['box', [0.34, 0.36, 0.34], [0, 0.2, 0], '#3a3036'], ['box', [0.24, 0.045, 0.03], [0, 0.2, 0.18], '#ff8a3c', { glow: true }], ['cone', [0.07, 0.32, 4], [0.15, 0.46, 0], '#5a4a4e', { r: [0.2, 0, -0.3] }], ['cone', [0.07, 0.32, 4], [-0.15, 0.46, 0], '#5a4a4e', { r: [0.2, 0, 0.3] }], ['box', [0.12, 0.1, 0.05], [0, 0.06, 0.18], '#5a4a4e']],
   dawnhelm: [['ball', [0.24, 1], [0, 0.34, -0.01], '#fff0cf', { s: [1, 0.72, 1] }], ['box', [0.35, 0.28, 0.14], [0, 0.13, -0.12], '#fff0cf'], ['tor', [0.21, 0.035, 12], [0, 0.29, 0], '#ffcf4a', { r: [Math.PI / 2, 0, 0] }], ['tor', [0.33, 0.022, 16], [0, 0.34, -0.17], '#ffe27a', { glow: true }], ...[-0.9, -0.45, 0, 0.45, 0.9].map(a => ['cone', [0.04, 0.2, 4], [Math.sin(a) * 0.4, 0.34 + Math.cos(a) * 0.4, -0.17], '#ffe27a', { r: [0, 0, -a], glow: true }])],
+  pilothelm: [['ball', [0.25, 1], [0, 0.3, -0.03], '#eef1f8', { s: [1, 0.86, 1] }], ['box', [0.06, 0.3, 0.27], [0.165, 0.14, -0.02], '#eef1f8'], ['box', [0.06, 0.3, 0.27], [-0.165, 0.14, -0.02], '#eef1f8'], ['box', [0.34, 0.32, 0.09], [0, 0.14, -0.15], '#eef1f8'], ['box', [0.31, 0.09, 0.05], [0, 0.31, 0.16], '#6fe8ff', { glow: true }], ['box', [0.07, 0.05, 0.4], [0, 0.51, -0.03], '#ff3b3b'], ['cyl', [0.015, 0.015, 0.22, 4], [0.2, 0.36, -0.06], '#8a94b0'], ['ball', [0.035, 0], [0.2, 0.49, -0.06], '#ff3b3b', { glow: true }]],
+  hivehelm: [['ball', [0.25, 0], [0, 0.32, -0.02], '#7a2fa0', { s: [1, 0.8, 1] }], ['box', [0.35, 0.28, 0.13], [0, 0.13, -0.13], '#54306e'], ['cone', [0.06, 0.42, 5], [0.17, 0.52, 0], '#d050ff', { r: [0.2, 0, -0.45] }], ['cone', [0.06, 0.42, 5], [-0.17, 0.52, 0], '#d050ff', { r: [0.2, 0, 0.45] }], ['oct', [0.07], [0.09, 0.33, 0.19], '#ff7ad9', { glow: true }], ['oct', [0.07], [-0.09, 0.33, 0.19], '#ff7ad9', { glow: true }], ['cone', [0.04, 0.14, 4], [0.1, -0.01, 0.16], '#ffe14a', { r: [Math.PI, 0, 0.3] }], ['cone', [0.04, 0.14, 4], [-0.1, -0.01, 0.16], '#ffe14a', { r: [Math.PI, 0, -0.3] }]],
+  starhelm: [['ball', [0.25, 1], [0, 0.33, -0.01], '#2b2f6a', { s: [1, 0.76, 1] }], ['box', [0.35, 0.28, 0.14], [0, 0.13, -0.12], '#2b2f6a'], ['tor', [0.22, 0.03, 12], [0, 0.29, 0], '#c6a5ff', { r: [Math.PI / 2, 0, 0], glow: true }], ['oct', [0.1], [0, 0.42, 0.18], '#ffffff', { s: [0.6, 1.6, 0.4], glow: true }], ...[0, 1, 2, 3, 4].map(i => ['oct', [0.05], [Math.sin(i * 1.26 + 0.6) * 0.36, 0.42 + (i % 2) * 0.09, Math.cos(i * 1.26 + 0.6) * 0.36], i % 2 ? '#6fe8ff' : '#ffe27a', { glow: true }])],
 };
 const BODIES = {
+  pilotsuit: { cloth: '#2b4fa8', trim: '#eef1f8', sleeve: '#2b4fa8', pants: '#24428c', metal: '#eef1f8', glove: '#ff3b3b', boot: '#eef1f8', cape: null, bulk: 1.05, torso: [['box', [0.12, 0.12, 0.03], [0.1, 0.46, 0.15], '#ffe14a', { glow: true }], ['box', [0.36, 0.44, 0.17], [0, 0.34, -0.21], '#8a94b0'], ['cyl', [0.07, 0.09, 0.2, 7], [0.1, 0.08, -0.22], '#4a5570'], ['cyl', [0.07, 0.09, 0.2, 7], [-0.1, 0.08, -0.22], '#4a5570'], ['cyl', [0.05, 0.05, 0.03, 7], [0.1, -0.03, -0.22], '#6fe8ff', { glow: true }], ['cyl', [0.05, 0.05, 0.03, 7], [-0.1, -0.03, -0.22], '#6fe8ff', { glow: true }]], shoulder: [['box', [0.2, 0.08, 0.22], [0.02, 0.05, 0], '#eef1f8']] },
+  hiveplate: { cloth: '#54306e', trim: '#ff7ad9', sleeve: '#7a2fa0', pants: '#3a1f5c', metal: '#7a2fa0', glove: '#3a1f5c', boot: '#54306e', cape: '#8a3a7a', bulk: 1.17, torso: [['ball', [0.24, 0], [0, 0.4, 0.06], '#7a2fa0', { s: [1, 0.9, 0.8] }], ['oct', [0.09], [0, 0.42, 0.25], '#ff7ad9', { glow: true }], ['box', [0.3, 0.04, 0.05], [0, 0.22, 0.16], '#d050ff'], ['box', [0.26, 0.04, 0.05], [0, 0.14, 0.16], '#d050ff']], shoulder: [['ball', [0.2, 0], [0.04, 0.05, 0], '#7a2fa0'], ['cone', [0.07, 0.36, 4], [0.1, 0.24, 0], '#d050ff', { r: [0, 0, -0.5] }], ['oct', [0.05], [0.06, 0.08, 0.19], '#ff7ad9', { glow: true }]] },
+  starplate: { cloth: '#2b2f6a', trim: '#c6a5ff', sleeve: '#3a4a9a', pants: '#20244f', metal: '#4a5ab8', glove: '#c6a5ff', boot: '#3a4a9a', cape: '#1a1d47', bulk: 1.15, torso: [['box', [0.46, 0.07, 0.34], [0, 0.55, 0], '#c6a5ff'], ['oct', [0.13], [0, 0.4, 0.17], '#ffffff', { s: [0.7, 1.5, 0.4], glow: true }], ['oct', [0.13], [0, 0.4, 0.17], '#6fe8ff', { s: [1.5, 0.7, 0.4], glow: true }], ['oct', [0.035], [0.15, 0.3, 0.16], '#ffe27a', { glow: true }], ['oct', [0.035], [-0.14, 0.24, 0.16], '#ffe27a', { glow: true }]], shoulder: [['ball', [0.18, 1], [0.04, 0.05, 0], '#3a4a9a'], ['tor', [0.19, 0.025, 10], [0.04, 0.05, 0], '#6fe8ff', { r: [Math.PI / 2, 0.3, 0], glow: true }]] },
   travelcoat: { cloth: '#4a7a68', trim: '#6b4a34', sleeve: '#d8c8a4', pants: '#5c5568', cape: '#c4483c' },
   scoutvest: { cloth: '#7a5438', trim: '#4a3524', sleeve: '#4f9a5a', pants: '#4a5a48', boot: '#5a3f2c', cape: '#4f9a5a', torso: [['box', [0.08, 0.5, 0.3], [0.08, 0.3, 0], '#4a3524', { r: [0, 0, 0.5] }]] },
   ironplate: { cloth: '#aab4c0', trim: '#5d4630', sleeve: '#5a6474', pants: '#5a6474', metal: '#aab4c0', glove: '#7d8794', boot: '#8d97a3', cape: '#2f4a78', bulk: 1.1, torso: [['box', [0.38, 0.28, 0.08], [0, 0.4, 0.14], '#c4ccd6']], shoulder: [['ball', [0.15, 1], [0.03, 0.03, 0], '#c4ccd6']] },
@@ -108,6 +118,10 @@ function equipModel(r, eq) {
 }
 
 // ---- Enemies ----
+// Two drawings that swap places, the way the old arcade machines did it.
+function voxelRig(r, frames, u, M) {
+  const h = frames[0].length * u; r.base = h / 2 + 0.75; r.body = grp(r.root, 0, r.base, 0); r.frames = frames.map((a, i) => { const m = M(voxels(a, u)); m.visible = !i; r.body.add(m); return m; }); r.fly = true; r.aim = r.base * r.sc; r.height = (r.base + h / 2) * r.sc;
+}
 function foeModel(f) {
   const [a, b, c] = f.col, mat = MAT.clone(), M = p => mk(p, mat), sz = f.size;
   if (f.rig === 'human') {
@@ -125,6 +139,7 @@ function foeModel(f) {
     return r;
   }
   const root = grp(null), r = { type: f.rig, root, mat, sc: sz };
+  if (f.rig === 'voxel') { voxelRig(r, SPRITES[f.art], 0.15, M); root.scale.setScalar(sz); return r; }
   if (f.rig === 'blob') {
     r.body = grp(root); r.height = 1.1 * sz;
     r.body.add(M([['ball', [0.62, 1], [0, 0.52, 0], a, { s: [1, 0.86, 1] }], ['cone', [0.16, 0.4, 5], [0.24, 1.02, -0.05], b, { r: [0, 0, -0.35] }], ['cone', [0.16, 0.4, 5], [-0.24, 1.02, -0.05], b, { r: [0, 0, 0.35] }], ['ball', [0.42, 1], [0, 0.4, 0.22], b],
@@ -153,6 +168,15 @@ function foeModel(f) {
 
 // ---- Bosses ----
 function bossModel(id) {
+  if (id === 'gold' || id === 'hivequeen') { const mat = MAT.clone(), r = { type: 'voxel', root: grp(null), mat, sc: id === 'gold' ? 3 : 2.9 }; voxelRig(r, SPRITES[id === 'gold' ? 'commander' : 'boss'], 0.17, p => mk(p, mat)); r.root.scale.setScalar(r.sc); return r; }
+  if (id === 'null') { // the shape of whoever is looking at it, in the wrong colours
+    const a = '#0d0b1e', b = '#231d48', c = '#5cf2e0', p = '#ff7ad9';
+    const r = human({ skin: a, cloth: b, trim: c, sleeve: a, pants: a, boot: b, glove: a, metal: b, bulk: 1.05, size: 2, cape: '#1a1440',
+      head: [...EYES(c), ['box', [0.33, 0.1, 0.32], [0, 0.31, 0], b], ['box', [0.12, 0.12, 0.12], [0.16, 0.42, 0], p, { glow: true }], ['box', [0.08, 0.08, 0.08], [-0.2, 0.52, -0.05], c, { glow: true }], ['box', [0.06, 0.3, 0.24], [0.17, 0.15, -0.02], b]],
+      torso: [['box', [0.09, 0.26, 0.04], [-0.08, 0.38, 0.15], c, { glow: true }], ['box', [0.09, 0.09, 0.04], [0.06, 0.47, 0.15], p, { glow: true }], ['box', [0.09, 0.09, 0.04], [0.06, 0.3, 0.15], p, { glow: true }]], shoulder: [['box', [0.24, 0.2, 0.28], [0.03, 0.05, 0], b], ['box', [0.1, 0.1, 0.1], [0.14, 0.24, 0], c, { glow: true }]] });
+    r.cls = 'sword'; r.weapon = grp(r.aR.hand); r.weapon.rotation.x = Math.PI / 2; const w = [['box', [0.09, 0.34, 0.09], [0, 0, 0], a], ['box', [0.5, 0.1, 0.1], [0, 0.22, 0], c]]; for (let i = 0; i < 12; i++) w.push(['box', [i > 10 ? 0.12 : 0.24, 0.13, 0.08], [i % 5 === 3 ? 0.05 : 0, 0.34 + i * 0.13, 0], i % 3 === 1 ? p : i % 3 ? b : c, i % 3 === 2 ? {} : { glow: true }]); r.weapon.add(mk(w, r.mat));
+    r.halo = grp(r.chest, 0, 0.6, -0.4); r.halo.add(mk([...Array(14).keys()].map(i => ['box', [0.1, 0.1, 0.1], [Math.sin(i * TAU / 14) * (0.7 + i % 3 * 0.1), Math.cos(i * TAU / 14) * (0.7 + i % 3 * 0.1), 0], i % 2 ? c : p, { glow: true }]))); r.halo.visible = false; return r;
+  }
   if (id === 'mossback') {
     const s = '#7d8078', d = '#5c6058', g = '#6f9a3c', l = '#8fbf4a';
     const r = human({ skin: s, cloth: s, trim: d, sleeve: d, pants: d, boot: s, glove: s, metal: s, bulk: 2.1, size: 2.9,
@@ -222,6 +246,7 @@ function poseHuman(r, p) {
   _set(r.aL.lo, -0.35 - w * 0.6); _set(r.aR.lo, -0.45 - w * 0.5);
   if (r.weapon) r.weapon.rotation.set(2.35 - w * 0.25, 0, 0); if (r.weapon2) r.weapon2.rotation.set(2.35 - w * 0.25, 0, 0);
   if (r.cls === 'spear' || r.cls === 'staff' || r.cls === 'hammer') { _set(r.aR.up, -0.35 + c * 0.25 * w, 0, -0.18); _set(r.aR.lo, -0.95); if (r.weapon) r.weapon.rotation.set(1.3 - (r.cls === 'hammer' ? 0.5 : 0), 0, 0); }
+  if (r.cls === 'blaster') { _set(r.aR.up, -0.55 + c * 0.2 * w, 0, -0.05); _set(r.aR.lo, -0.9); if (r.weapon) r.weapon.rotation.set(Math.PI - 0.1, 0, 0); }
   if (r.cls === 'bow') { _set(r.aL.up, -0.5 - c * 0.3 * w, 0, 0.2); _set(r.aL.lo, -0.6); r.weapon.rotation.set(1.1, 0, 0); }
   if (r.cape) { r.cape.rotation.x = 0.12 + w * 0.75 + Math.sin(t * 5) * 0.05 * (0.4 + w); r.cape2.rotation.x = w * 0.2 + Math.sin(t * 5 - 1) * 0.1 * (0.4 + w); }
   if (p.air) { _set(r.lL.up, -0.7); _set(r.lL.lo, 1.1); _set(r.lR.up, 0.25); _set(r.lR.lo, 0.6); _set(r.aL.up, -0.3, 0, 0.9); }
@@ -232,6 +257,7 @@ function poseHuman(r, p) {
     const L = (o, x, y, z) => { o.rotation.x = lerp(o.rotation.x, x, on); o.rotation.y = lerp(o.rotation.y, y || 0, on); o.rotation.z = lerp(o.rotation.z, z || 0, on); };
     const cls = a.cls;
     if (a.spin) { L(r.chest, 0.25, 0, 0); L(r.aR.up, -1.5, 0, -1.2); L(r.aR.lo, 0); L(r.aL.up, -1.2, 0, 1.2); r.weapon && r.weapon.rotation.set(Math.PI, 0, 0); r.hips.rotation.y = a.k * TAU * a.spin; }
+    else if (cls === 'blaster') { L(r.chest, 0, -0.25); L(r.aR.up, -1.5 - hit * 0.12 * (a.skill ? 3 : 1), 0.2, 0); L(r.aR.lo, -0.05 - hit * 0.12); r.weapon.rotation.set(Math.PI, 0, 0); L(r.aL.up, -1.1, -0.4, 0); L(r.aL.lo, -0.6); }
     else if (cls === 'bow') { L(r.chest, 0, -0.5 * wind); L(r.aL.up, -1.5, 0.5, 0); L(r.aL.lo, 0); L(r.aR.up, -1.45, lerp(0.2, -0.5, wind), -0.2); L(r.aR.lo, lerp(-1.2, -2.0, wind) + hit * 1.2); r.weapon.rotation.set(Math.PI / 2, 0, 0); }
     else if (cls === 'staff') { L(r.aR.up, lerp(-0.4, -2.7, wind) + hit * 1.3, 0, -0.1); L(r.aR.lo, -0.3); L(r.chest, -0.15 * wind + hit * 0.4, 0.3 * wind - hit * 0.5); if (r.weapon) r.weapon.rotation.x = 1.6; L(r.aL.up, -0.9 * wind, 0, 0.5); }
     else if (cls === 'hammer' || (cls === 'fist' && a.n % 2 === 1) || a.over) { const arm = lerp(-0.4, -3.0, wind) + hit * 2.35; L(r.aR.up, arm, 0, 0.12); L(r.aL.up, arm, 0, -0.12); L(r.aR.lo, -0.25 * (1 - hit)); L(r.aL.lo, -0.35 * (1 - hit)); L(r.chest, -0.3 * wind + hit * 0.95); if (r.weapon) r.weapon.rotation.x = lerp(1.5, 2.3, hit); L(r.lR.up, -0.5 * hit); }
@@ -244,7 +270,7 @@ function poseHuman(r, p) {
     }
   }
   if (p.cast) { const k = p.cast; r.aL.up.rotation.set(lerp(r.aL.up.rotation.x, -2.6, k), 0, 0.35); r.aR.up.rotation.set(lerp(r.aR.up.rotation.x, -2.6, k), 0, -0.35); r.aL.lo.rotation.x = lerp(r.aL.lo.rotation.x, -0.2, k); r.aR.lo.rotation.x = lerp(r.aR.lo.rotation.x, -0.2, k); r.chest.rotation.x -= 0.15 * k; r.head.rotation.x -= 0.25 * k; }
-  if (p.show && r.weapon && r.cls !== 'bow') { r.weapon.rotation.x = 1.15 + (r.cls === 'sword' || r.cls === 'dagger' ? 0 : 0.15); if (r.weapon2) r.weapon2.rotation.x = 1.15; }
+  if (p.show && r.weapon && r.cls !== 'bow' && r.cls !== 'blaster') { r.weapon.rotation.x = 1.15 + (r.cls === 'sword' || r.cls === 'dagger' ? 0 : 0.15); if (r.weapon2) r.weapon2.rotation.x = 1.15; }
   if (p.raise) { r.aR.up.rotation.set(lerp(r.aR.up.rotation.x, -3, p.raise), 0, -0.15); r.aR.lo.rotation.x = 0; r.weapon.rotation.x = Math.PI; r.chest.rotation.x -= 0.12 * p.raise; r.head.rotation.x -= 0.3 * p.raise; }
   if (p.sit) { r.hips.position.y -= 0.34 * p.sit; _set(r.lL.up, -1.5 * p.sit); _set(r.lR.up, 0.2 * p.sit); _set(r.lL.lo, 1.5 * p.sit); _set(r.lR.lo, 1.5 * p.sit); r.chest.rotation.x += 0.35 * p.sit; r.head.rotation.x += 0.3 * p.sit; }
   if (p.hurt) { r.chest.rotation.x -= p.hurt * 0.4; r.head.rotation.x -= p.hurt * 0.3; }
@@ -254,6 +280,10 @@ function poseHuman(r, p) {
 function poseFoe(r, p) {
   if (r.type === 'human') return poseHuman(r, p);
   const t = p.t, w = p.speed || 0, a = p.atk ? p.atk.k : 0, ph = p.phase || 0, wind = step01(0, 0.35, a) * (1 - step01(0.4, 0.6, a));
+  if (r.type === 'voxel') {
+    const f = Math.floor(t * 2.6) % 2; r.frames[0].visible = !f; r.frames[1].visible = !!f; const out = a > 0.4 && a < 0.7 ? 1 : 0; r.body.position.y = r.base + Math.round(Math.sin(t * 2.4) * 3) * 0.05; r.body.rotation.x = w * 0.22 - wind * 0.45 + out * 0.5; r.body.rotation.z = Math.round(Math.sin(t * 1.7) * 2) * 0.04; r.body.position.z = out * 0.3 - wind * 0.25; r.body.scale.setScalar(1 + wind * 0.1);
+    if (p.cast) r.body.position.y += p.cast * 0.3; if (p.dead) { r.body.rotation.z = p.dead * 2.4; r.body.position.y = lerp(r.base, 0.4, p.dead); } return;
+  }
   if (r.type === 'blob') {
     const h = Math.abs(Math.sin(ph * 0.5)) * w, sq = 1 + Math.sin(t * 4) * 0.04 - wind * 0.35 + h * 0.18;
     r.body.position.y = h * 0.45; r.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));

@@ -40,7 +40,7 @@ const newSave = () => ({
   started: false, lvl: 1, xp: 0, coins: 150, potions: 3, hp: 0,
   own: { farmblade: 0, travelhood: 0, travelcoat: 0 },
   eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '', charm: '' },
-  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {},
+  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {},
 });
 let S = newSave();
 let Opt = { sound: true, music: true, high: true, sens: 1, invert: false };
@@ -53,6 +53,8 @@ function saveNow() {
   try { if (S.started) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); localStorage.setItem(SAVE_KEY + '-opt', JSON.stringify(Opt)); } catch (e) { /* storage full or blocked */ }
 }
 const regSave = id => S.reg[id] || (S.reg[id] = { rifts: [0, 0, 0], chests: [], saved: [], boss: false });
+// How far the shops have opened: 0 to 4 sun pieces, then 5 to 7 during chapter 2.
+const progress = () => S.c2 >= 1 ? 4 + Math.min(3, S.c2) : shardCount();
 const shardCount = () => ['meadow', 'desert', 'frost', 'forge'].filter(r => S.reg[r] && S.reg[r].boss).length;
 
 // ---- Low-poly mesh builder ----

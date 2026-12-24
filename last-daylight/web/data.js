@@ -9,11 +9,15 @@ const CLASSES = {
   spear:  { name: 'Spear',        mult: 1.12, time: 0.44, hits: 3, range: 4.1, arc: 0.6,  stag: 1,   skill: 'Skewer',      cd: 6, skillText: 'A long lunge that pierces a whole line.' },
   bow:    { name: 'Bow',          mult: 0.95, time: 0.50, hits: 1, range: 22,  arc: 1.5,  stag: 0.6, skill: 'Volley',      cd: 6, skillText: 'Fire a fan of seven arrows.' },
   staff:  { name: 'Staff',        mult: 1.05, time: 0.58, hits: 1, range: 18,  arc: 1.6,  stag: 1,   skill: 'Falling Star', cd: 8, skillText: 'Call a star down on your target.' },
+  blaster: { name: 'Blaster',      mult: 0.36, time: 0.17, hits: 1, range: 20,  arc: 1.5,  stag: 0.25, skill: 'Overcharge', cd: 8, skillText: 'One huge beam that goes through everything.' },
+  disc:   { name: 'Star Disc',    mult: 0.95, time: 0.62, hits: 1, range: 13,  arc: 1.5,  stag: 0.9, skill: 'Halo',        cd: 9, skillText: 'Five discs circle you and cut what comes close.' },
 };
+const RANGED = { bow: 1, staff: 1, blaster: 1, disc: 1 };
 const ELEMENTS = {
   fire:  { name: 'Fire',  color: '#ff8a3c', text: 'Burns enemies for a few seconds.' },
   frost: { name: 'Frost', color: '#8fe4ff', text: 'Slows enemies down.' },
   storm: { name: 'Storm', color: '#c6a5ff', text: 'Lightning jumps to two more enemies.' },
+  glitch: { name: 'Glitch', color: '#5cf2e0', text: 'One hit in four lands twice and freezes the enemy.' },
   sun:   { name: 'Sun',   color: '#ffd75e', text: 'The last hit of a combo throws a wave of light.' },
 };
 // `need` is how many sun shards you must have won back before the shop sells it.
@@ -32,6 +36,15 @@ const ITEMS = {
   cometbow:    { slot: 'weapon', name: 'Skylark Bow',     cls: 'bow',    dmg: 60, price: 1600, need: 3, el: 'storm', col: ['#e8eefc', '#6a78c8', '#b8a0ff'], text: 'Its arrows sing on the way.' },
   daybreaker:  { slot: 'weapon', name: 'Daybreaker',      cls: 'sword',  dmg: 88, price: 2400, need: 4, el: 'sun', col: ['#ffe27a', '#8a3a2a', '#fff6cf'], text: 'Forged from four pieces of the sun.' },
 
+  pulse:       { slot: 'weapon', name: 'Pulse Blaster',   cls: 'blaster', dmg: 172, price: 2600, need: 5, col: ['#e8eefc', '#2b4fa8', '#6fe8ff'], text: "Nova's spare. Hold to keep firing." },
+  stardisc:    { slot: 'weapon', name: 'Homeward Disc',   cls: 'disc',   dmg: 176, price: 2800, need: 5, el: 'sun', col: ['#ffe27a', '#4a4458', '#ffcf4a'], text: 'It always comes back.' },
+  pixelsword:  { slot: 'weapon', name: 'Eight-Bit Edge',  cls: 'sword',  dmg: 205, price: 5200, need: 6, el: 'glitch', col: ['#2ee6d6', '#14102a', '#ff7ad9'], text: 'You can count its corners.' },
+  gavel:       { slot: 'weapon', name: "Commander's Gavel", cls: 'hammer', dmg: 200, price: 5400, need: 6, el: 'storm', col: ['#ffe14a', '#7a231c', '#ff3b3b'], text: 'Order, order.' },
+  stingers:    { slot: 'weapon', name: 'Hive Stingers',   cls: 'dagger', dmg: 275, price: 8200, need: 7, el: 'glitch', col: ['#ff7ad9', '#3a1f5c', '#d050ff'], text: "The queen won't miss them. She has more." },
+  novacannon:  { slot: 'weapon', name: 'Nova Cannon',     cls: 'blaster', dmg: 282, price: 8800, need: 7, el: 'fire', col: ['#ffa030', '#3a3f58', '#ffe14a'], text: 'Rook put a sticker on it: do not lick.' },
+  quasar:      { slot: 'weapon', name: 'Quasar Bow',      cls: 'bow',    dmg: 292, price: 8800, need: 7, el: 'storm', col: ['#c6a5ff', '#2b2f6a', '#6fe8ff'], text: 'Strung with a comet tail.' },
+  bothworlds:  { slot: 'weapon', name: 'Edge of Both Worlds', cls: 'sword', dmg: 305, price: 11500, need: 7, el: 'sun', col: ['#dffcff', '#2b4fa8', '#ffe27a'], text: 'Half sunlight, half starlight.' },
+
   travelhood:  { slot: 'helm', set: 'travel', name: "Traveller's Hood", def: 2,  price: 0,    need: 0, text: 'Keeps the rain off.' },
   travelcoat:  { slot: 'body', set: 'travel', name: "Traveller's Coat", def: 4,  price: 0,    need: 0, text: 'Patched at both elbows.' },
   scouthood:   { slot: 'helm', set: 'scout',  name: 'Scout Mask',       def: 6,  price: 90,   need: 0, text: 'Light leather and a green scarf.' },
@@ -47,17 +60,31 @@ const ITEMS = {
   dawnhelm:    { slot: 'helm', set: 'dawn',   name: 'Dawn Crown',       def: 46, price: 1500, need: 4, text: 'It is morning wherever you stand.' },
   dawnplate:   { slot: 'body', set: 'dawn',   name: 'Dawn Plate',       def: 82, price: 2300, need: 4, text: 'The armour of the first lamplighter.' },
 
+  pilothelm:   { slot: 'helm', set: 'pilot',  name: 'Pilot Helmet',     def: 58,  price: 1900, need: 5, text: 'Smells faintly of rocket fuel.' },
+  pilotsuit:   { slot: 'body', set: 'pilot',  name: 'Pilot Suit',       def: 100, price: 2900, need: 5, text: 'Rated for hard vacuum and soft mud.' },
+  hivehelm:    { slot: 'helm', set: 'hive',   name: 'Hive Mask',        def: 72,  price: 3600, need: 6, text: 'The horns still twitch.' },
+  hiveplate:   { slot: 'body', set: 'hive',   name: 'Hive Carapace',    def: 124, price: 5400, need: 6, text: 'Grown, not made.' },
+  starhelm:    { slot: 'helm', set: 'star',   name: 'Starforged Helm',  def: 88,  price: 5600, need: 7, text: 'A small sky, just for you.' },
+  starplate:   { slot: 'body', set: 'star',   name: 'Starforged Plate', def: 150, price: 8400, need: 7, text: 'Osric and Nova made it together. They argued the whole time.' },
+
   buckler:     { slot: 'shield', name: 'Oak Buckler',   def: 4,  guard: 12, price: 100,  need: 0, col: ['#8a5f38', '#b9b4a4'], text: 'Blocks one hit every 12 seconds.' },
   kiteshield:  { slot: 'shield', name: 'Kite Shield',   def: 10, guard: 10, price: 380,  need: 1, col: ['#2f5a8a', '#dfe6ee'], text: 'Blocks one hit every 10 seconds.' },
   mirror:      { slot: 'shield', name: 'Mirror Shield', def: 18, guard: 8,  price: 860,  need: 2, reflect: 1, col: ['#a8ecff', '#f3fbff'], text: 'Blocks one hit every 8 seconds. Blocked shots fly back.' },
   aegis:       { slot: 'shield', name: 'Sun Aegis',     def: 28, guard: 6,  price: 1900, need: 4, reflect: 1, col: ['#ffcf4a', '#8a3a2a'], text: 'Blocks one hit every 6 seconds. Blocked shots fly back.' },
 
+  forcefield:  { slot: 'shield', name: 'Force Field',   def: 38, guard: 5,  price: 2700, need: 5, reflect: 1, col: ['#2b4fa8', '#6fe8ff'], text: 'Blocks one hit every 5 seconds. Blocked shots fly back.' },
+
+  token:       { slot: 'charm', name: 'Fair Token',    price: 160, need: 0, icon: '#ff9a6a', text: '50% more coins from the games at the fair.' },
   locket:      { slot: 'charm', name: 'Heart Locket',  price: 140, need: 0, icon: '#ff6d7a', text: '40 more health.' },
   luckycoin:   { slot: 'charm', name: 'Lucky Coin',    price: 200, need: 0, icon: '#ffd75e', text: 'Enemies drop 50% more coins.' },
   feather:     { slot: 'charm', name: 'Swift Feather', price: 380, need: 1, icon: '#8fe39a', text: 'Run 12% faster, and dodge again sooner.' },
   powerring:   { slot: 'charm', name: 'Ember Ring',    price: 640, need: 2, icon: '#ff8a3c', text: 'Your hits do 15% more damage.' },
   wolffang:    { slot: 'charm', name: 'Wolf Fang',     price: 900, need: 3, icon: '#e6f6ff', text: 'Heal a little with every enemy you beat.' },
   hourglass:   { slot: 'charm', name: 'Hourglass',     price: 1200, need: 3, icon: '#c6a5ff', text: 'Your special attack recharges 35% faster.' },
+  magnet:      { slot: 'charm', name: 'Coin Magnet',   price: 1500, need: 5, icon: '#ff3b3b', text: 'Coins fly to you from far away, and you find 40% more.' },
+  wingman:     { slot: 'charm', name: 'Wingman Drone', price: 3200, need: 5, icon: '#3aa0ff', text: 'A little ship flies beside you and shoots.' },
+  phoenix:     { slot: 'charm', name: 'Phoenix Core',  price: 5200, need: 7, icon: '#ffa030', text: 'Get back up once per visit to a land, with half your health.' },
+  medal:       { slot: 'charm', name: "Champion's Medal", price: 0, need: 99, prize: 'Win gold in all 4 fair games', icon: '#ffcf4a', text: '10% more damage, 30 more health and 25% more coins.' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
 const SETS = {
@@ -68,6 +95,9 @@ const SETS = {
   frost:  { name: 'Frostguard set', text: 'Set bonus: enemies that hit you are slowed' },
   forge:  { name: 'Forge set',  text: 'Set bonus: 12% more damage, and lava does not burn you' },
   dawn:   { name: 'Dawn set',   text: 'Set bonus: health slowly comes back' },
+  pilot:  { name: 'Pilot set',  text: 'Set bonus: your special attack recharges 25% faster' },
+  hive:   { name: 'Hive set',   text: 'Set bonus: enemies that hit you get hurt too' },
+  star:   { name: 'Starforged set', text: 'Set bonus: 15% more damage, and dodging leaves a burst of light' },
 };
 const MAX_UP = 5;
 const upCost = it => Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + (S.own[it.id] || 0) * 0.55) / 5) * 5;
@@ -91,11 +121,21 @@ const FOES = {
   ashknight:  { name: 'Ash Knight',     rig: 'human',  hp: 1.7, dmg: 1.3, spd: 3.6, atk: 'claw',   range: 3,  col: ['#3a3238', '#75686c', '#ff7a35'], size: 1.15, hold: 'sword', armour: 1, bulk: 1.15, xp: 18 },
   voidhound:  { name: 'Eclipse Hound',  rig: 'beast',  hp: 1,   dmg: 1,   spd: 6.6, atk: 'pounce', range: 6,  col: ['#241c3c', '#5a3f94', '#ffb43c'], size: 1.05, xp: 12 },
   voidknight: { name: 'Eclipse Guard',  rig: 'human',  hp: 1.9, dmg: 1.3, spd: 3.8, atk: 'claw',   range: 3.2, col: ['#1f1a38', '#54478c', '#ffb43c'], size: 1.2, hold: 'sword', armour: 1, bulk: 1.15, xp: 20 },
+  drone:     { name: 'Drone',        rig: 'voxel', hp: 0.65, dmg: 0.8, spd: 5.8, atk: 'pounce', range: 7,  col: ['#1d8f88', '#2ee6d6', '#ffffff'], size: 1, xp: 8, art: 'drone' },
+  striker:   { name: 'Striker',      rig: 'voxel', hp: 0.9, dmg: 1,   spd: 7,   atk: 'pounce', range: 8,  col: ['#7a2fa0', '#d050ff', '#ff7ad9'], size: 1.05, xp: 11, art: 'striker' },
+  warden:    { name: 'Warden',       rig: 'voxel', hp: 1.3, dmg: 1.1, spd: 4.6, atk: 'claw',   range: 3,  col: ['#9a2424', '#ff3b3b', '#ffa030'], size: 1.15, xp: 14, art: 'warden' },
+  weaver:    { name: 'Weaver',       rig: 'voxel', hp: 0.9, dmg: 0.9, spd: 5,   atk: 'fan',    range: 14, col: ['#2f8a3a', '#6cff6c', '#c8ff9a'], size: 1.05, xp: 13, art: 'weaver' },
+  bomber:    { name: 'Bomber',       rig: 'voxel', hp: 1.2, dmg: 1.1, spd: 3.4, atk: 'bombs',  range: 15, col: ['#a85a1a', '#ffa030', '#ffe14a'], size: 1.2, xp: 15, art: 'bomber' },
+  lancer:    { name: 'Lancer',       rig: 'voxel', hp: 0.9, dmg: 1.2, spd: 3.8, atk: 'beam',   range: 18, col: ['#1f5f9a', '#3aa0ff', '#ffffff'], size: 1.05, xp: 14, art: 'lancer' },
+  commander: { name: 'Commander',    rig: 'voxel', hp: 3.2, dmg: 1.3, spd: 4.4, atk: 'fan',    range: 15, col: ['#a88a1f', '#ffe14a', '#ff3b3b'], size: 1.9, xp: 34, art: 'commander' },
+  guardian:  { name: 'Guardian',     rig: 'voxel', hp: 2.5, dmg: 1.5, spd: 2.8, atk: 'slam',   range: 4.2, col: ['#5a6480', '#8a94b0', '#ff7ad9'], size: 1.7, xp: 24, art: 'guardian' },
+  copyknight:{ name: 'Copied Knight', rig: 'human', hp: 2,  dmg: 1.3, spd: 4.2, atk: 'claw',   range: 3.2, col: ['#17132c', '#3a8f94', '#ff7ad9'], size: 1.2, hold: 'sword', armour: 1, bulk: 1.15, xp: 20 },
   stargazer:  { name: 'Star Eater',     rig: 'human',  hp: 1,   dmg: 1.2, spd: 3.2, atk: 'mage',   range: 17, col: ['#2a2350', '#8a6ad8', '#ffe27a'], size: 1.05, hold: 'staff', robe: 1, xp: 17 },
 };
 const TIER = [ // enemy strength in each land
   { hp: 38, dmg: 13, coin: 7 }, { hp: 38, dmg: 13, coin: 7 }, { hp: 85, dmg: 23, coin: 13 },
   { hp: 150, dmg: 35, coin: 22 }, { hp: 270, dmg: 50, coin: 34 }, { hp: 420, dmg: 66, coin: 46 },
+  { hp: 1050, dmg: 112, coin: 60 }, { hp: 1750, dmg: 146, coin: 78 }, { hp: 3000, dmg: 185, coin: 98 },
 ];
 
 // ---- Lands ----
@@ -118,12 +158,22 @@ const REGIONS = {
   citadel: { name: 'Eclipse Citadel', sub: 'The castle that floats under the broken sun', tier: 5, R: 92, seed: 63, song: 'citadel', edge: 'void', amp: 3,
     ground: ['#5b5478', '#73698f', '#a294b8', '#3a3358'], top: ['#07061a', '#4aa3e8'], hor: ['#5c2f7c', '#ffdf9a'], fog: ['#241a48', '#e8dcc8'], sun: ['#a88af0', '#fff0c8'], power: [1.4, 3.2],
     foes: ['voidhound', 'voidknight', 'stargazer', 'voidknight'], boss: 'king', people: ['Captain Merrow', 'The last lamplighter'] },
+  glitch: { name: 'The Glitchwood', sub: 'Two worlds landed on the same spot', tier: 6, R: 98, seed: 83, song: 'glitch', edge: 'hill', amp: 8, pixel: 1,
+    ground: ['#3f8a62', '#58b070', '#7a62c8', '#3a4a80'], top: ['#120a30', '#3f9fe4'], hor: ['#a83a9a', '#bff4e6'], fog: ['#3a2468', '#c4ecdf'], sun: ['#c88aff', '#fff4d8'], power: [1.4, 3], tear: 0.6,
+    foes: ['drone', 'striker', 'weaver', 'warden'], boss: 'gold', people: ['Marrow the woodcutter', 'Two goats and Edda'] },
+  hive: { name: 'Starfall Hollow', sub: 'Something big came down here', tier: 7, R: 98, seed: 97, song: 'hive', edge: 'peak', amp: 10,
+    ground: ['#6a4a7a', '#8a5f94', '#c88a9a', '#40305c'], top: ['#1a0a2c', '#6a9ae0'], hor: ['#c03a7a', '#ffd6c0'], fog: ['#4a1f50', '#ecc8cc'], sun: ['#ff8ac8', '#fff0dc'], power: [1.4, 2.8], tear: 0.6,
+    foes: ['striker', 'bomber', 'lancer', 'guardian'], boss: 'hivequeen', people: ['Bellamy the sailor', 'Old Quince'] },
+  mother: { name: 'The Dead Channel', sub: 'The place between the worlds', tier: 8, R: 92, seed: 108, song: 'null', edge: 'void', amp: 3, pixel: 1,
+    ground: ['#262a5c', '#30367a', '#4fd0d8', '#1a1a40'], top: ['#04040f', '#2a2f7a'], hor: ['#1f6a7a', '#5cc8d8'], fog: ['#101438', '#4a6ab0'], sun: ['#8ab8ff', '#dff8ff'], power: [1.8, 2.8], tear: 1,
+    foes: ['commander', 'lancer', 'copyknight', 'bomber', 'weaver'], boss: 'null', people: ['A very lost postman', 'Juno from Vesta-9'] },
   arena: { name: 'The Long Night', sub: 'How many waves can you hold?', tier: 1, R: 34, seed: 71, song: 'boss', edge: 'void', amp: 0,
     ground: ['#6a6288', '#7d739c', '#a294b8', '#3a3358'], top: ['#0a0a24', '#0a0a24'], hor: ['#7a3f6c', '#7a3f6c'], fog: ['#2c2050', '#2c2050'], sun: ['#c8a8ff', '#c8a8ff'], power: [2.2, 2.2] },
 };
 for (const id in REGIONS) REGIONS[id].id = id;
 const LANDS = ['meadow', 'desert', 'frost', 'forge', 'citadel'];
-const landOpen = id => LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
+const LANDS2 = ['glitch', 'hive', 'mother'], ALL_LANDS = [...LANDS, ...LANDS2];
+const landOpen = id => LANDS2.includes(id) ? S.c2 >= { glitch: 1, hive: 2, mother: 4 }[id] : LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
 
 const BOSSES = {
   mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 260 },
@@ -131,6 +181,9 @@ const BOSSES = {
   queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 800 },
   titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 1250 },
   king:     { name: 'King Vesper',       sub: 'The one who broke the sun',   hp: 30000, dmg: 100, xp: 1600, coins: 2000 },
+  gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 2600, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
+  hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 3600, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
+  null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 6000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
 };
 const xpNeed = l => Math.round(45 * Math.pow(l, 1.42));
-const MAX_LVL = 30;
+const MAX_LVL = 45;

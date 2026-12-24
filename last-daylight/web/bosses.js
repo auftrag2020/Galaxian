@@ -5,13 +5,13 @@
 class Boss extends Foe {
   constructor(id, arena, tier) {
     super(null, arena.x, arena.z - 9, tier); const b = BOSSES[id]; this.boss = true; this.id2 = id; this.info = b; this.A = arena; this.max = this.hp = b.hp; this.dmg = b.dmg; this.phaseNo = 1; this.solid = true;
-    this.f = { size: 3, col: { mossback: ['#7d8078', '#8fbf4a', '#ffc24a'], worm: ['#b8653a', '#f0dca8', '#ff5a3c'], queen: ['#a8ecff', '#ffffff', '#7fe0ff'], titan: ['#5c4c50', '#ff7a35', '#ffcf4a'], king: ['#43386f', '#ffc24a', '#5c2347'] }[id], spd: { mossback: 2.6, worm: 0, queen: 3.6, titan: 2.8, king: 5 }[id], xp: 0, hp: 1 };
-    this.rig = bossModel(id); this.height = id === 'worm' ? 5.4 : this.rig.height; this.r = { mossback: 1.9, worm: 1.5, queen: 0.9, titan: 1.9, king: 1.05 }[id]; G.world.scene.add(this.rig.root); this.yaw = 0; this.last = ''; this.cast = 0; this.up = id === 'worm' ? 0 : 1; this.hidden = false; this.ghost = id === 'worm'; this.sync();
+    this.f = { size: 3, col: { mossback: ['#7d8078', '#8fbf4a', '#ffc24a'], worm: ['#b8653a', '#f0dca8', '#ff5a3c'], queen: ['#a8ecff', '#ffffff', '#7fe0ff'], titan: ['#5c4c50', '#ff7a35', '#ffcf4a'], king: ['#43386f', '#ffc24a', '#5c2347'], gold: ['#a88a1f', '#ffe14a', '#ff3b3b'], hivequeen: ['#7a2fa0', '#d050ff', '#ff7ad9'], null: ['#231d48', '#5cf2e0', '#ff7ad9'] }[id], spd: { mossback: 2.6, worm: 0, queen: 3.6, titan: 2.8, king: 5 }[id] || b.spd, xp: 0, hp: 1 };
+    this.rig = bossModel(id); this.height = id === 'worm' ? 5.4 : this.rig.height; this.r = { mossback: 1.9, worm: 1.5, queen: 0.9, titan: 1.9, king: 1.05 }[id] || b.r; G.world.scene.add(this.rig.root); this.yaw = 0; this.last = ''; this.cast = 0; this.up = id === 'worm' ? 0 : 1; this.hidden = false; this.ghost = id === 'worm'; this.sync();
   }
   aimY() { return this.id2 === 'worm' ? 2.4 : this.height * 0.45; }
   interrupt() { this.atk = null; }
   wake() {}
-  die() { this.dead = 0.001; Tele.clear(); Waves.clear(); Shots.clear(); for (const f of G.foes) if (f !== this && !f.dead && !f.isRift) f.hp > 0 && f.damage(1e7, { dot: 1 }); G.onBossDown(this); }
+  die() { this.dead = 0.001; if (this.rig.halo) this.rig.halo.visible = false; Tele.clear(); Waves.clear(); Shots.clear(); for (const f of G.foes) if (f !== this && !f.dead && !f.isRift) f.hp > 0 && f.damage(1e7, { dot: 1 }); G.onBossDown(this); }
   // ---- script runner ----
   think(dt) {
     this.yawTo = Math.atan2(G.hero.x - this.x, G.hero.z - this.z); this.far = dist2(this.x, this.z, G.hero.x, G.hero.z); this.dt = dt; if (G.mode !== 'play' || G.hero.dead) { this.move = damp(this.move, 0, 8, dt); return; }
@@ -20,12 +20,12 @@ class Boss extends Foe {
     if (this.wait > 0) { this.wait -= dt; return; }
     for (let guard = 0; guard < 8; guard++) { if (this.until) { if (!this.until(dt)) return; this.until = null; } const s = this.script.next(); if (s.done) { this.script = null; this.wait = 0; return; } if (typeof s.value === 'number') { this.wait = s.value; return; } this.until = s.value; }
   }
-  moves() { const p = this.phaseNo; return { mossback: ['stomp', 'boulders', 'swipe', ...(p > 1 ? ['charge', 'stomp'] : ['swipe'])], worm: ['erupt', 'erupt', 'spit'], queen: ['spears', 'blink', 'bloom', ...(p > 1 ? ['pinwheel', 'icefall'] : [])], titan: ['hammer', 'sweep', 'meteors', ...(p > 1 ? ['cracks', 'charge'] : [])], king: ['combo', 'dashcut', 'combo', ...(p > 1 ? ['stars', 'nova'] : []), ...(p > 2 ? ['crossing'] : [])] }[this.id2]; }
+  moves() { const p = this.phaseNo; if (this.info.moves) return this.info.moves.slice(0, p).flat(); return { mossback: ['stomp', 'boulders', 'swipe', ...(p > 1 ? ['charge', 'stomp'] : ['swipe'])], worm: ['erupt', 'erupt', 'spit'], queen: ['spears', 'blink', 'bloom', ...(p > 1 ? ['pinwheel', 'icefall'] : [])], titan: ['hammer', 'sweep', 'meteors', ...(p > 1 ? ['cracks', 'charge'] : [])], king: ['combo', 'dashcut', 'combo', ...(p > 1 ? ['stars', 'nova'] : []), ...(p > 2 ? ['crossing'] : [])] }[this.id2]; }
   swingPose(cls, n, wind, extra = {}) { this.atk = { cls, n, t: 0, dur: wind / 0.4, k: 0, ...extra }; }
   approach(range, time) { let t = time; return dt => { t -= dt; if (this.far > range) this.walk(G.hero.x, G.hero.z, this.f.spd * (this.phaseNo > 1 ? 1.25 : 1), dt); else { this.yaw = turn(this.yaw, this.yawTo, dt * 5); this.move = damp(this.move, 0, 8, dt); } return t <= 0 || (this.far <= range && Math.abs(angDiff(this.yaw, this.yawTo)) < 0.3); }; }
   still(time) { let t = time; return dt => { t -= dt; this.move = damp(this.move, 0, 8, dt); return t <= 0; }; }
   face(time) { let t = time; return dt => { t -= dt; this.yaw = turn(this.yaw, this.yawTo, dt * 6); this.move = damp(this.move, 0, 8, dt); return t <= 0; }; }
-  *rage() { this.until = null; Snd.play('roar'); G.shake = 0.7; this.cast = 1; Fx.ring(this.x, this.y, this.z, this.f.col[2], 14, 0.9); Fx.burst(this.x, this.y + 3, this.z, this.f.col, 40, 11, 0.32, 1); if (this.id2 === 'king') yield* this.kingPhase(); yield this.still(1); this.cast = 0; }
+  *rage() { this.until = null; Snd.play('roar'); G.shake = 0.7; this.cast = 1; Fx.ring(this.x, this.y, this.z, this.f.col[2], 14, 0.9); Fx.burst(this.x, this.y + 3, this.z, this.f.col, 40, 11, 0.32, 1); if (this.id2 === 'king') yield* this.kingPhase(); if (this.id2 === 'null') yield* this.nullPhase(); yield this.still(1); this.cast = 0; }
   // ---- shared attacks ----
   *swipe() { yield this.approach(5.2, 3); const y = this.yaw; this.swingPose('sword', this.phaseNo % 2, 0.8); Tele.add({ cone: [this.x, this.z, y, 1.1, 7] }, 0.8, this.dmg, this, () => { Snd.play('heavy'); Fx.slash(this.x, this.y + 1.5, this.z, y, 7, 1.1, this.f.col[2], 0.15); }); yield this.still(1.3); }
   *stomp() {
@@ -71,11 +71,32 @@ class Boss extends Foe {
     this.rig.halo.visible = true; if (this.phaseNo === 2) { UI.say('Vesper', 'You bring me my own sun, piece by piece? Then I will break it again.'); G.world.lightTo = 0.35; for (let i = 0; i < 2; i++) { const a = rnd(TAU); G.foes.push(new Foe('voidhound', this.A.x + Math.sin(a) * 12, this.A.z + Math.cos(a) * 12, 5, { pop: true, hpx: 0.6 })); } }
     else { UI.say('Wren', "Take my light, lamplighter. All of it. He can't hurt you while I'm shining!"); G.world.lightTo = 0; const h = G.hero; Snd.play('light'); h.heal(h.stats().hp); h.inv = 3; h.skillCd = 0; Fx.pillar(h.x, h.y, h.z, '#ffe27a', 2.4, 30, 2); Fx.ring(h.x, h.y, h.z, '#ffe27a', 10, 1); }
   }
+  // ---- Chapter 2: the Gold Commander and the Hive Queen ----
+  *fanfire() { yield this.approach(12, 1.4); for (let i = 0; i < 2 + this.phaseNo; i++) { yield this.face(0.42); this.swingPose('fist', 0, 0.2); this.volley(3 + this.phaseNo + i % 2, 1.1, 14, this.f.col[1]); } yield this.face(1.1); }
+  *escorts() { if (G.foes.filter(f => !f.dead && !f.isRift).length > 4) { yield* this.fanfire(); return; } yield* this.summon(this.id2 === 'gold' ? 'warden' : 'drone', 1 + this.phaseNo); }
+  *brood() { if (G.foes.filter(f => !f.dead && !f.isRift).length > 4) { yield* this.stars(); return; } yield* this.summon('striker', 1 + this.phaseNo); }
+  *bombline() { // a row of bombs that walks towards you
+    yield this.face(0.4); for (let k = 0; k < this.phaseNo; k++) { const y = this.yawTo + (k ? rnd(-0.5, 0.5) : 0), x = this.x, z = this.z; this.cast = 1; for (let i = 1; i < 8; i++) { this.fall(x + Math.sin(y) * i * 3.6, z + Math.cos(y) * i * 3.6, 2.5, 0.95, '#ffa030'); yield 0.13; } yield 0.45; } this.cast = 0; yield this.face(1.2);
+  }
+  *gridfire() { // the arena turns into a chess board: first one colour burns, then the other
+    this.cast = 1; const A = this.A, w = 4.6, flip = Math.random() < 0.5 ? 1 : 0; for (let k = 0; k < (this.phaseNo > 2 ? 3 : 2); k++) { const vert = (k + flip) % 2; for (let i = -2; i <= 2; i++) { const o = (i * 2 + (k > 1 ? 1 : 0)) * w; Tele.add({ line: vert ? [A.x + o, A.z - A.r, 0, w / 2, A.r * 2] : [A.x - A.r, A.z + o, Math.PI / 2, w / 2, A.r * 2] }, 1.25, this.dmg, this, () => { if (!i) { Snd.play('beam'); G.shake = 0.35; } for (let q = -20; q <= 20; q += 4) { const x = vert ? A.x + o : A.x + q, z = vert ? A.z + q : A.z + o; if (dist2(x, z, A.x, A.z) < A.r) Fx.pillar(x, this.y, z, this.f.col[2], 0.7, 2.6, 0.28); } }); } yield 1.45; } this.cast = 0; yield this.face(1.2);
+  }
+  *laser() { for (let i = 0; i < 1 + this.phaseNo; i++) { yield this.face(0.35); const y = this.yaw; this.cast = 0.6; Tele.add({ line: [this.x, this.z, y, 1.5, 34] }, 0.9, this.dmg * 1.15, this, () => { Snd.play('beam'); G.shake = 0.5; const L = 34, m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, L), addMat({ color: '#ff7ad9' })); m.position.set(this.x + Math.sin(y) * L / 2, this.y + 1.8, this.z + Math.cos(y) * L / 2); m.rotation.y = y; Fx.add(m, 0.35, k => { m.material.opacity = 0.9 * (1 - k); m.scale.set(1 - k * 0.7, 1 - k * 0.7, 1); }); }); yield this.still(1.05); } this.cast = 0; yield this.face(1.2); }
+  // ---- Null ----
+  *pixelrain() { this.cast = 1; const A = this.A, cols = ['#5cf2e0', '#ff7ad9', '#ffe14a']; for (let i = 0; i < 10 + this.phaseNo * 4; i++) { const h = G.hero, a = rnd(TAU), d = i % 3 ? rnd(2, 10) : rnd(0, 1); this.fall(h.x + Math.sin(a) * d, h.z + Math.cos(a) * d, 2.3, 1.05, cols[i % 3]); yield 0.17; } this.cast = 0; yield this.face(1); }
+  *blinkcut() { for (let i = 0; i < 1 + this.phaseNo; i++) { this.vanish(); const h = G.hero, a = h.yaw + Math.PI + rnd(-0.6, 0.6); this.jumpTo(h.x + Math.sin(a) * 4.2, h.z + Math.cos(a) * 4.2); this.yaw = Math.atan2(h.x - this.x, h.z - this.z); this.vanish(); const y = this.yaw; this.swingPose('sword', i % 2, 0.7); Tele.add({ cone: [this.x, this.z, y, 1.15, 6.6] }, 0.7, this.dmg, this, () => { Snd.play('heavy'); Fx.slash(this.x, this.y + 1.5, this.z, y, 6.8, 1.15, '#5cf2e0', 0.2, i % 2 ? -1 : 1); }, '#ff4e9a'); yield this.still(0.95); } yield this.face(1.2); }
+  vanish() { Snd.play('glitch'); for (let i = 0; i < 26; i++) Fx.bit(this.x + rnd(-1, 1), this.y + rnd(0, 3.6), this.z + rnd(-1, 1), rnd(-3, 3), 0, rnd(-3, 3), pick(['#5cf2e0', '#ff7ad9', '#231d48']), 0.34, 0.5); }
+  jumpTo(x, z) { const d = dist2(x, z, this.A.x, this.A.z), m = this.A.r - 3; if (d > m) { x = this.A.x + (x - this.A.x) * m / d; z = this.A.z + (z - this.A.z) * m / d; } this.x = x; this.z = z; }
+  *nullPhase() {
+    this.rig.halo.visible = true;
+    if (this.phaseNo === 2) { UI.say('Null', "Swords are your game. Let's play mine."); yield this.still(1.4); G.flatten(this); yield this.still(0.8); UI.say('Nova', 'You just beat the machine at its own game. Now finish it!'); }
+    else { Allies.add('vesper', this.A.x - 6, this.A.z + 8); UI.say('Vesper', 'I broke this sky. Let me help you mend it.'); G.world.lightTo = 0.7; const h = G.hero; Snd.play('light'); h.heal(h.stats().hp); h.inv = 3; h.skillCd = 0; G.wren.visible = true; Fx.pillar(h.x, h.y, h.z, '#ffe27a', 2.4, 30, 2); Fx.ring(h.x, h.y, h.z, '#ffe27a', 10, 1); }
+  }
   // ---- looks ----
   update(dt) { if (this.dead) { this.dead = Math.min(1, this.dead + dt * 0.45); this.t += dt; if (Math.random() < dt * 30) Fx.burst(this.x + rnd(-2, 2), this.y + rnd(0.5, this.height), this.z + rnd(-2, 2), ['#ffe27a', '#fff6cf', this.f.col[1]], 5, 5, 0.3, 0.9, -1); this.sync(); return; } super.update(dt); }
   pose() {
     const r = this.rig, sc = this.dead ? 1 - step01(0.75, 1, this.dead) : 1; r.root.scale.setScalar(r.sc * Math.max(0.001, sc)); this.castK = damp(this.castK || 0, this.cast, 7, 1 / 60);
-    if (r.type === 'worm') return this.poseWorm(r); const fl = this.id2 === 'queen' ? 0.55 + Math.sin(this.t * 2) * 0.12 : this.id2 === 'king' && this.phaseNo > 1 && !this.dead ? 0.35 + Math.sin(this.t * 2) * 0.08 : 0; r.root.position.y = this.y + fl;
+    if (r.type === 'worm') return this.poseWorm(r); if (r.type === 'voxel') return poseFoe(r, { t: this.t, speed: this.move, phase: this.phase, atk: this.atk, cast: this.castK, dead: this.dead ? step01(0, 0.7, this.dead) : 0 }); if (this.id2 === 'null' && !this.dead && r.chest) r.root.position.x += Math.random() < 0.05 ? rnd(-0.25, 0.25) : 0; const fl = this.id2 === 'queen' ? 0.55 + Math.sin(this.t * 2) * 0.12 : this.id2 === 'king' && this.phaseNo > 1 && !this.dead ? 0.35 + Math.sin(this.t * 2) * 0.08 : 0; r.root.position.y = this.y + fl;
     poseHuman(r, { t: this.t, speed: this.move * (fl ? 0.25 : 1), phase: this.phase * 0.55, atk: this.atk, cast: this.castK > 0.02 ? this.castK : 0, dead: this.dead ? step01(0, 0.6, this.dead) : 0 }); if (r.halo) r.halo.rotation.z = this.t * 0.7;
   }
   poseWorm(r) {

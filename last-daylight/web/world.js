@@ -2,6 +2,12 @@
 // Builds a land: terrain, plants and rocks, the sky with its broken sun, and the things you can find there.
 
 const PROPS = {
+  boxtree: [['box', [0.5, 2, 0.5], [0, 1, 0], '#6b4a8a'], ['box', [2.4, 1.2, 2.4], [0, 2.6, 0], '#3fc88a'], ['box', [1.6, 1, 1.6], [0, 3.7, 0], '#58e0a0'], ['box', [0.8, 0.8, 0.8], [0, 4.6, 0], '#8af4c0'], ['box', [0.6, 0.6, 0.6], [1.3, 3.4, 0.5], '#ff7ad9']],
+  pylon: [['box', [0.9, 0.3, 0.9], [0, 0.15, 0], '#2f2f60'], ['box', [0.4, 3, 0.4], [0, 1.7, 0], '#3f3f80'], ['box', [0.46, 0.18, 0.46], [0, 1.1, 0], '#5cf2e0', { glow: true }], ['box', [0.46, 0.18, 0.46], [0, 2, 0], '#ff7ad9', { glow: true }], ['box', [0.7, 0.7, 0.7], [0, 3.5, 0], '#5cf2e0', { glow: true }]],
+  blocks: [['box', [1, 1, 1], [0, 0.5, 0], '#7a62c8'], ['box', [0.8, 0.8, 0.8], [0.9, 0.4, 0.3], '#5cb0d8'], ['box', [0.6, 0.6, 0.6], [0.1, 1.9, 0.1], '#ff7ad9'], ['box', [0.4, 0.4, 0.4], [-0.6, 2.7, 0.2], '#5cf2e0', { glow: true }]],
+  egg: [['ball', [0.9, 1], [0, 0.8, 0], '#b04a8a', { s: [1, 1.35, 1] }], ['ball', [0.5, 1], [0.95, 0.4, 0.3], '#8a3a7a', { s: [1, 1.3, 1] }], ['ball', [0.45, 1], [0, 1, 0.55], '#ff8ad8', { s: [1, 1.4, 0.8], glow: true }]],
+  ribs: [['cone', [0.5, 4.4, 5], [0, 2, 0], '#54386a', { r: [0, 0, 0.35] }], ['cone', [0.4, 3.4, 5], [0.9, 1.5, 0.5], '#6a4a80', { r: [0, 0, -0.3] }], ['cone', [0.12, 1.2, 4], [-0.5, 2.4, 0.4], '#ff8ad8', { glow: true, r: [0, 0, 0.35] }]],
+  hull: [['box', [2.4, 1.4, 1.6], [0, 0.5, 0], '#c8ccd4', { r: [0.2, 0.3, 0.25] }], ['box', [1.6, 0.2, 1.2], [1.4, 0.3, 0.4], '#8a94b0', { r: [0.1, 0, -0.4] }], ['box', [0.3, 0.3, 1.64], [0.3, 0.9, 0], '#ff3b3b', { r: [0.2, 0.3, 0.25] }]],
   oak: [['cyl', [0.22, 0.38, 2.2, 6], [0, 1, 0], '#6b4a35'], ['ball', [1.5, 1], [0, 3.2, 0], '#6f9a3c'], ['ball', [1.1, 1], [0.9, 2.7, 0.4], '#86ad48'], ['ball', [1.05, 1], [-0.8, 2.8, -0.4], '#5f8a38'], ['ball', [0.9, 1], [0.1, 4.2, 0.1], '#9cbf55']],
   goldtree: [['cyl', [0.18, 0.32, 2.6, 6], [0, 1.2, 0], '#7a5038'], ['ball', [1.25, 1], [0, 3.5, 0], '#e0a83a', { s: [1, 1.35, 1] }], ['ball', [0.85, 1], [0.5, 2.7, 0.3], '#d08a34']],
   rock: [['ball', [0.9, 0], [0, 0.35, 0], '#8a8578', { s: [1.2, 0.8, 1] }], ['ball', [0.5, 0], [0.8, 0.15, 0.3], '#777264']],
@@ -34,9 +40,15 @@ const DECOR = {
   frost: { solid: [['pine', 130, 0.7, 0.8, 1.7], ['icerock', 30, 0.8, 0.7, 1.8], ['snowrock', 34, 1, 0.6, 1.6]], grass: ['#b8cfe0', '#8fb0c8', 700], mark: 'palace' },
   forge: { solid: [['spire', 70, 1, 0.7, 1.7], ['deadtree', 40, 0.4, 0.9, 1.5], ['chimney', 18, 0.9, 0.8, 1.4]], grass: ['#5a4448', '#ff8a3c', 500], mark: 'furnace' },
   citadel: { solid: [['obelisk', 30, 0.6, 0.8, 1.3], ['column', 34, 0.6, 0.8, 1.5], ['shardrock', 46, 0.8, 0.7, 1.7]], grass: ['#8a7ac0', '#b8a0e8', 900], mark: 'castle' },
+  glitch: { solid: [['boxtree', 80, 0.9, 0.8, 1.5], ['oak', 44, 0.7, 0.8, 1.4], ['blocks', 34, 1.1, 0.7, 1.5], ['pylon', 26, 0.6, 0.8, 1.3]], grass: ['#4fb078', '#7ae0a0', 1800], mark: 'screen' },
+  hive: { solid: [['ribs', 70, 0.9, 0.8, 1.8], ['egg', 54, 1.1, 0.7, 1.4], ['hull', 22, 1.5, 0.9, 1.6], ['rock', 24, 1, 0.7, 1.6]], grass: ['#a85a9a', '#d88ab8', 900], mark: 'crash' },
+  mother: { solid: [['pylon', 40, 0.6, 0.9, 1.6], ['blocks', 34, 1.1, 0.7, 1.6], ['oak', 12, 0.7, 0.8, 1.2], ['pine', 12, 0.7, 0.8, 1.3], ['cactus', 10, 0.6, 0.8, 1.2], ['house', 5, 3.4, 0.8, 1]], grass: ['#3f5fb0', '#5cf2e0', 500], mark: 'hole' },
   arena: { solid: [['shardrock', 16, 0.8, 0.8, 1.6]], grass: ['#8a7ac0', '#b8a0e8', 200] },
 };
 const MARKS = {
+  screen: { at: [0, -106], r: 12, parts: [['box', [30, 24, 4], [0, 18, 0], '#2a2a58'], ['box', [26, 17, 0.6], [0, 19.5, 2.1], '#120f2a'], ...[[-8, 24], [-6, 24], [-7, 22], [-9, 20], [-5, 20], [6, 24], [8, 24], [7, 22], [5, 20], [9, 20], [0, 15], [-2, 15], [2, 15]].map(([x, y], i) => ['box', [1.7, 1.7, 0.4], [x, y, 2.5], i < 5 ? '#5cf2e0' : i < 10 ? '#ff7ad9' : '#ffe14a', { glow: true }]), ['box', [3, 14, 3], [-10, 4, 0], '#3f3f80'], ['box', [3, 14, 3], [10, 4, 0], '#3f3f80'], ['box', [31, 1, 4.4], [0, 30.4, 0], '#ff7ad9', { glow: true }]] },
+  crash: { at: [0, -112], r: 18, parts: [['ball', [20, 1], [0, 10, 0], '#5a3a70', { s: [1.4, 0.9, 1] }], ['ball', [12, 1], [-22, 8, 4], '#6a4a80'], ['ball', [10, 1], [22, 7, 5], '#54386a'], ...[0, 1, 2, 3, 4, 5, 6].map(i => ['ball', [2.2, 1], [-18 + i * 6, 9 + Math.sin(i * 2) * 4, 16 - Math.abs(i - 3) * 1.6], '#ff8ad8', { glow: true }]), ...[-1, 1].map(s => ['cone', [3, 22, 5], [s * 17, 30, 0], '#40305c', { r: [0, 0, -s * 0.4] }])] },
+  hole: { at: [0, -104], r: 9, parts: [['tor', [22, 1.6, 26], [0, 26, 0], '#5cf2e0', { glow: true }], ['tor', [25, 0.8, 26], [0, 26, -1], '#ff7ad9', { glow: true }], ['cyl', [21, 21, 0.5, 26], [0, 26, -1], '#05040f', { r: [Math.PI / 2, 0, 0] }], ...[...Array(16).keys()].map(i => ['box', [2, 2, 2], [Math.sin(i * 2.4) * (12 + i % 5 * 4), 26 + Math.cos(i * 2.4) * (12 + i % 5 * 4), 3], i % 2 ? '#30367a' : '#4a50a0'])] },
   windmill: { at: [-22, 66], r: 3.4, parts: [['cyl', [1.9, 2.9, 8, 8], [0, 4, 0], '#e2cda4'], ['cone', [2.5, 2.4, 8], [0, 9.1, 0], '#b8553f'], ['box', [1.2, 2.2, 0.4], [0, 1.1, 2.7], '#6b4a35'], ['box', [0.8, 0.9, 0.3], [0, 5, 2.3], '#ffd98a', { glow: true }]], spin: { y: 7.4, z: 2.9, s: 0.5, parts: [['cyl', [0.3, 0.3, 0.7, 6], [0, 0, -0.2], '#6b4a35', { r: [Math.PI / 2, 0, 0] }], ...[0, 1, 2, 3].flatMap(i => { const a = i * Math.PI / 2; return [['box', [0.2, 5.4, 0.12], [Math.sin(a) * 2.7, Math.cos(a) * 2.7, 0], '#6b4a35', { r: [0, 0, -a] }], ['box', [1.1, 4, 0.05], [Math.sin(a) * 3.2 + Math.cos(a) * 0.5, Math.cos(a) * 3.2 - Math.sin(a) * 0.5, 0], '#f2e6cc', { r: [0, 0, -a] }]]; })] } },
   temple: { at: [0, -108], r: 16, parts: [0, 1, 2, 3, 4].map(i => ['box', [34 - i * 6.4, 4, 26 - i * 5], [0, 2 + i * 4, 0], i % 2 ? '#d98a54' : '#e8b878']).concat([['box', [5, 6, 4], [0, 3, 12], '#7a3a2c'], ['tor', [2.6, 0.5, 16], [0, 24.5, 0], '#ffcf4a', { glow: true }], ['box', [2, 14, 2], [14, 7, 14], '#c07a48'], ['box', [2, 14, 2], [-14, 7, 14], '#c07a48'], ['cone', [1.5, 2.4, 4], [14, 15.2, 14], '#ffcf4a'], ['cone', [1.5, 2.4, 4], [-14, 15.2, 14], '#ffcf4a']]) },
   palace: { at: [0, -110], r: 14, parts: [[0, 34, 4], [-9, 24, 3], [9, 26, 3], [-16, 16, 2.4], [17, 18, 2.4]].flatMap(([x, h, w]) => [['cyl', [w * 0.75, w, h, 6], [x, h / 2, 0], '#9cc4e4'], ['cone', [w * 1.1, h * 0.45, 6], [x, h * 1.2, 0], '#dff2fc'], ['box', [w * 0.5, w, 0.3], [x, h * 0.7, w * 0.8], '#7fe0ff', { glow: true }]]).concat([['box', [38, 9, 4], [0, 4.5, 0], '#7fa8cc'], ['box', [6, 7, 4.6], [0, 3.5, 0], '#3f5f8c']]) },
@@ -71,8 +83,8 @@ class World {
   constructor(id) {
     const g = REGIONS[id]; this.id = id; this.g = g; this.R = g.R; this.t = 0; this.scene = new THREE.Scene();
     this.cols = []; this.glows = []; this.spin = []; this.own = []; // own: geometries and materials to free later
-    this.mirror = { desert: -1, forge: -1 }[id] || 1; const m = this.mirror;
-    this.isLand = LANDS.includes(id);
+    this.mirror = { desert: -1, forge: -1, hive: -1 }[id] || 1; const m = this.mirror;
+    this.isLand = ALL_LANDS.includes(id);
     if (this.isLand) {
       this.spawn = [0, 78]; this.arena = { x: 0, z: -66, r: 23 };
       this.riftAt = [[-46 * m, 34], [50 * m, 6], [-38 * m, -26]];
@@ -82,7 +94,7 @@ class World {
     this.flat = [[...this.spawn, 11], ...this.riftAt.map(p => [...p, 13]), ...this.chestAt.map(p => [...p, 4]), ...this.cageAt.map(p => [...p, 7])];
     if (this.arena) this.flat.push([this.arena.x, this.arena.z, this.arena.r + 3]);
     if (id === 'town') this.flat = [[0, 0, 40]]; if (id === 'arena') this.flat = [[0, 0, 40]];
-    const P = this.riftAt; this.paths = this.isLand ? [[this.spawn, P[0]], [this.spawn, P[1]], [P[0], P[2]], [P[1], P[2]], [P[2], [0, -46]], [P[1], [0, -46]]] : id === 'town' ? [[[0, 16], [0, -30]], [[-15, -6], [15, -6]], [[-15, 9], [15, 9]]] : [];
+    const P = this.riftAt; this.paths = this.isLand ? [[this.spawn, P[0]], [this.spawn, P[1]], [P[0], P[2]], [P[1], P[2]], [P[2], [0, -46]], [P[1], [0, -46]]] : id === 'town' ? [[[0, 40], [0, -30]], [[-14, 31], [14, 31]], [[-15, -6], [15, -6]], [[-15, 9], [15, 9]]] : [];
     this.level = g.edge === 'lava' ? -2.4 : id === 'meadow' || id === 'frost' ? -2.9 : -99;
     this.buildTerrain(); this.buildSky(); this.buildDecor();
   }
@@ -114,6 +126,7 @@ class World {
       if (this.id === 'arena') c.lerp(cP, Math.floor(Math.hypot(x, z) / 5) % 2 ? 0.55 : 0.1);
       if (this.id === 'town') c.lerp(cP, 0.8 * step01(8.5, 7, Math.hypot(x, z)));
       if (this.level > -50 && h < this.level + 1) c.lerp(_c.set(g.edge === 'lava' ? '#ff8a3c' : '#d8c48a'), g.edge === 'lava' ? step01(this.level + 1, this.level, h) * 0.8 : 0.5);
+      if (g.pixel && (Math.floor(i / 2) + Math.floor(j / 2)) % 2) c.offsetHSL(0.012, 0, 0.035);
       c.offsetHSL(0, 0, (hash2(i, j, 5) - 0.5) * 0.035);
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
@@ -132,17 +145,18 @@ class World {
     return this.g.edge === 'lava' ? Math.max(h, this.level - 0.3) : Math.max(h, this.level - (this.id === 'frost' ? 0.02 : 0.55));
   }
   buildSky() {
-    const g = this.g, sc = this.scene; sc.fog = new THREE.Fog('#000', 40, this.id === 'citadel' || this.id === 'arena' ? 190 : 150);
+    const g = this.g, sc = this.scene; sc.fog = new THREE.Fog('#000', 40, this.g.edge === 'void' ? 190 : 150);
     this.sunDir = new THREE.Vector3(this.id === 'town' ? 0.3 : 0.25, 0.5, -0.8).normalize();
     const lightDir = new THREE.Vector3(-0.55, 0.85, 0.35).normalize(); this.lightDir = lightDir;
     const geo = new THREE.SphereGeometry(480, 24, 16), mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 } },
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 }, tear: { value: 0 }, t: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars;
+      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars,tear,t;
         float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float y = n.y; vec3 c = mix(hor, top, smoothstep(0.05, 0.6, y)); c = mix(fogc, c, smoothstep(-0.02, 0.16, y));
           float s = max(0., dot(n, sun)); c += vec3(1.,.72,.38) * (pow(s, 24.) * .5 + pow(s, 5.) * .16) * glow;
           vec3 g = floor(n * 90.); float st = step(.9965, h(g)) * smoothstep(.1, .4, y) * stars; c += st * vec3(.9,.92,1.);
+          if (tear > 0.) { vec3 q = floor(n * vec3(26., 40., 26.)); float a = h(q + floor(t * 5.)), b = h(q * .37 + 3.); float w = smoothstep(1. - tear * .75, 1., dot(n, normalize(vec3(-.45, .42, -.79))) * .5 + .5 + (b - .5) * .12); float on = step(.35, b) * w; c = mix(c, vec3(.03, .02, .1), w * .85); c = mix(c, a > .8 ? vec3(.36, .95, .88) : a > .62 ? vec3(1., .48, .85) : vec3(.12, .1, .3), on * .8); }
           gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
         }`.replace('gl_FragColor = vec4(c, 1.); #include', 'gl_FragColor = vec4(c, 1.);\n#include') });
     this.sky = new THREE.Mesh(geo, mat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; sc.add(this.sky); this.own.push(geo, mat);
@@ -166,6 +180,7 @@ class World {
   place(parts, x, z, ry = 0, s = 1, y = null, mat) { const o = mk(parts, mat); o.position.set(x, y === null ? this.height(x, z) : y, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   clear(x, z, pad) { // true when nothing important is here
     if (this.pathDist(x, z) < 2.6 + pad) return false;
+    if (this.id === 'town' && ((z > 25 && Math.abs(x) < 21) || dist2(x, z, 28, 23) < 8 || dist2(x, z, 32, 6) < 6)) return false; // the fair, the crashed ship and the arch
     for (const [fx, fz, fr] of this.flat) if (dist2(x, z, fx, fz) < (this.id === 'town' ? 30 : this.id === 'arena' ? 27 : fr * 0.92) + pad) return false;
     return this.level < -50 || this.height(x, z) > this.level + 0.5;
   }
@@ -192,7 +207,7 @@ class World {
       if (this.g.edge === 'void') this.place([['cone', [26, 40, 9], [0, -20, 0], '#3a3358', { r: [Math.PI, 0, 0], s: [1.1, 1, 0.5] }]], m.at[0], m.at[1] - 3, 0, 1, y).castShadow = false;
     }
     if (this.arena) { // a ring of markers around the boss's ground
-      const pr = { meadow: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk' }[this.id], l = [];
+      const pr = { meadow: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon' }[this.id], l = [];
       for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + 0.17; if (Math.abs(angDiff(a, 0)) < 0.3) continue; const x = this.arena.x + Math.sin(a) * 26, z = this.arena.z + Math.cos(a) * 26; l.push([x, this.height(x, z) - 0.2, z, a, pr === 'mesa' ? 0.7 : 1.5]); this.addSolid(x, z, 1.3); }
       inst(PROPS[pr], l, true);
     }
@@ -203,7 +218,7 @@ class World {
     const d = Math.hypot(p.x, p.z), lim = this.R - 2; if (d > lim) { p.x *= lim / d; p.z *= lim / d; }
   }
   update(dt, focus, cam) {
-    this.t += dt; swayT.value = this.t;
+    this.t += dt; swayT.value = this.t; const su = this.sky.material.uniforms; su.t.value = this.t; su.tear.value = damp(su.tear.value, this.tear || 0, 1.2, dt);
     if (Math.abs(this.light - this.lightTo) > 0.002) this.applyLight(damp(this.light, this.lightTo, 0.9, dt));
     this.sky.position.copy(cam.position); this.sunMesh.position.copy(cam.position).addScaledVector(this.sunDir, 430); this.sunMesh.lookAt(cam.position);
     this.dir.target.position.copy(focus); this.dir.position.copy(focus).addScaledVector(this.lightDir, 55); this.dir.target.updateMatrixWorld();
