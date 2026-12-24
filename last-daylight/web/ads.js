@@ -11,9 +11,9 @@ const ADS = {
 };
 const Ad = {
   LEN: 15, on: false, last: '',
-  // Plays one ad. `paid` runs only if it was watched to the end, `left` if it was closed early.
-  show(paid, left, id) {
-    if (this.on) return; const A = ADS[id = id || pick(Object.keys(ADS).filter(k => k !== this.last))]; Object.assign(this, { on: true, last: id, A, t: 0, i: -1, hold: false, done: false, paid, left, was: Snd.song() });
+  // Plays one ad. `prize` is the text of the button at the end, `paid` runs only if it was watched to the end, `left` if it was closed early.
+  show(prize, paid, left, id) {
+    if (this.on) return; const A = ADS[id = id || pick(Object.keys(ADS).filter(k => k !== this.last))]; Object.assign(this, { on: true, last: id, A, t: 0, i: -1, hold: false, done: false, prize, paid, left, was: Snd.song() });
     const o = this.o = el('div', A.tall ? 'tall' : ''); o.id = 'ad'; o.style.cssText = `--c:${A.color};--ink:${A.ink};--bg:${A.bg}`; const src = i => `ads/${id}${i}.webp`;
     this.pics = [1, 2, 3, 4].map(i => { const m = el('img'); m.src = src(i); m.alt = ''; o.append(m); return m; }); this.say = el('h2'); this.say.style.font = A.font.replace('1em', 'var(--fs)');
     const card = this.card = el('div', 'endcard', `<img src="${src('')}" alt=""><div><h1>${A.name}</h1><p>${A.end}</p><p>Free, from the makers of Last Daylight</p></div>`); card.querySelector('h1').style.font = this.say.style.font; card.hidden = true;
@@ -25,7 +25,7 @@ const Ad = {
   tick(dt) {
     if (this.hold || this.done) return; this.t += dt; const i = Math.min(4, Math.floor(this.t / 3));
     if (i !== this.i) { this.i = i; this.pics.forEach((m, k) => m.classList.toggle('on', k === Math.min(i, 3))); this.o.classList.toggle('over', i > 3); this.card.hidden = i < 4; this.say.hidden = i > 3; if (i < 4) { this.say.textContent = this.A.shots[i]; this.say.style.animation = 'none'; void this.say.offsetWidth; this.say.style.animation = ''; } }
-    if (this.t >= this.LEN) { this.done = true; this.x.textContent = 'Take 1,000,000 coins'; this.x.className = 'main'; this.bar.style.transform = ''; Snd.play('level'); return; }
+    if (this.t >= this.LEN) { this.done = true; this.x.textContent = this.prize; this.x.className = 'main'; this.bar.style.transform = ''; Snd.play('level'); return; }
     const n = Math.ceil(this.LEN - this.t); if (n !== this.n) { this.n = n; this.x.textContent = `Coins in ${n}  ✕`; } this.bar.style.transform = `scaleX(${this.t / this.LEN})`;
   },
   // The corner button and the phone's back button: collect when it is over, otherwise ask first.

@@ -113,7 +113,7 @@ Each land also hides four chests and two caged villagers. People you free move t
 
 ### The Coin Shop
 
-It gives 1,000,000 coins for watching a 15 second ad to the end. The ads are trailers for the other four games in this repository, picked at random and built into the app (`web/ads.js` and `web/ads/`). There is no ad network, nothing is loaded from the internet, and no real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
+It gives coins for watching a 15 second ad to the end: 10,000 at the start, growing with every step of the story up to 250,000 once Chapter 5 is finished (`PACKS` in `web/data.js`). The ads are trailers for the other four games in this repository, picked at random and built into the app (`web/ads.js` and `web/ads/`). There is no ad network, nothing is loaded from the internet, and no real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
 
 New gear goes on sale each time you win back a piece of the sun, and as Chapter 2 goes on.
 
