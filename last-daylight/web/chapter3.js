@@ -140,7 +140,7 @@ const Story3 = {
 const NIGHT = {
   START: 1000, MAX: 1100, at: [[1, 38, 13], [10, 150, 35], [20, 420, 66], [32, 1050, 112], [50, 3000, 185], [100, 7000, 300], [250, 24000, 1000], [500, 80000, 2400], [1000, 300000, 8000], [1100, 380000, 10000]],
   power(w) { const A = this.at; let i = 0; while (i < A.length - 2 && w > A[i + 1][0]) i++; const [a, b] = [A[i], A[i + 1]], k = (w - a[0]) / (b[0] - a[0]), f = n => Math.exp(lerp(Math.log(a[n]), Math.log(b[n]), k)); return { hp: f(1), dmg: f(2) }; },
-  pay: w => Math.round(12 + w * 9 + w * w * 0.02),
+  pay: w => Math.round(12 + w * 9 + w * w * 0.9 + w * w * w * 0.0011),
   // Which creatures come: the strongest kinds that the wave allows, from lands you have been to.
   tier(w) { const hp = this.power(w).hp * 1.001; let t = 1; while (t < 8 && TIER[t + 1].hp <= hp) t++; return clamp(t, 1, S.ended && !S.c2 ? 5 : Math.min(8, progress() + 1)); },
   count: w => Math.min(w >= 200 ? 8 : 7, 3 + Math.floor(w / 3)),

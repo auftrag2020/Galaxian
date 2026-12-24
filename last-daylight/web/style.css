@@ -126,3 +126,17 @@ body.villain #bRoll { right: 116px; bottom: 4px; } body.villain #bJump { right: 
 
 /* ---- Chapter 5 ---- */
 body.roll #pad button, body.party #bJump { display: none; } body.party #bRoll { right: 116px; bottom: 6px; width: 76px; height: 76px; }
+
+/* ---- Ads and the update log ---- */
+#ad { --fs: clamp(26px, 9vh, 46px); position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow: hidden; animation: adIn .25s ease-out; } @keyframes adIn { from { opacity: 0; } }
+#ad > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; } #ad > img.on { opacity: 1; animation: adPan 3.6s linear both; } @keyframes adPan { from { transform: scale(1.02); } to { transform: scale(1.14) translateX(-1.5%); } }
+#ad.tall > img { inset: auto; top: 5%; right: 13%; height: 90%; width: auto; border-radius: 18px; box-shadow: 0 0 0 5px #000, 0 0 0 7px var(--c); } #ad.tall > img.on { animation: adTilt 3.6s ease-out both; } @keyframes adTilt { from { transform: translateY(14px) rotate(3deg); } to { transform: translateY(-4px) rotate(1deg); } }
+#ad.over > img { opacity: .22; } #ad.tall.over > img { opacity: 0; }
+#ad h2 { position: absolute; left: calc(var(--l) + 14px); bottom: 34px; max-width: 13em; padding: .3em .5em; color: var(--c); background: rgba(5, 5, 14, .84); border-radius: 10px; animation: adSay .4s cubic-bezier(.2, 1.3, .4, 1) both; text-wrap: balance; } #ad.tall h2 { bottom: 34%; max-width: 41vw; background: none; padding: 0; } @keyframes adSay { from { transform: translateY(26px); opacity: 0; } }
+.endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 26px; padding: 40px; animation: adIn .4s; } .endcard[hidden], #ad h2[hidden], .ask[hidden] { display: none; } .endcard img { width: clamp(90px, 30vh, 144px); border-radius: 24%; } .endcard h1 { color: var(--c); --fs: clamp(34px, 13vh, 62px); } .endcard p { font-size: 20px; color: #fff; margin-top: 6px; } .endcard p + p { font-size: 16px; opacity: .75; }
+#ad .tag { position: absolute; left: calc(var(--l) + 14px); top: 14px; padding: 6px 11px; border-radius: 8px; background: rgba(5, 5, 14, .84); color: #fff; font-size: 15px; } #ad .tag b { margin-left: 5px; }
+#ad > button { position: absolute; right: var(--r); top: 12px; } #ad .count { background: rgba(5, 5, 14, .84); font-variant-numeric: tabular-nums; white-space: pre; } #ad > .main { background: var(--c); color: var(--ink); font-size: 20px; padding: 14px 20px; animation: adSay .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+#ad .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--c); transform-origin: 0 50%; }
+.ask { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 5, 14, .7); } .ask > div { background: var(--night); border-radius: 14px; padding: 20px 24px; max-width: 400px; } .ask h3 { font: 400 26px Germania; color: var(--sun); } .ask p { margin: 6px 0 14px; font-size: 17px; color: var(--soft); }
+.log header .purse, .log header .more { display: none !important; } .log .scroll { max-width: 760px; } .log h2 { font-size: 24px; color: var(--sun); } .log small { font: 400 16px Overlock; color: var(--soft); } .log ul { margin: 8px 0 22px; padding-left: 20px; } .log li { font-size: 17px; line-height: 1.35; margin-bottom: 7px; }
+@media (max-width: 720px) { .pack { gap: 11px; padding: 12px; } .pack svg { width: 64px; } .pack h2 { font-size: 22px; } .pack p { font-size: 15.5px; } .pack button { font-size: 18px; padding: 14px; } }

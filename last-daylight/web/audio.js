@@ -152,6 +152,7 @@ const Snd = (() => {
     init,
     play(n) { if (ac && Opt.sound && FX[n]) FX[n](ac.currentTime); },
     note(m, dur = 0.8, vol = 0.2) { if (ac && Opt.sound) { tone(fx, 'triangle', hz(m), hz(m), ac.currentTime, dur, vol, 0.01); tone(fx, 'sine', hz(m + 12), hz(m + 12), ac.currentTime, dur * 0.7, vol * 0.4, 0.01); } },
+    song: () => song,
     music(n) {
       if (song === n) return;
       song = n; step = 0;
