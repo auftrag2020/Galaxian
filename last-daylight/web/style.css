@@ -123,3 +123,6 @@ body.villain #bRoll { right: 116px; bottom: 4px; } body.villain #bJump { right: 
 .more { flex: none; display: grid; place-items: center; line-height: 1; width: 40px; height: 40px; padding: 0; font-size: 24px; background: var(--night3); color: var(--sun); }
 .bank p { font-size: 17px; color: var(--soft); margin-bottom: 10px; } .bank h2 { font-size: 26px; margin-bottom: 8px; } .bank .warn { background: #4a2a1c; color: #ffe0b8; border-radius: 10px; padding: 11px 15px; } .bank .warn b { color: var(--ember); }
 .pack { display: flex; align-items: center; gap: 16px; background: var(--night2); border-radius: 14px; padding: 14px 18px; margin: 4px 0 14px; } .pack svg { width: clamp(80px, 13vw, 120px); } .pack div:nth-child(2) { flex: 1; } .pack h2 { color: var(--sun); margin: 0 0 2px; } .pack p { margin: 0; } .pack button { font-size: 22px; padding: 16px 20px; white-space: nowrap; }
+
+/* ---- Chapter 5 ---- */
+body.roll #pad button, body.party #bJump { display: none; } body.party #bRoll { right: 116px; bottom: 6px; width: 76px; height: 76px; }

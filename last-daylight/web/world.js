@@ -43,6 +43,7 @@ const DECOR = {
   noon: { solid: [['deadtree', 90, 0.4, 0.9, 1.7], ['goldtree', 14, 0.6, 0.8, 1.2], ['rock', 32, 1, 0.6, 1.5], ['hay', 22, 1, 0.9, 1.3], ['fence', 26, 0.5, 1, 1]], grass: ['#c8a05c', '#a8804a', 1500], mark: 'windmill' },
   glitch: { solid: [['boxtree', 80, 0.9, 0.8, 1.5], ['oak', 44, 0.7, 0.8, 1.4], ['blocks', 34, 1.1, 0.7, 1.5], ['pylon', 26, 0.6, 0.8, 1.3]], grass: ['#4fb078', '#7ae0a0', 1800], mark: 'screen' },
   hive: { solid: [['ribs', 70, 0.9, 0.8, 1.8], ['egg', 54, 1.1, 0.7, 1.4], ['hull', 22, 1.5, 0.9, 1.6], ['rock', 24, 1, 0.7, 1.6]], grass: ['#a85a9a', '#d88ab8', 900], mark: 'crash' },
+  far: { solid: [['shardrock', 70, 0.8, 0.7, 1.9], ['deadtree', 30, 0.4, 0.9, 1.7], ['column', 14, 0.6, 0.8, 1.4], ['house', 6, 3.4, 0.7, 0.9], ['obelisk', 12, 0.6, 0.8, 1.3]], grass: ['#5a6ac8', '#a8b8ff', 1100], mark: 'hole' },
   mother: { solid: [['pylon', 40, 0.6, 0.9, 1.6], ['blocks', 34, 1.1, 0.7, 1.6], ['oak', 12, 0.7, 0.8, 1.2], ['pine', 12, 0.7, 0.8, 1.3], ['cactus', 10, 0.6, 0.8, 1.2], ['house', 5, 3.4, 0.8, 1]], grass: ['#3f5fb0', '#5cf2e0', 500], mark: 'hole' },
   lastpage: { solid: [], grass: ['#c8b890', '#b8a880', 0] },
   arena: { solid: [['shardrock', 16, 0.8, 0.8, 1.6]], grass: ['#8a7ac0', '#b8a0e8', 200] },
@@ -211,7 +212,7 @@ class World {
       if (this.g.edge === 'void') this.place([['cone', [26, 40, 9], [0, -20, 0], '#3a3358', { r: [Math.PI, 0, 0], s: [1.1, 1, 0.5] }]], m.at[0], m.at[1] - 3, 0, 1, y).castShadow = false;
     }
     if (this.arena) { // a ring of markers around the boss's ground
-      const pr = { meadow: 'rock', noon: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon', lastpage: 'column' }[this.id], l = [];
+      const pr = { meadow: 'rock', noon: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon', lastpage: 'column', far: 'shardrock' }[this.id], l = [];
       for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + 0.17; if (Math.abs(angDiff(a, 0)) < 0.3) continue; const x = this.arena.x + Math.sin(a) * 26, z = this.arena.z + Math.cos(a) * 26; l.push([x, this.height(x, z) - 0.2, z, a, pr === 'mesa' ? 0.7 : 1.5]); this.addSolid(x, z, 1.3); }
       inst(PROPS[pr], l, true);
     }
