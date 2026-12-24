@@ -130,6 +130,9 @@ const SETS = {
   dusk:  { name: 'Evening set', text: 'Set bonus: your special attack recharges 25% faster, and heat builds up half as fast' },
 };
 const maxUp = () => S.ended2 ? 10 : 5; // the last five cost a lot, for coins from the Long Night
+// What one ad pays in the Coin Shop: by progress(), from no sun pieces to Chapter 5, and last of all once the story is finished.
+const PACKS = [10000, 15000, 20000, 30000, 40000, 60000, 80000, 100000, 130000, 160000, 200000, 250000];
+const packStep = () => S.ended5 ? PACKS.length - 1 : progress();
 const upCost = it => { const n = S.own[it.id] || 0; return Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + n * 0.55) * (n > 4 ? Math.pow(1.7, n - 4) : 1) / 5) * 5; };
 const itemDmg = (it, up = S.own[it.id] || 0) => it.dmg * (1 + up * 0.13);
 const itemDef = (it, up = S.own[it.id] || 0) => Math.round(it.def * (1 + up * 0.12) + up);
