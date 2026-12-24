@@ -59,7 +59,7 @@ Object.assign(Boss.prototype, {
 
 // ---- The book in town ----
 const Chapter3 = {
-  at: { x: -13.5, z: -17 }, coins: [2500, 3500, 4500, 3000],
+  at: { x: -13.5, z: -17 }, coins: [15000, 20000, 25000, 20000],
   after: ['It is over. The lamplighter rests.', 'Everything was finished, so nothing happened.', 'The lamplighter walked about, looking for something to do. There was nothing to do.'],
   town(W) {
     if (!S.ended2) return; const { x, z } = this.at, y = Math.atan2(-x, 6 - z), dx = Math.sin(y), dz = Math.cos(y); W.place([['cyl', [0.9, 1.1, 0.3, 8], [0, 0.15, 0], '#8d8778'], ['cyl', [0.2, 0.3, 1, 7], [0, 0.75, 0], '#6b4a35'], ['box', [1.5, 0.12, 0.7], [0, 1.24, 0], '#8a5f3c']], x, z, y); W.addSolid(x, z, 1.1); W.glow(x, 2.1, z, '#ffd98a', 5, 0.45);
@@ -77,7 +77,7 @@ const Chapter3 = {
   card(id) { const P = PAGES[id], p = UI.open('fair'); UI.head(p, P.name); const b = el('div', 'scroll booth'); b.append(el('p', '', P.how), el('p', '', id === 'blank' ? '' : `You have ${maxHearts()} hearts here. The difficulty you play on decides how many.`)); p.append(b); const a = el('div', 'acts2'); a.append(btn('Start', () => { UI.close(); this.page(id); }, 'main'), btn('Back', () => this.open())); p.append(a); },
   page(id) { Mini.start(id, { page: true, done: () => this.done(id) }); },
   done(id) {
-    const i = PAGE_ORDER.indexOf(id), first = S.c3 === i, n = first ? this.coins[i] : id === 'blank' ? 0 : Mini.coin() * 9; S.coins += n; if (first) { S.c3++; for (const g of PAGES[id].gift) if (!(g in S.own)) S.own[g] = 0; } saveNow(); Snd.music(G.townSong()); Snd.play('gold'); const tell = () => { if (n) UI.toast(`You earned <b>${n}</b> coins.`); if (first) { UI.toast(`New in your gear: <b>${PAGES[id].gift.map(g => ITEMS[g].name).join('</b> and <b>')}</b>`); if (i === 0) UI.toast("New things are in Nova's Workshop."); } }; if (first) UI.talk(Story3.after[id], tell); else tell();
+    const i = PAGE_ORDER.indexOf(id), first = S.c3 === i, n = first ? this.coins[i] : id === 'blank' ? 0 : Math.round(Mini.gold() * 0.8); S.coins += n; if (first) { S.c3++; for (const g of PAGES[id].gift) if (!(g in S.own)) S.own[g] = 0; } saveNow(); Snd.music(G.townSong()); Snd.play('gold'); const tell = () => { if (n) UI.toast(`You earned <b>${n}</b> coins.`); if (first) { UI.toast(`New in your gear: <b>${PAGES[id].gift.map(g => ITEMS[g].name).join('</b> and <b>')}</b>`); if (i === 0) UI.toast("New things are in Nova's Workshop."); } }; if (first) UI.talk(Story3.after[id], tell); else tell();
   },
 };
 
@@ -144,7 +144,7 @@ const NIGHT = {
   // Which creatures come: the strongest kinds that the wave allows, from lands you have been to.
   tier(w) { const hp = this.power(w).hp * 1.001; let t = 1; while (t < 8 && TIER[t + 1].hp <= hp) t++; return clamp(t, 1, S.ended && !S.c2 ? 5 : Math.min(8, progress() + 1)); },
   count: w => Math.min(w >= 200 ? 8 : 7, 3 + Math.floor(w / 3)),
-  spawn(w) { const t = this.tier(w), P = this.power(w), n = this.count(w), pool = REGIONS[ALL_LANDS[t - 1]].foes; for (let i = 0; i < n; i++) { const a = i * TAU / n + rnd(0.4), f = new Foe(pick(pool), Math.sin(a) * 17, Math.cos(a) * 17, t, { pop: true, hpx: P.hp / TIER[t].hp }); f.dmg *= P.dmg / TIER[t].dmg; f.group_rift = true; f.cd += i * 0.3; G.foes.push(f); } },
+  spawn(w) { const t = this.tier(w), P = this.power(w), n = this.count(w), pool = REGIONS[ALL_LANDS[t - 1]].foes; for (let i = 0; i < n; i++) { const a = i * TAU / n + rnd(0.4), f = new Foe(pick(pool), Math.sin(a) * 17, Math.cos(a) * 17, t, { pop: true, hpx: P.hp / TIER[t].hp }); f.dmg *= P.dmg / TIER[t].dmg; f.group_rift = true; f.purse = Math.max(TIER[t].coin, this.pay(w) * 0.25 / n); f.cd += i * 0.3; G.foes.push(f); } },
   open() {
     const p = UI.open('fair'); UI.head(p, 'The Long Night'); let w = clamp(S.night || 1, 1, this.START); const b = el('div', 'scroll booth night'), big = el('div', 'pick'), num = el('p', 'score'), info = el('p'), r = el('input'); r.type = 'range'; r.min = 0; r.max = 1000; r.setAttribute('aria-label', 'Starting wave'); const pos = v => Math.round(Math.log(v) / Math.log(this.START) * 1000);
     const draw = slide => { const P = this.power(w), st = calcStats(), hits = Math.ceil(st.hp / (P.dmg * st.cut * Diff().hurt)), h = P.hp * Diff().ehp / (st.dmg / st.C.time); num.textContent = 'Wave ' + w; if (!slide) r.value = pos(w); const how = hits < 2 && h > 12 ? ['Practically impossible', '#ff5d4d'] : hits < 2 || h > 9 ? ['Deadly', '#ff7d6b'] : hits < 4 || h > 4 ? ['Very hard', '#ff9a4a'] : hits < 7 || h > 1.6 ? ['A fair fight', '#ffcf4a'] : ['Easy for you', '#8fe39a']; info.innerHTML = `Beating it pays <b>${this.pay(w).toLocaleString('en')}</b> coins. With your gear: <b style="color:${how[1]}">${how[0]}</b>`; };

@@ -119,7 +119,7 @@ New gear goes on sale each time you win back a piece of the sun, and as Chapter 
 
 ### The fair
 
-Four games on the south side of town pay coins from the start of the story. Payouts grow as you get further, every new medal pays a bonus, and gold in all four wins the Champion's Medal.
+Four games on the south side of town pay coins from the start of the story. A gold run pays 150 coins at the start and 40,000 once the story is finished (`FAIR` in `web/data.js`), every new medal pays a bonus, and gold in all four wins the Champion's Medal.
 
 | Game | How to play |
 | --- | --- |
