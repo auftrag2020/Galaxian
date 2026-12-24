@@ -3,6 +3,10 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '1.8', date: '24 December 2026', name: 'Splash!', list: [
+    'The main menu has splash texts: a yellow line next to the title that is different every time. Tap it for another one.',
+    'New ones appear as you finish chapters, and some only show up on special days.',
+  ] },
   { v: '1.7', date: '24 December 2026', name: 'Coins everywhere', list: [
     'Minigames at the fair pay more the further you are in the story. A gold run still starts small, at 150 coins, but pays 2,000 once the sun is whole, 18,000 in Chapter 4 and 40,000 after the end of Chapter 5. Before, it stopped growing at about 1,100.',
     'Enemies drop more coins in every land after the first. In the last land they drop more than six times as much as before.',
