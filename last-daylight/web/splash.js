@@ -10,6 +10,8 @@ const SPLASH = [
   [() => S.ended, ['Good morning!', 'Vesper says sorry!', 'What is humming at the fair?']],
   [() => S.ended2, ['Player Two has left the game!', 'Contains traces of another game!', 'Nova parked on the lawn!', 'Please do not feed the Hive Queen!']],
   [() => S.ended3, ['The narrator wrote this one!', 'This text can be trusted!', 'Several games in a coat!']],
+  [() => S.gar > 1, ['Mind the tomatoes!', 'Wipe your feet!', 'Clang!']],
+  [() => S.gar > 4, ['Brrr!', 'And there was soup!', 'Big Colin sends his regards!']],
   [() => S.ended4, ['You were the last boss!', 'It was for a good reason!', 'Let Mossback sleep!']],
   [() => S.ended5, ['Somebody left a light on!', 'Wren says hi!', 'Everybody came home!', 'The end! Or is it?']],
 ];

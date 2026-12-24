@@ -165,7 +165,7 @@ const Drops = {
 const setOf = () => { const a = ITEMS[S.eq.helm], b = ITEMS[S.eq.body]; return a && b && a.set === b.set ? a.set : ''; };
 function calcStats(eq = S.eq) {
   const w = ITEMS[eq.weapon], C = CLASSES[w.cls], set = ITEMS[eq.helm].set === ITEMS[eq.body].set ? ITEMS[eq.helm].set : '';
-  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal' || eq.charm === 'tinysun') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15;
+  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal' || eq.charm === 'tinysun') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15; if (set === 'garden') dmg *= 1.1;
   const def = ['helm', 'body', 'shield'].reduce((a, s) => a + (eq[s] ? itemDef(ITEMS[eq[s]]) : 0), 0);
   return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' || eq.charm === 'roomkey' ? 40 : eq.charm === 'medal' ? 30 : eq.charm === 'musicbox' ? 60 : eq.charm === 'tinysun' ? 80 : 0) + (set === 'home' ? 100 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' || set === 'dusk' || set === 'home' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
 }
@@ -242,17 +242,17 @@ class Hero {
   // The things that fly along with you: the disc special and the wingman charm.
   helpers(dt, st) {
     const o = this.halo; if (o) { o.t -= dt; o.hit -= dt; o.g.position.set(this.x, this.y, this.z); o.g.rotation.y += dt * 5; if (o.hit <= 0) { o.hit = 0.32; for (const f of G.foes) if (!f.dead && !f.hidden && dist2(f.x, f.z, this.x, this.z) < 3.4 + f.r) f.damage(st.dmg * 0.5, { el: o.w.el, stag: 0.5, yaw: Math.atan2(f.x - this.x, f.z - this.z) }); } if (o.t <= 0) this.endHalo(); }
-    if (S.eq.charm === 'wingman') {
-      if (!this.wing) { this.wing = mk(voxels(SPRITES.player, 0.06, 2)); G.world.scene.add(this.wing); this.wingT = 1; this.wp = { x: this.x, y: this.y + 3, z: this.z }; } const p = this.wp, a = this.yaw - 2.1; p.x = damp(p.x, this.x + Math.sin(a) * 1.5, 5, dt); p.y = damp(p.y, this.y + 2.3 + Math.sin(this.t * 3) * 0.12, 5, dt); p.z = damp(p.z, this.z + Math.cos(a) * 1.5, 5, dt); this.wingT -= dt;
-      let t = null, b = 15; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && (f.alert || f.boss || f.isRift)) { const d = dist2(f.x, f.z, p.x, p.z); if (d < b) { b = d; t = f; } } const yaw = t ? Math.atan2(t.x - p.x, t.z - p.z) : this.yaw; this.wing.position.set(p.x, p.y, p.z); this.wing.rotation.set(Math.PI / 2, yaw, 0, 'YXZ');
-      if (t && this.wingT <= 0) { this.wingT = 0.55; const v = 30; Shots.add({ kind: 'laser', x: p.x, y: p.y, z: p.z, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: (t.y + t.aimY() - p.y) / Math.max(0.08, b / v), dmg: st.dmg / st.C.mult * 0.28, color: '#6fe8ff', life: 0.7, stag: 0.1 }); Snd.play('laser'); }
+    if (S.eq.charm === 'wingman' || S.eq.charm === 'seedbag') {
+      if (!this.wing) { const pod = S.eq.charm === 'seedbag'; this.wing = pod ? new THREE.Group() : mk(voxels(SPRITES.player, 0.06, 2)); this.wing.pod = pod; if (pod) { const q = mk(PLANTS.pod.parts); q.scale.setScalar(0.42); q.rotation.set(0, -Math.PI / 2, 0); this.wing.add(q); } G.world.scene.add(this.wing); this.wingT = 1; this.wp = { x: this.x, y: this.y + 3, z: this.z }; } const p = this.wp, a = this.yaw - 2.1; p.x = damp(p.x, this.x + Math.sin(a) * 1.5, 5, dt); p.y = damp(p.y, this.y + 2.3 + Math.sin(this.t * 3) * 0.12, 5, dt); p.z = damp(p.z, this.z + Math.cos(a) * 1.5, 5, dt); this.wingT -= dt;
+      let t = null, b = 15; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && (f.alert || f.boss || f.isRift)) { const d = dist2(f.x, f.z, p.x, p.z); if (d < b) { b = d; t = f; } } const yaw = t ? Math.atan2(t.x - p.x, t.z - p.z) : this.yaw; this.wing.position.set(p.x, p.y, p.z); this.wing.rotation.set(this.wing.pod ? 0 : Math.PI / 2, yaw, 0, 'YXZ');
+      if (t && this.wingT <= 0) { this.wingT = 0.55; const v = 30; Shots.add({ kind: 'laser', x: p.x, y: p.y, z: p.z, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: (t.y + t.aimY() - p.y) / Math.max(0.08, b / v), dmg: st.dmg / st.C.mult * (this.wing.pod ? 0.36 : 0.28), color: this.wing.pod ? '#d890f0' : '#6fe8ff', life: 0.7, stag: 0.1 }); Snd.play('laser'); }
     } else if (this.wing) { this.wing.removeFromParent(); this.wing = null; }
   }
   update(dt) {
     const st = this.stats(), inp = Input, W = G.world; this.t += dt; const mv = inp.move(); this.sinceHit += dt;
     for (const k of ['inv', 'rollCd', 'skillCd', 'comboT', 'guardT', 'hurtT', 'potCd']) if (this[k] > 0) this[k] -= dt;
     if (this.dead) { this.dead = Math.min(1, this.dead + dt * 1.4); this.sync(); return; }
-    const reg = Diff().regen + (st.set === 'dawn' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
+    const reg = Diff().regen + (st.set === 'dawn' || st.set === 'garden' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
     if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
     if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = 8.6; this.jumped = true; Snd.play('jump'); }
     this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
