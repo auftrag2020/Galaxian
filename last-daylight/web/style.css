@@ -115,3 +115,11 @@ body.pad #hud { opacity: 1; visibility: visible; } body.pad #hud > :not(#stick):
 @media (max-height: 380px) { .night .score { font-size: 46px; } .night input { height: 30px; } .night p { font-size: 16px; margin-bottom: 6px; } .steps { margin: 2px 0 8px; } }
 #miniScore:empty ~ #miniLives { top: 13px; } #miniScore:empty ~ #miniLives svg { width: 20px; }
 @media (max-width: 720px) { body:not(.mini) #tell { left: 45%; max-width: 31vw; font-size: 15px; } }
+
+/* ---- Chapter 4 and the coin shop ---- */
+#glare { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(255, 238, 190, .95)); }
+#heat { position: absolute; left: var(--l); top: 96px; display: flex; align-items: center; gap: 7px; font: 900 14px Overlock; } #heat div { width: min(150px, 15vw); height: 10px; background: rgba(10, 12, 34, .72); border-radius: 4px; overflow: hidden; } #heat i { display: block; height: 100%; background: linear-gradient(90deg, #ffcf4a, #ff5a3c); transform-origin: 0 50%; } #heat.cool { color: #a8c0ff; } #heat.cool i { background: #7f9cff; }
+body.villain #bRoll { right: 116px; bottom: 4px; } body.villain #bJump { right: 14px; bottom: 114px; } body.villain #bAttack { background: rgba(120, 40, 140, .88) !important; }
+.more { flex: none; display: grid; place-items: center; line-height: 1; width: 40px; height: 40px; padding: 0; font-size: 24px; background: var(--night3); color: var(--sun); }
+.bank p { font-size: 17px; color: var(--soft); margin-bottom: 10px; } .bank h2 { font-size: 26px; margin-bottom: 8px; } .bank .warn { background: #4a2a1c; color: #ffe0b8; border-radius: 10px; padding: 11px 15px; } .bank .warn b { color: var(--ember); }
+.pack { display: flex; align-items: center; gap: 16px; background: var(--night2); border-radius: 14px; padding: 14px 18px; margin: 4px 0 14px; } .pack svg { width: clamp(80px, 13vw, 120px); } .pack div:nth-child(2) { flex: 1; } .pack h2 { color: var(--sun); margin: 0 0 2px; } .pack p { margin: 0; } .pack button { font-size: 22px; padding: 16px 20px; white-space: nowrap; }

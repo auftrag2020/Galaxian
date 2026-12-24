@@ -76,7 +76,7 @@ const Chapter2 = {
   town(W) {
     if (!S.ended) return;
     if (!S.ended2 && S.c2 > 0) W.tear = 0.55;
-    const v = { rig: vesperModel(), x: -6.5, z: -4.5, y: W.height(-6.5, -4.5), yaw: 0.8, home: 0.8, t: 0, pose: {}, twin: true }; v.rig.weapon.visible = false; W.scene.add(v.rig.root); G.folk.push(v); W.addSolid(v.x, v.z, 0.5); G.spots.push({ x: v.x, z: v.z, r: 2.6, label: 'Talk to Vesper', fn: () => UI.talk(Story2.vesper()), dot: '#ffc24a', name: 'Vesper' });
+    const v = { rig: vesperModel(), x: -6.5, z: -4.5, y: W.height(-6.5, -4.5), yaw: 0.8, home: 0.8, t: 0, pose: {}, twin: true }; v.rig.weapon.visible = false; W.scene.add(v.rig.root); G.folk.push(v); W.addSolid(v.x, v.z, 0.5); G.spots.push({ x: v.x, z: v.z, r: 2.6, label: 'Talk to Vesper', fn: () => { if (S.c4 === 2) Story4.lullaby(); else UI.talk(Story2.vesper()); }, dot: '#ffc24a', name: 'Vesper' });
     if (S.c2 > 0) this.workshop(W);
     if (S.c2 > 0 && !S.ended2) { const n = { rig: calm(novaModel()), x: 21.5, z: 21, y: W.height(21.5, 21), yaw: -2.3, home: -2.3, t: 0, pose: {}, twin: true }; W.scene.add(n.rig.root); G.folk.push(n); W.addSolid(n.x, n.z, 0.5); G.spots.push({ x: n.x, z: n.z, r: 2.5, label: 'Talk to Nova', fn: () => { if (S.c2 === 3) UI.talk(Story2.nova(), () => Story2.siege2()); else UI.talk(Story2.nova()); }, dot: '#6fe8ff', name: 'Nova' }); }
   },
@@ -190,7 +190,7 @@ const Story2 = {
   },
   // ---- talk in town ----
   elder() {
-    if (S.ended2) return Story3.elder();
+    if (S.ended3) return Story4.elder(); if (S.ended2) return Story3.elder();
     return [
       [['Elder Isolde', 'Good morning, lamplighter. It is a good one, too. That is why I do not like this noise.'], ['Elder Isolde', 'The old cabinet at the fair has been humming since midnight. It is asking for a second player. Nobody has touched it.'], ['Elder Isolde', 'Go and look, would you? But visit the shops first. I have a feeling in my knees.']],
       [['Elder Isolde', 'A person fell out of the sky and asked me where the toilets were. I like Nova already.'], ['Elder Isolde', 'Go to the Glitchwood. Take one of those blasters.']],
@@ -203,7 +203,7 @@ const Story2 = {
     return { 1: [['Nova', 'The Glitchwood is through the north gate. It has my Swarm in it, only wrong.'], ['Nova', 'Tip: when a Lancer lights up a line on the ground, do not stand on the line. I learned that one the hard way.']], 2: [['Nova', 'Starfall Hollow next. Bombers and Guardians. Hit the slow ones when they miss.'], ['Nova', "I put new things in the workshop. The sword's all corners. The kid at the stall loves it."]], 3: [['Nova', "I've wired your street lamps up to my spare laser. You can upgrade them at the workshop."], ['Nova', 'Ready? Then let it come.']], 4: [['Nova', 'The Dead Channel. No maps, no signal and no toilets. Take potions.'], ['Nova', "When we get there, let me talk to it. After you've knocked the sword out of its hand."]] }[S.c2];
   },
   vesper() {
-    const v = S.ended2 && Story3.vesper(); if (v) return v; if (S.ended2) return [['Vesper', 'Wren visits every morning, on her way up. She says that I burn the porridge. She is right.'], ['Vesper', 'I used to count the days I had left with her. Now I just have days.']];
+    const v = S.ended3 && Story4.vesper() || S.ended2 && Story3.vesper(); if (v) return v; if (S.ended2) return [['Vesper', 'Wren visits every morning, on her way up. She says that I burn the porridge. She is right.'], ['Vesper', 'I used to count the days I had left with her. Now I just have days.']];
     return [[['Vesper', 'They gave me a bed here. After everything. I have been fixing their roofs. I am not good at it.'], ['Vesper', 'Wren still comes down when the sun is low. The sun does not need her every minute, she says.']], [['Vesper', 'I broke that sky, so I will stand under it with you until it is mended.']], [['Vesper', 'A copy of a queen, looking for children she never had. I know something about that.']], [['Vesper', 'Say the word to the pilot, and I will be at the lamp. With my sword the right way round, this time.']], [['Vesper', 'If it is lonely, tell it something from me. Tell it that the door is not locked.']]][S.c2];
   },
 };
