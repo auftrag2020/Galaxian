@@ -3,6 +3,13 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '1.9', date: '24 December 2026', name: 'The Garden Next Door', list: [
+    'A side story: The Garden Next Door. After Chapter 3, a strange hedge with a door grows near the fair. Behind it is a world of plants and zombies. While the sun is out of order in Chapter 4 and 5, the hedge waits until it is fixed.',
+    'A new kind of game: grow plants on a lawn with five lanes and keep the zombies out of the house. You stand on the lawn too and fight with your own weapon.',
+    'There are nine plants and friends to put on the lawn, six kinds of zombies, four levels with a boss, and an Endless Lawn that pays coins for every wave.',
+    'New gear: the Good Rake, the Flowerpot and Gardening Coat set, the Dustbin Lid shield, and a Bag of Seeds that puts a small Spitpod on your shoulder.',
+    'New splash texts for everybody who has been through the garden door.',
+  ] },
   { v: '1.8', date: '24 December 2026', name: 'Splash!', list: [
     'The main menu has splash texts: a yellow line next to the title that is different every time. Tap it for another one.',
     'New ones appear as you finish chapters, and some only show up on special days.',

@@ -94,6 +94,20 @@ After the good ending, Lanternhold has real days and evenings.
 
 Each land also hides four chests and two caged villagers. People you free move to Lanternhold.
 
+### Side story: The Garden Next Door
+
+After Chapter 3, a hedge with a door in it grows near the fair. Clementine lives on the other side, and every evening zombies walk up the road to her house. The battles are played on a lawn of five lanes: collect light, spend it on plants, and tap an empty square to send the lamplighter there to fight.
+
+| Lawn | What is new |
+| --- | --- |
+| The Front Lawn | Glowbud, Spitpod and Old Stump |
+| Breakfast Time | Shiverfern and Grumpkin |
+| The Night Shift | No light falls at night. Snapjaw and Cinder help |
+| The Ice Cream Van | The boss. Plants come for free, and so do Nova and Vesper |
+| The Endless Lawn | Coins for every wave |
+
+The hedge is closed while the sun is out of order, from the start of Chapter 4's trouble to the end of Chapter 5. Everything is in `web/garden.js`; the plants, zombies, characters and names are this game's own.
+
 ## Lanternhold
 
 - **Weapons:** 13 weapons in 6 classes (sword, hammer, daggers, spear, bow, staff), each class with its own special attack. Some burn, freeze, or throw lightning.
@@ -166,7 +180,7 @@ The yellow lines on the title screen are in `web/splash.js`. Add new ones to the
 
 ## Layout
 
-- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `garden.js` the lawn battles and scenes of the garden side story; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
 - `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
 - `app/` holds the Android WebView wrapper.
 - `download/` holds the ready-to-install APK.

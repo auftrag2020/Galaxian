@@ -2,6 +2,14 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 1.9: The Garden Next Door (24 December 2026)
+
+- A side story: The Garden Next Door. After Chapter 3, a strange hedge with a door grows near the fair. Behind it is a world of plants and zombies. While the sun is out of order in Chapter 4 and 5, the hedge waits until it is fixed.
+- A new kind of game: grow plants on a lawn with five lanes and keep the zombies out of the house. You stand on the lawn too and fight with your own weapon.
+- There are nine plants and friends to put on the lawn, six kinds of zombies, four levels with a boss, and an Endless Lawn that pays coins for every wave.
+- New gear: the Good Rake, the Flowerpot and Gardening Coat set, the Dustbin Lid shield, and a Bag of Seeds that puts a small Spitpod on your shoulder.
+- New splash texts for everybody who has been through the garden door.
+
 ## 1.8: Splash! (24 December 2026)
 
 - The main menu has splash texts: a yellow line next to the title that is different every time. Tap it for another one.

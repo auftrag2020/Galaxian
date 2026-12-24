@@ -59,6 +59,8 @@ const ITEMS = {
   daybringer:  { slot: 'weapon', name: 'Daybringer',      cls: 'sword',  dmg: 560, price: 36000, need: 99, prize: 'Reach the end of Chapter 5', c5: 1, el: 'sun', col: ['#ffe27a', '#ffffff', '#ffb08a'], text: 'The Sunbreaker, mended. It hums a little song.' },
   sunbreaker:  { slot: 'weapon', name: 'The Sunbreaker',  cls: 'sword',  dmg: 470, price: 26000, need: 99, prize: 'Reach the end of Chapter 4', c4: 1, el: 'sun', col: ['#ffb43c', '#2a1f4c', '#ff5a3c'], text: 'You know what it does.' },
 
+  goodrake:    { slot: 'weapon', name: 'The Good Rake',   cls: 'hammer', dmg: 480, price: 24000, need: 99, prize: 'Finish the garden side story', gar: 1, el: 'fire', col: ['#c8d0e0', '#a87850', '#ff9a4a'], text: 'Clementine keeps it by the stove, so it is always warm. Do not step on it.' },
+
   travelhood:  { slot: 'helm', set: 'travel', name: "Traveller's Hood", def: 2,  price: 0,    need: 0, text: 'Keeps the rain off.' },
   travelcoat:  { slot: 'body', set: 'travel', name: "Traveller's Coat", def: 4,  price: 0,    need: 0, text: 'Patched at both elbows.' },
   scouthood:   { slot: 'helm', set: 'scout',  name: 'Scout Mask',       def: 6,  price: 90,   need: 0, text: 'Light leather and a green scarf.' },
@@ -84,6 +86,9 @@ const ITEMS = {
   tankhelm:    { slot: 'helm', set: 'tank',   name: 'Turret Helm',      def: 98,  price: 8000,  need: 99, prize: 'Finish the tank page of the big book', c3: 1, text: 'Turns all the way round. Try not to.' },
   tankplate:   { slot: 'body', set: 'tank',   name: 'Tank Plate',       def: 168, price: 12000, need: 99, prize: 'Finish the tank page of the big book', c3: 1, text: 'It has its own headlights.' },
 
+  pothelm:     { slot: 'helm', set: 'garden', name: 'Flowerpot',        def: 118, price: 16000, need: 99, prize: 'Finish the second lawn of the garden side story', gar: 1, text: 'The flower is real. Water it on Sundays.' },
+  potplate:    { slot: 'body', set: 'garden', name: 'Gardening Coat',   def: 200, price: 23000, need: 99, prize: 'Finish the second lawn of the garden side story', gar: 1, text: 'Eleven pockets, and there is soil in all of them.' },
+
   duskhelm:    { slot: 'helm', set: 'dusk',   name: 'Evening Hood',     def: 112, price: 15000, need: 9, text: 'It is always a little cooler in there.' },
   duskplate:   { slot: 'body', set: 'dusk',   name: 'Evening Mail',     def: 190, price: 22000, need: 9, text: 'The colour of the sky, back when it had other colours.' },
 
@@ -98,6 +103,8 @@ const ITEMS = {
   homeplate:   { slot: 'body', set: 'home',   name: 'Welcome Home Coat', def: 215, price: 30000, need: 10, text: 'Everybody in Lanternhold sewed on one patch.' },
   moonshield:  { slot: 'shield', name: 'Moon Shield',   def: 52, guard: 4, price: 17000, need: 9, reflect: 1, col: ['#5a4aa8', '#e8e4ff'], text: 'Blocks one hit every 4 seconds. Blocked shots fly back.' },
 
+  dustbin:     { slot: 'shield', name: 'Dustbin Lid',   def: 46, guard: 4.5, price: 14000, need: 99, prize: 'Finish the first lawn of the garden side story', gar: 1, reflect: 1, col: ['#9aa8b8', '#5a6474'], text: 'Blocks one hit every 4.5 seconds. Blocked shots fly back, with a loud clang.' },
+
   token:       { slot: 'charm', name: 'Fair Token',    price: 160, need: 0, icon: '#ff9a6a', text: '50% more coins from the games at the fair.' },
   locket:      { slot: 'charm', name: 'Heart Locket',  price: 140, need: 0, icon: '#ff6d7a', text: '40 more health.' },
   luckycoin:   { slot: 'charm', name: 'Lucky Coin',    price: 200, need: 0, icon: '#ffd75e', text: 'Enemies drop 50% more coins.' },
@@ -109,6 +116,7 @@ const ITEMS = {
   wingman:     { slot: 'charm', name: 'Wingman Drone', price: 3200, need: 5, icon: '#3aa0ff', text: 'A little ship flies beside you and shoots.' },
   phoenix:     { slot: 'charm', name: 'Phoenix Core',  price: 5200, need: 7, icon: '#ffa030', text: 'Get back up once per visit to a land, with half your health.' },
   roomkey:     { slot: 'charm', name: 'Room Key', price: 0, need: 99, prize: 'Finish the hotel page of the big book', c3: 1, icon: '#ffcf4a', text: 'Potions heal you completely, and you get 40 more health.' },
+  seedbag:     { slot: 'charm', name: 'Bag of Seeds', price: 0, need: 99, prize: 'Finish the third lawn of the garden side story', gar: 1, icon: '#a85ac8', text: 'A small Spitpod rides on your shoulder and spits at enemies.' },
   tinysun:     { slot: 'charm', name: 'A Very Small Sun', price: 0, need: 99, prize: 'Reach the end of Chapter 5', c5: 1, icon: '#ffe27a', text: '80 more health, your health slowly comes back, and you hit 10% harder.' },
   musicbox:    { slot: 'charm', name: "Wren's Music Box", price: 0, need: 99, prize: 'Play the lullaby in Chapter 4', c4: 1, icon: '#ffb08a', text: '60 more health, and your health slowly comes back. The last note is missing.' },
   medal:       { slot: 'charm', name: "Champion's Medal", price: 0, need: 99, prize: 'Win gold in all 4 fair games', icon: '#ffcf4a', text: '10% more damage, 30 more health and 25% more coins.' },
@@ -125,6 +133,7 @@ const SETS = {
   pilot:  { name: 'Pilot set',  text: 'Set bonus: your special attack recharges 25% faster' },
   hive:   { name: 'Hive set',   text: 'Set bonus: enemies that hit you get hurt too' },
   star:   { name: 'Starforged set', text: 'Set bonus: 15% more damage, and dodging leaves a burst of light' },
+  garden: { name: 'Gardening set', text: 'Set bonus: health slowly comes back, and you hit 10% harder' },
   tank:  { name: 'Tank set',   text: 'Set bonus: all hits hurt you 20% less' },
   home:  { name: 'Welcome Home set', text: 'Set bonus: 100 more health, and your special attack recharges 25% faster' },
   dusk:  { name: 'Evening set', text: 'Set bonus: your special attack recharges 25% faster, and heat builds up half as fast' },
