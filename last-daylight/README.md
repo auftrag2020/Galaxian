@@ -160,6 +160,10 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 Every update from 1.5 on is written down in [CHANGELOG.md](CHANGELOG.md) and in the game (`web/updates.js`, shown under **Update log** on the title screen and in the pause menu). Add an entry to both, and raise `versionCode` and `versionName`, with every update.
 
+## Splash texts
+
+The yellow lines on the title screen are in `web/splash.js`. Add new ones to the first list, or to a later one if they give away part of the story.
+
 ## Layout
 
 - `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.

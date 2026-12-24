@@ -2,6 +2,11 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 1.8: Splash! (24 December 2026)
+
+- The main menu has splash texts: a yellow line next to the title that is different every time. Tap it for another one.
+- New ones appear as you finish chapters, and some only show up on special days.
+
 ## 1.7: Coins everywhere (24 December 2026)
 
 - Minigames at the fair pay more the further you are in the story. A gold run still starts small, at 150 coins, but pays 2,000 once the sun is whole, 18,000 in Chapter 4 and 40,000 after the end of Chapter 5. Before, it stopped growing at about 1,100.
