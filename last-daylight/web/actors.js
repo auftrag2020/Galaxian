@@ -167,7 +167,7 @@ function calcStats(eq = S.eq) {
   const w = ITEMS[eq.weapon], C = CLASSES[w.cls], set = ITEMS[eq.helm].set === ITEMS[eq.body].set ? ITEMS[eq.helm].set : '';
   let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15;
   const def = ['helm', 'body', 'shield'].reduce((a, s) => a + (eq[s] ? itemDef(ITEMS[eq[s]]) : 0), 0);
-  return { dmg, def, cut: 100 / (100 + def * 1.05), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' ? 40 : eq.charm === 'medal' ? 30 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
+  return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' || eq.charm === 'roomkey' ? 40 : eq.charm === 'medal' ? 30 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
 }
 class Hero {
   constructor(x, z, yaw = Math.PI) {
@@ -277,7 +277,7 @@ class Hero {
     if (W.g.edge === 'lava' && gy < W.level && !this.air && st.set !== 'forge') { this.burn += dt; if (this.burn > 0.5) { this.burn = 0; this.inv = 0; this.hurt(st.hp * 0.09 / st.cut, null); this.inv = 0; Fx.burst(this.x, this.y + 0.3, this.z, '#ff8a3c', 10, 4); } }
     this.sync();
   }
-  drink() { const m = this.stats().hp; if (this.potCd > 0) return; if (S.potions <= 0) { this.potCd = 0.5; UI.toast('No potions left. Pim sells them in Lanternhold.'); Snd.play('no'); return; } if (S.hp >= m) { this.potCd = 0.5; UI.toast('You are already at full health.'); return; } S.potions--; this.potCd = 1; this.heal(m * 0.5); Snd.play('drink'); Fx.burst(this.x, this.y + 0.8, this.z, '#8fe39a', 14, 3, 0.14, 0.8, -2); }
+  drink() { const m = this.stats().hp; if (this.potCd > 0) return; if (S.potions <= 0) { this.potCd = 0.5; UI.toast('No potions left. Pim sells them in Lanternhold.'); Snd.play('no'); return; } if (S.hp >= m) { this.potCd = 0.5; UI.toast('You are already at full health.'); return; } S.potions--; this.potCd = 1; this.heal(S.eq.charm === 'roomkey' ? m : m * 0.5); Snd.play('drink'); Fx.burst(this.x, this.y + 0.8, this.z, '#8fe39a', 14, 3, 0.14, 0.8, -2); }
   sync() {
     const r = this.rig; r.root.position.set(this.x, this.y, this.z); r.root.rotation.y = this.yaw; const e = this.hurtT > 0 ? 0.7 : 0; r.mat.emissive.setRGB(e, e * 0.2, e * 0.15); r.root.visible = !(this.inv > 0 && this.sinceHit < 0.8 && !this.dead && Math.floor(this.t * 16) % 2);
     poseHuman(r, { t: this.t, speed: this.move, phase: this.phase, atk: this.atk, air: this.air > 0.35, roll: this.roll, hurt: Math.max(0, this.hurtT) * 3, dead: this.dead, cast: this.castUp, show: !!UI.preview });
