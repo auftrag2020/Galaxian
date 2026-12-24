@@ -97,6 +97,9 @@ const Snd = (() => {
     blank:   { bpm: 60, root: 52, chords: [[0, 4, 7, 14], [-3, 0, 4, 11], [-7, -3, 0, 7], [-5, 0, 2, 7]], seed: 903, lead: 'sine', arp: 'sine', dens: 0.26 },
     narr:    { bpm: 148, root: 46, chords: [[0, 3, 7, 11], [-4, 0, 3, 8], [1, 5, 8, 13], [-1, 2, 5, 11]], seed: 931, lead: 'sawtooth', arp: 'triangle', dens: 0.62, drum: 2 },
     flip:    { bpm: 168, root: 55, chords: [[0, 4, 7, 12], [2, 5, 9, 14], [-3, 0, 4, 9], [-1, 2, 7, 11]], seed: 966, lead: 'square', arp: 'square', dens: 0.66, drum: 2 },
+    noon:    { bpm: 70, root: 52, chords: [[0, 4, 8, 12], [0, 3, 7, 11], [1, 5, 8, 12], [-1, 3, 7, 10]], seed: 1012, lead: 'triangle', arp: 'sine', dens: 0.34 },
+    dusk:    { bpm: 58, root: 48, chords: [[0, 3, 7, 14], [-4, 0, 3, 7], [-7, -4, 0, 5], [-5, -2, 2, 7]], seed: 1040, lead: 'sine', arp: 'sine', dens: 0.3 },
+    villain: { bpm: 112, root: 40, chords: [[0, 3, 7, 12], [-4, 0, 3, 8], [-7, -4, 0, 5], [-1, 2, 6, 11]], seed: 1077, lead: 'sawtooth', arp: 'triangle', dens: 0.42, drum: 2 },
     dawn:    { bpm: 72, root: 55, chords: [[0, 4, 7, 14], [-7, -3, 0, 7], [-3, 0, 4, 9], [-5, 0, 2, 7]], seed: 402, lead: 'sine', arp: 'triangle', dens: 0.48 },
   };
   function tune(s) {
@@ -144,6 +147,7 @@ const Snd = (() => {
   return {
     init,
     play(n) { if (ac && Opt.sound && FX[n]) FX[n](ac.currentTime); },
+    note(m, dur = 0.8, vol = 0.2) { if (ac && Opt.sound) { tone(fx, 'triangle', hz(m), hz(m), ac.currentTime, dur, vol, 0.01); tone(fx, 'sine', hz(m + 12), hz(m + 12), ac.currentTime, dur * 0.7, vol * 0.4, 0.01); } },
     music(n) {
       if (song === n) return;
       song = n; step = 0;

@@ -45,7 +45,7 @@ const Mini = {
   hud() { UI.set('miniScore', this.o.boss || this.story ? '' : String(this.score)); UI.set('miniTime', this.story ? this.status || '' : Math.ceil(Math.max(0, this.time)) + ' s'); UI.set('miniLives', this.g.lives && (this.story || !this.o.boss) ? '<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 7.600A5.200 5.200 0 0 1 12 5.500a5.200 5.200 0 0 1 10 2.100C22 11.500 19 15 12 21z"/></svg>'.repeat(Math.max(0, this.lives)) : this.streak > 1 ? this.streak + ' in a row' : ''); },
   gain(n, x, y, z, col) { this.score = Math.max(0, this.score + n); this.pops.push({ x, y, z, t: (n > 0 ? '+' : '') + n, c: col || (n > 0 ? '#ffe27a' : '#ff7d6b'), a: 0 }); },
   burst(x, y, z, cols, n = 10, sp = 5, size = 0.2) { for (let i = 0; i < n && this.bits.length < 160; i++) { const m = mk([['box', [1, 1, 1], [0, 0, 0], pick(cols), { glow: true }]]), a = rnd(TAU), u = rnd(-0.5, 1); m.scale.setScalar(size * rnd(0.6, 1.3)); this.add(m, x, y, z); this.bits.push({ m, vx: Math.cos(a) * sp * rnd(0.3, 1), vy: u * sp, vz: Math.sin(a) * sp * rnd(0.3, 1), t: 0 }); } },
-  win() { if (this.won) return; this.won = true; this.over = this.id === 'title' ? 2.6 : 2; this.msg(this.o.boss || this.id === 'blank' ? '' : 'Page finished'); Snd.play('level'); },
+  win() { if (this.won) return; this.won = true; this.over = this.id === 'title' ? 2.6 : 2; this.msg(this.o.boss || this.id === 'blank' || PAGES[this.id].quiet ? '' : 'Page finished'); Snd.play('level'); },
   hurt() { if (this.over) return; this.lives--; this.hits++; this.shake = 0.5; Snd.play('hurt'); if (this.story) { if (this.lives <= 0) { Snd.play('dead'); this.g.retry(this); this.lives = maxHearts(); } return; } if (!this.o.boss && this.lives <= 0) this.time = 0; },
   spot(x, y, z) { _v.set(x, y, z).project(this.cam); return [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight]; },
   // The thing nearest to the finger, if the finger is close enough to it.
@@ -53,7 +53,7 @@ const Mini = {
   down(e) { if (this.over) return; this.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, used: false }; if (this.ready <= 0 && this.g.tap) this.g.tap(this, e.clientX, e.clientY); },
   moveTo(e) { const p = this.ptr; if (!p || p.id !== e.pointerId) return; this.dx += (e.clientX - p.x) / innerWidth; p.x = e.clientX; p.y = e.clientY; if (this.g.swipe && !p.used) { const x = p.x - p.sx, y = p.y - p.sy; if (Math.abs(x) > 26 && Math.abs(x) > Math.abs(y)) { p.used = true; this.g.swipe(this, Math.sign(x), 0); } else if (y < -26) { p.used = true; this.g.swipe(this, 0, 1); } } },
   up(e) { if (this.ptr && this.ptr.id === e.pointerId) this.ptr = null; },
-  key(code, on) { this.keys[code] = on; if (!on || !this.g.swipe || this.ready > 0) return; if (['ArrowLeft', 'KeyA'].includes(code)) this.g.swipe(this, -1, 0); if (['ArrowRight', 'KeyD'].includes(code)) this.g.swipe(this, 1, 0); if (['ArrowUp', 'KeyW', 'Space'].includes(code)) this.g.swipe(this, 0, 1); },
+  key(code, on) { this.keys[code] = on; if (on && this.g.key && this.ready <= 0 && !this.over) this.g.key(this, code); if (!on || !this.g.swipe || this.ready > 0) return; if (['ArrowLeft', 'KeyA'].includes(code)) this.g.swipe(this, -1, 0); if (['ArrowRight', 'KeyD'].includes(code)) this.g.swipe(this, 1, 0); if (['ArrowUp', 'KeyW', 'Space'].includes(code)) this.g.swipe(this, 0, 1); },
   step(dt) {
     this.t += dt; if (this.ready > 0) { this.ready -= dt; if (this.ready <= 0) { this.msg(''); Snd.play('level'); } }
     else if (!this.over) { if (!this.story) this.time -= dt; this.g.step(this, dt); if (!this.story && this.time <= 0) { this.over = 1.7; this.msg(this.o.boss ? 'STAGE CLEAR' : this.lives <= 0 ? 'Game over' : "Time's up!"); Snd.play(this.lives <= 0 && !this.o.boss ? 'dead' : 'gold'); } }
@@ -63,10 +63,10 @@ const Mini = {
     this.shake = Math.max(0, (this.shake || 0) - dt * 1.6); const c = this.cam, a = innerWidth / innerHeight; if (Math.abs(c.aspect - a) > 0.01) { c.aspect = a; c.updateProjectionMatrix(); } this.g.cam(this, c, dt); if (this.shake) { c.position.x += rnd(-1, 1) * this.shake * 0.25; c.position.y += rnd(-1, 1) * this.shake * 0.25; } c.updateMatrixWorld(); this.hud(); this.draw(dt);
   },
   draw(dt) {
-    const c = UI.over.getContext('2d'); c.setTransform(UI.d, 0, 0, UI.d, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); c.textAlign = 'center'; c.lineJoin = 'round';
+    const c = UI.over.getContext('2d'); c.setTransform(UI.d, 0, 0, UI.d, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); c.lineJoin = 'round'; if (this.g.bars) this.g.bars(this, c); c.textAlign = 'center';
     for (const p of this.pops) { p.a += dt; const q = this.spot(p.x, p.y + p.a * 1.6, p.z); c.globalAlpha = clamp(2 - p.a * 2.4, 0, 1); c.font = '900 24px Overlock'; c.lineWidth = 5; c.strokeStyle = 'rgba(12,14,38,.85)'; c.strokeText(p.t, q[0], q[1]); c.fillStyle = p.c; c.fillText(p.t, q[0], q[1]); } c.globalAlpha = 1; this.pops = this.pops.filter(p => p.a < 0.85);
   },
-  close() { this.on = false; this.story = false; if (this.g.end) this.g.end(this); Tell.clear(); document.body.classList.remove('pad', 'moth', 'tanks'); this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
+  close() { this.on = false; this.story = false; if (this.g.end) this.g.end(this); Tell.clear(); document.body.classList.remove('pad', 'moth', 'tanks', 'villain'); this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
   finish() {
     if (this.story) { const hits = this.id === 'flip' ? 5 - this.lives : this.hits; this.over = 9; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
     if (this.o.boss) { const hits = 3 - this.lives; G.fade('', () => { this.close(); this.o.done(hits); }); return; }

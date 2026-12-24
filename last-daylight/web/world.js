@@ -40,6 +40,7 @@ const DECOR = {
   frost: { solid: [['pine', 130, 0.7, 0.8, 1.7], ['icerock', 30, 0.8, 0.7, 1.8], ['snowrock', 34, 1, 0.6, 1.6]], grass: ['#b8cfe0', '#8fb0c8', 700], mark: 'palace' },
   forge: { solid: [['spire', 70, 1, 0.7, 1.7], ['deadtree', 40, 0.4, 0.9, 1.5], ['chimney', 18, 0.9, 0.8, 1.4]], grass: ['#5a4448', '#ff8a3c', 500], mark: 'furnace' },
   citadel: { solid: [['obelisk', 30, 0.6, 0.8, 1.3], ['column', 34, 0.6, 0.8, 1.5], ['shardrock', 46, 0.8, 0.7, 1.7]], grass: ['#8a7ac0', '#b8a0e8', 900], mark: 'castle' },
+  noon: { solid: [['deadtree', 90, 0.4, 0.9, 1.7], ['goldtree', 14, 0.6, 0.8, 1.2], ['rock', 32, 1, 0.6, 1.5], ['hay', 22, 1, 0.9, 1.3], ['fence', 26, 0.5, 1, 1]], grass: ['#c8a05c', '#a8804a', 1500], mark: 'windmill' },
   glitch: { solid: [['boxtree', 80, 0.9, 0.8, 1.5], ['oak', 44, 0.7, 0.8, 1.4], ['blocks', 34, 1.1, 0.7, 1.5], ['pylon', 26, 0.6, 0.8, 1.3]], grass: ['#4fb078', '#7ae0a0', 1800], mark: 'screen' },
   hive: { solid: [['ribs', 70, 0.9, 0.8, 1.8], ['egg', 54, 1.1, 0.7, 1.4], ['hull', 22, 1.5, 0.9, 1.6], ['rock', 24, 1, 0.7, 1.6]], grass: ['#a85a9a', '#d88ab8', 900], mark: 'crash' },
   mother: { solid: [['pylon', 40, 0.6, 0.9, 1.6], ['blocks', 34, 1.1, 0.7, 1.6], ['oak', 12, 0.7, 0.8, 1.2], ['pine', 12, 0.7, 0.8, 1.3], ['cactus', 10, 0.6, 0.8, 1.2], ['house', 5, 3.4, 0.8, 1]], grass: ['#3f5fb0', '#5cf2e0', 500], mark: 'hole' },
@@ -69,9 +70,10 @@ let sunCanvas = null, sunTex = null;
 function drawSun(shards) {
   if (!sunCanvas) { sunCanvas = document.createElement('canvas'); sunCanvas.width = sunCanvas.height = 512; sunTex = new THREE.CanvasTexture(sunCanvas); sunTex.colorSpace = THREE.SRGBColorSpace; }
   const c = sunCanvas.getContext('2d'); c.clearRect(0, 0, 512, 512); c.save(); c.translate(256, 256);
-  const whole = shards > 4;
+  const whole = shards > 4, big = shards > 5; // 6 is the sun of Chapter 4: swollen, and cracked where the pieces never fitted
   if (shards > 0) { const g = c.createRadialGradient(0, 0, 60, 0, 0, 256); g.addColorStop(0, `rgba(255,214,110,${0.15 + Math.min(shards, 5) * 0.13})`); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(-256, -256, 512, 512); }
-  if (whole) { c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(0, 0, 118, 0, TAU); c.fill(); }
+  if (big) { c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(0, 0, 186, 0, TAU); c.fill(); c.strokeStyle = '#ff9a3c'; c.lineWidth = 7; for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2 + 0.1); c.beginPath(); c.moveTo(20, 4); c.lineTo(66, -12); c.lineTo(108, 14); c.lineTo(150, -6); c.lineTo(186, 5); c.stroke(); c.restore(); } c.fillStyle = '#ff9a3c'; c.beginPath(); c.arc(0, 0, 25, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); }
+  else if (whole) { c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(0, 0, 118, 0, TAU); c.fill(); }
   else for (let i = 0; i < 4; i++) {
     const a = -Math.PI / 2 + i * Math.PI / 2 + 0.12, on = i < shards; c.save(); c.rotate(a + Math.PI / 4); c.translate(on ? 7 : 17 + i * 3, on ? 0 : (i % 2 ? 6 : -5)); c.rotate(on ? 0 : (i % 2 ? 0.09 : -0.07));
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 112, -Math.PI / 4, -Math.PI / 12); c.lineTo(96, 4); c.arc(0, 0, 112, Math.PI / 14, Math.PI / 4); c.lineTo(52, 38); c.lineTo(40, 24); c.closePath();
@@ -182,7 +184,7 @@ class World {
   place(parts, x, z, ry = 0, s = 1, y = null, mat) { const o = mk(parts, mat); o.position.set(x, y === null ? this.height(x, z) : y, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   clear(x, z, pad) { // true when nothing important is here
     if (this.pathDist(x, z) < 2.6 + pad) return false;
-    if (this.id === 'town' && ((z > 25 && Math.abs(x) < 21) || dist2(x, z, 28, 23) < 8 || dist2(x, z, 32, 6) < 6 || dist2(x, z, -13.5, -17) < 5)) return false; // the fair, the crashed ship, the arch and the big book
+    if (this.id === 'town' && ((z > 25 && Math.abs(x) < 21) || dist2(x, z, 28, 23) < 8 || dist2(x, z, 32, 6) < 6 || dist2(x, z, -13.5, -17) < 5 || dist2(x, z, 14, -17) < 5)) return false; // the fair, the crashed ship, the arch, the big book and the coin shop
     for (const [fx, fz, fr] of this.flat) if (dist2(x, z, fx, fz) < (this.id === 'town' ? 30 : this.id === 'arena' ? 27 : fr * 0.92) + pad) return false;
     return this.level < -50 || this.height(x, z) > this.level + 0.5;
   }
@@ -209,7 +211,7 @@ class World {
       if (this.g.edge === 'void') this.place([['cone', [26, 40, 9], [0, -20, 0], '#3a3358', { r: [Math.PI, 0, 0], s: [1.1, 1, 0.5] }]], m.at[0], m.at[1] - 3, 0, 1, y).castShadow = false;
     }
     if (this.arena) { // a ring of markers around the boss's ground
-      const pr = { meadow: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon', lastpage: 'column' }[this.id], l = [];
+      const pr = { meadow: 'rock', noon: 'rock', desert: 'mesa', frost: 'icerock', forge: 'chimney', citadel: 'obelisk', glitch: 'pylon', hive: 'egg', mother: 'pylon', lastpage: 'column' }[this.id], l = [];
       for (let i = 0; i < 18; i++) { const a = i * TAU / 18 + 0.17; if (Math.abs(angDiff(a, 0)) < 0.3) continue; const x = this.arena.x + Math.sin(a) * 26, z = this.arena.z + Math.cos(a) * 26; l.push([x, this.height(x, z) - 0.2, z, a, pr === 'mesa' ? 0.7 : 1.5]); this.addSolid(x, z, 1.3); }
       inst(PROPS[pr], l, true);
     }

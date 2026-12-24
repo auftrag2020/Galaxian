@@ -10,8 +10,8 @@ android {
         applicationId 'com.lastdaylight.game'
         minSdk 21
         targetSdk 35
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
 
     // The game itself lives in /web so it also runs in a desktop browser.

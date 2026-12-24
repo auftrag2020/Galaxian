@@ -53,11 +53,11 @@ const Story = {
     };
     const m = MARKS[DECOR[id].mark]; Scene.play([
       { d: 5, cam: [at(-26, 24, -34), at(-14, 20, -8)], look: [[m.at[0], 12, Math.max(m.at[1], -80)], [0, 4, 30]], on: () => UI.card(g.name, g.sub) },
-      { d: 4.5, who: lines[id] ? 'Wren' : Story2.arrive[id][0], cam: [at(7, 5, 88), at(3.5, 3.4, 86)], look: [at(0, 1.4, 74), at(0, 1.4, 72)], text: lines[id] || Story2.arrive[id][1], on: () => UI.card(null) },
+      { d: 4.5, who: lines[id] ? 'Wren' : (Story2.arrive[id] || Story4.arrive[id])[0], cam: [at(7, 5, 88), at(3.5, 3.4, 86)], look: [at(0, 1.4, 74), at(0, 1.4, 72)], text: lines[id] || (Story2.arrive[id] || Story4.arrive[id])[1], on: () => UI.card(null) },
     ], done);
   },
   bossIntro(id, boss, done) {
-    const A = G.world.arena, h = G.hero, L = { mossback: ['Wren', 'The hill has eyes. The hill has EYES!'], worm: ['Wren', "Don't stand still. It hears your feet!"], queen: ['Vintra', 'Hush. The king asked for a long night, and I have made him one.'], titan: ['Vulkar', 'I made the sword that broke the sun. You think a little lamplighter can break me?'], king: ['Vesper', 'Stop there, lamplighter. One more step, and the morning comes.'] }[id] || Story2.boss[id];
+    const A = G.world.arena, h = G.hero, L = { mossback: ['Wren', 'The hill has eyes. The hill has EYES!'], worm: ['Wren', "Don't stand still. It hears your feet!"], queen: ['Vintra', 'Hush. The king asked for a long night, and I have made him one.'], titan: ['Vulkar', 'I made the sword that broke the sun. You think a little lamplighter can break me?'], king: ['Vesper', 'Stop there, lamplighter. One more step, and the morning comes.'] }[id] || Story2.boss[id] || Story4.boss[id];
     h.x = A.x; h.z = A.z + 12; h.yaw = Math.PI; h.y = gy(h.x, h.z); h.atk = null; h.roll = 0; boss.hidden = false; const b = boss.info, H = boss.height;
     const shots = [{ d: 3.2, cam: [at(A.x + 9, 2, A.z + 6), at(A.x + 6, 2.4, A.z + 4)], look: [[boss.x, boss.y + H * 0.35, boss.z], [boss.x, boss.y + H * 0.62, boss.z]], on: () => { UI.card(b.name, b.sub); Snd.play('roar'); G.shake = 0.6; boss.yaw = 0.3; }, tick: (k, dt) => { boss.t += dt; if (id === 'worm') boss.up = Math.min(1, boss.up + dt * 1.6); boss.cast = k < 0.7 ? 1 : 0; boss.sync(); if (id === 'worm' && k < 0.4) Fx.burst(boss.x, boss.y + 0.4, boss.z, '#e8bd78', 3, 8, 0.4, 0.8); } },
       { d: 4, who: L[0], text: L[1], cam: [at(A.x - 4, 2.2, A.z + 17), at(A.x - 3, 2.1, A.z + 16)], look: [[boss.x, boss.y + H * 0.45, boss.z], [boss.x, boss.y + H * 0.45, boss.z]], on: () => UI.card(null), tick: (k, dt) => { boss.t += dt; boss.cast = 0; boss.sync(); } }];
