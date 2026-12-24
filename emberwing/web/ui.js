@@ -63,7 +63,7 @@ const M = {
     { t: 'Resume', f: () => Menu.closeAll() }, { t: 'Difficulty', s: D().name, dot: D().color, f: () => Menu.open(M.diff()) },
     { t: 'Map', f: () => Menu.open(M.map()) }, { t: 'Sigils', s: `${S.eq.length} of ${S.slots} worn`, f: () => Menu.open(M.sigils()) },
     { t: 'Settings', f: () => Menu.open(M.settings()) }, { t: 'How to play', f: () => Menu.open(M.help()) },
-    { t: 'Return to last lamp', s: 'If you get stuck', f: () => { Menu.closeAll(); respawn(); } }, { t: 'Save and quit', f: () => { saveGame(); toTitle(); } }] }),
+    G.trial && { t: 'Start the trial again', f: () => startTrial(G.trial.id) }, G.trial ? { t: 'Leave the trial', f: leaveTrial } : { t: 'Return to last lamp', s: 'If you get stuck', f: () => { Menu.closeAll(); respawn(); } }, { t: 'Save and quit', f: () => { saveGame(); toTitle(); } }] }),
   settings: () => ({ title: 'Settings', items: () => [['music', 'Music'], ['sound', 'Sound effects'], ['shake', 'Screen shake']].map(([k, n]) => ({ t: n, r: Opt[k] ? 'On' : 'Off', sel: Opt[k], f: () => { Opt[k] = !Opt[k]; saveOpt(); Snd.mute(); Menu.draw(); } })).concat([{ t: 'Touch button size', r: ['Small', 'Medium', 'Large'][Opt.btn], f: () => { Opt.btn = (Opt.btn + 1) % 3; saveOpt(); Menu.draw(); } }, { t: 'Back', f: () => Menu.back() }]) }),
   help: () => ({ title: 'How to play', wide: true, items: () => [
     { p: 'On a phone: drag anywhere on the left side to move and aim. The buttons on the right jump, attack, dash, throw a spark and heal. Dash appears once you find it.' },
@@ -73,12 +73,13 @@ const M = {
     { p: 'If you fall, your glims wait where you fell. Get back there to pick them up.' },
     { p: 'Difficulty: tap the coloured badge at the top right whenever you like.' }, { t: 'Back', f: () => Menu.back() }] }),
   sigils: () => ({ title: 'Sigils', sub: () => S.sig.length ? `Wear up to ${S.slots}.` : 'You have not found any yet. Look in out-of-the-way places, or ask Tallow.', two: S.sig.length > 1, items: () => S.sig.map(id => { const on = S.eq.includes(id); return { t: SIGILS[id].name, s: SIGILS[id].text, sel: on, r: on ? 'Worn' : '', off: !on && S.eq.length >= S.slots, f: () => { if (on) S.eq = S.eq.filter(q => q !== id); else S.eq.push(id); saveGame(); Menu.draw(); } }; }).concat([{ t: 'Back', f: () => Menu.back() }]) }),
-  map: () => ({ title: () => ROOMS[World.room.id].part ? 'Below the Well' : 'Lumenreach', sub: () => `Glowlings ${glowCount()} of 5`, wide: true, items: () => [{ el: drawMap() }, { t: 'Back', f: () => Menu.back() }] }),
+  map: () => ({ title: () => ['Lumenreach', '', 'Below the Well', 'The Trials'][ROOMS[World.room.id].part || 0], sub: () => `Glowlings ${glowCount()} of 5`, wide: true, items: () => [{ el: drawMap() }, { t: 'Back', f: () => Menu.back() }] }),
   lamp: () => ({ title: World.room.name, sub: 'You rest. The game is saved.', items: () => [
     { t: 'Continue', f: () => Menu.closeAll() }, S.lamps.length > 1 && { t: 'Travel', s: 'Go to any lamp you have lit', f: () => Menu.open(M.travel()) },
     { t: 'Sigils', s: `${S.eq.length} of ${S.slots} worn`, f: () => Menu.open(M.sigils()) }, { t: 'Difficulty', s: D().name, dot: D().color, f: () => Menu.open(M.diff()) }] }),
   travel: () => ({ title: 'Travel', two: true, items: () => S.lamps.map(id => ({ t: ROOMS[id].title, s: REG[ROOMS[id].reg].name, off: id === World.room.id, dot: REG[ROOMS[id].reg].glow, f: () => { Menu.closeAll(); travel(id); } })) }),
   shop: () => ({ title: "Tallow's luggage", sub: () => `You have ${S.glims} glims.`, two: true, items: () => SHOP.filter(i => !flag('buy.' + i.id) && (!i.need || i.need())).map(i => ({ t: i.name, s: i.text, r: i.cost, off: S.glims < i.cost, f: () => { S.glims -= i.cost; setFlag('buy.' + i.id); i.buy(); G.hero.hp = maxHearts(); saveGame(); Snd.play('get'); Menu.draw(); } })).concat([{ t: 'Leave', f: () => Menu.back() }]) }),
+  trials: trialMenu,
   ending: () => ({ title: 'The Lamp is empty', sub: 'It needs a flame. You are holding one.', back: false, items: () => [
     { t: 'Become the Lamp', s: 'One light, forever, for everyone.', f: () => { Menu.closeAll(); finish('endOld'); } }, { t: 'Break the flame and share it', s: 'A small light for every door.', f: () => { Menu.closeAll(); finish('endNew'); } }] }),
 };
@@ -184,6 +185,7 @@ function drawHud(g, dt) {
   for (let i = 0; i < n; i++) { const x = fx + 37 + i * gap, full = i < h.hp; g.fillStyle = '#140c1acc'; heart(g, x, 27, 10.5 * hr); g.fillStyle = full ? (h.hp === 1 && Math.sin(G.t * 8) > 0 ? '#ffd0a0' : '#ff6a4a') : '#4a2c34'; heart(g, x, 27, 8 * hr); if (full) { g.fillStyle = '#ffc8a8'; circ(g, x - 3, 24, 1.8); } }
   g.fillStyle = '#ffd86a'; poly(g, fx + 35, 42, fx + 40, 49, fx + 35, 56, fx + 30, 49); txt(g, S.glims, fx + 46, 54, 15, G.glimT > 0 ? '#fff6cc' : '#ffe9c8'); G.glimT = Math.max(0, (G.glimT || 0) - dt);
   if (G.boss && G.fight) { const b = G.boss, w = Math.min(VW * 0.42, 340), x = VW / 2 - w / 2; G.bossBar = lerp(G.bossBar === undefined ? 1 : G.bossBar, Math.max(0, b.hp / b.max), 0.08); txt(g, b.d.name, VW / 2, 24, 17, '#ffe9c8', 'center', 'Title', 500); g.fillStyle = '#0c0712dd'; rrect(g, x - 3, 31, w + 6, 11, 5); g.fillStyle = '#ffe9c8'; rrect(g, x, 34, w * G.bossBar, 5, 2.5); g.fillStyle = '#ff6a3a'; rrect(g, x, 34, w * Math.max(0, b.hp / b.max), 5, 2.5); }
+  if (G.trial) drawTrialHud(g);
   Pads.draw(g);
 }
 function drawNotes(g, dt) {

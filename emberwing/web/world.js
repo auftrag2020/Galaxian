@@ -59,7 +59,8 @@ room('gB', 'grove', "Bramblejaw's Den", 30, 14, [23, 14, 4, 2], b => { b.floor(1
 // ---- Wickhaven ----
 room('wick', 'wick', 'Wickhaven', 50, 22, [9, 9, 5, 3], b => { b.floor(18)
   .s(41, 8, 9, 1).p(33, 14, 5).L(18, 'g2').R(18, 'g3').R(8, 'f1').lamp(22, 18)
-  .t('npc', 15, 18, { who: 'sconce' }).t('npc', 32, 18, { who: 'tallow' }).t('house', 9, 18, { v: 0 }).t('house', 39, 18, { v: 1 }).t('house', 26, 18, { v: 2 }).t('well', 45, 18)
+  .t('npc', 15, 18, { who: 'sconce' }).t('npc', 32, 18, { who: 'tallow' }).t('trials', 4, 18).t('house', 9, 18, { v: 0 }).t('house', 39, 18, { v: 1 }).t('house', 26, 18, { v: 2 }).t('well', 45, 18)
+  .hint(2, 'The arch at the west end of town leads to the Trials: many creatures, little floor, good rewards.', 'The arch at the west end of town leads to the Trials: many creatures, little floor, good rewards.')
   .hint(18, 'Rest at a lamp to heal, save, and travel between lamps.', 'Press E at a lamp to rest, save, and travel between lamps.'); b.safe = true; });
 // ---- Gloamwater Gardens ----
 room('m1', 'gardens', 'Sporelight Gate', 40, 18, [23, 10, 4, 2], b => { b.floor(14)
