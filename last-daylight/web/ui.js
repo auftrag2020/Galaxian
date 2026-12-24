@@ -92,15 +92,15 @@ const UI = {
   },
   // ---- panels ----
   open(cls) { this.card(null); const p = $('panel'); p.className = cls || ''; p.innerHTML = ''; p.hidden = false; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; G.mode = 'menu'; Input.reset(); document.body.classList.add('menu'); return p; },
-  close() { $('panel').hidden = true; document.body.classList.remove('menu'); if (this.preview) { this.preview = null; G.hero.dress(); } G.mode = 'play'; Input.reset(); saveNow(); },
+  close() { $('panel').hidden = true; if (!$('title').hidden) { G.mode = 'title'; Input.reset(); return; } document.body.classList.remove('menu'); if (this.preview) { this.preview = null; G.hero.dress(); } G.mode = 'play'; Input.reset(); saveNow(); },
   head(p, title, extra) { const h = el('header'), purse = el('span', 'purse', '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5"/></svg>' + S.coins.toLocaleString('en')); h.append(el('h1', '', title)); if (extra) h.append(extra); h.append(purse); if (S.started && title !== 'The Coin Shop' && p.className !== 'wide') h.append(btn('+', () => this.bank(), 'more')); h.append(btn('<svg viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg>', () => this.close(), 'x')); p.append(h); return purse; },
   tabs(list, cur, fn) { const t = el('div', 'tabs'); list.forEach(([k, n]) => t.append(btn(n, () => fn(k), k === cur ? 'on' : ''))); return t; },
-  // Looks like a shop for real money. It is not: every pack is free, always.
+  // Looks like a shop for real money. It is not: a pack costs one short ad for another of our own games (ads.js).
   bank(sure) {
-    if (this.preview) { this.preview = null; G.hero.dress(); } const p = this.open('fair'); this.head(p, 'The Coin Shop'); const b = el('div', 'scroll bank'), get = () => { S.coins += 1000000; S.packs++; Snd.play('gold'); saveNow(); this.bank(); };
-    if (sure) { b.append(el('h2', '', 'Are you sure?'), el('p', '', 'With a million coins you can buy everything at once. Then there is nothing left to save up for, and the game could become lame.'), el('p', '', 'You can always come back and get them later.')); p.append(b); const a = el('div', 'acts2'); a.append(btn('Give me the coins', get, 'main'), btn('No, I will earn them', () => this.close())); p.append(a); return; }
-    b.append(el('p', 'warn', '<b>Careful:</b> the game could become lame if you use this.')); const c = el('div', 'pack'); c.append(el('div', '', '<svg viewBox="0 0 120 84">' + [[60, 66], [34, 68], [86, 68], [47, 52], [73, 52], [60, 38], [20, 74], [100, 74], [60, 22]].map(([x, y]) => `<ellipse cx="${x}" cy="${y + 5}" rx="17" ry="7" fill="#a86a1c"/><ellipse cx="${x}" cy="${y}" rx="17" ry="7" fill="#ffcf4a"/><ellipse cx="${x}" cy="${y}" rx="9" ry="3.500" fill="#e8a42c"/>`).join('') + '</svg>'), el('div', '', '<h2>1,000,000 coins</h2><p>One pack. Take as many as you like.</p>'), btn('0.00 €', () => S.packs ? get() : this.bank(true), 'main')); b.append(c);
-    b.append(el('p', '', `This is not real money. Every pack is free, and it always will be.${S.packs ? ` You have taken ${S.packs} ${S.packs > 1 ? 'packs' : 'pack'} and paid 0.00 €.` : ''}`)); p.append(b);
+    if (this.preview) { this.preview = null; G.hero.dress(); } const p = this.open('fair'); this.head(p, 'The Coin Shop'); const b = el('div', 'scroll bank'), get = () => Ad.show(() => { S.coins += 1000000; S.packs++; Snd.play('gold'); saveNow(); this.bank(); this.toast('You got <b>1,000,000</b> coins.'); }, () => this.bank());
+    if (sure) { b.append(el('h2', '', 'Are you sure?'), el('p', '', 'With a million coins you can buy everything at once. Then there is nothing left to save up for, and the game could become lame.'), el('p', '', 'You can always come back and get them later.')); p.append(b); const a = el('div', 'acts2'); a.append(btn('Watch the ad', get, 'main'), btn('No, I will earn them', () => this.close())); p.append(a); return; }
+    b.append(el('p', 'warn', '<b>Careful:</b> the game could become lame if you use this.')); const c = el('div', 'pack'); c.append(el('div', '', '<svg viewBox="0 0 120 84">' + [[60, 66], [34, 68], [86, 68], [47, 52], [73, 52], [60, 38], [20, 74], [100, 74], [60, 22]].map(([x, y]) => `<ellipse cx="${x}" cy="${y + 5}" rx="17" ry="7" fill="#a86a1c"/><ellipse cx="${x}" cy="${y}" rx="17" ry="7" fill="#ffcf4a"/><ellipse cx="${x}" cy="${y}" rx="9" ry="3.500" fill="#e8a42c"/>`).join('') + '</svg>'), el('div', '', '<h2>1,000,000 coins</h2><p>For watching one ad, about 15 seconds. As often as you like.</p>'), btn('Watch an ad', () => S.packs ? get() : this.bank(true), 'main')); b.append(c);
+    b.append(el('p', '', `This never costs real money. The ads are for our own other games.${S.packs ? ` You have taken ${S.packs} ${S.packs > 1 ? 'packs' : 'pack'} so far.` : ''}`)); p.append(b);
   },
   // Weapon, armour and charm shops, and your own pack, are the same screen with different shelves.
   shop(kind, tab, sel) {
@@ -147,9 +147,14 @@ const UI = {
     const p = this.open('wide'); this.head(p, 'Paused'); const C = el('div', 'cols'), m = el('div', 'menu scroll'), d = el('div', 'diffs scroll'); const inTown = G.world.id === 'town';
     m.append(btn('Keep playing', () => this.close(), 'main'), btn('Your gear', () => { this.close(); this.shop('pack'); })); if (!inTown || G.siege) m.append(btn('Go back to Lanternhold', () => { this.close(); G.load('town'); }));
     const tog = (label, get, set) => { const b = btn('', () => { set(); draw(); saveNow(); }, 'set'), draw = () => { b.innerHTML = `<span>${label}</span><span>${get()}</span>`; }; draw(); m.append(b); };
-    tog('Music', () => Opt.music ? 'On' : 'Off', () => { Opt.music = !Opt.music; Snd.mute(); }); tog('Sounds', () => Opt.sound ? 'On' : 'Off', () => { Opt.sound = !Opt.sound; }); tog('Graphics', () => Opt.high ? 'High' : 'Fast', () => { Opt.high = !Opt.high; G.quality(); }); tog('Camera speed', () => ({ 0.6: 'Slow', 1: 'Normal', 1.6: 'Fast' })[Opt.sens], () => { Opt.sens = Opt.sens === 1 ? 1.6 : Opt.sens === 1.6 ? 0.6 : 1; }); m.append(btn('Save and go to the title screen', () => { this.close(); G.title(); }));
+    tog('Music', () => Opt.music ? 'On' : 'Off', () => { Opt.music = !Opt.music; Snd.mute(); }); tog('Sounds', () => Opt.sound ? 'On' : 'Off', () => { Opt.sound = !Opt.sound; }); tog('Graphics', () => Opt.high ? 'High' : 'Fast', () => { Opt.high = !Opt.high; G.quality(); }); tog('Camera speed', () => ({ 0.6: 'Slow', 1: 'Normal', 1.6: 'Fast' })[Opt.sens], () => { Opt.sens = Opt.sens === 1 ? 1.6 : Opt.sens === 1.6 ? 0.6 : 1; }); m.append(btn('Update log', () => this.log(() => this.pause()))); m.append(btn('Save and go to the title screen', () => { this.close(); G.title(); }));
     d.append(el('p', '', 'Difficulty. Change it whenever you like, even in a boss fight.')); for (const k in DIFFS) { const D = DIFFS[k], b = btn(`<b>${D.name}</b><small>${D.text}</small>`, () => { S.diff = k; saveNow(); [...d.querySelectorAll('button')].forEach(q => q.classList.toggle('on', q === b)); }, k === S.diff ? 'on' : ''); b.style.setProperty('--c', D.color); d.append(b); }
     C.append(m, d); p.append(C);
+  },
+  // What changed in each version (updates.js).
+  log(back) {
+    const p = this.open('wide log'); this.head(p, 'Update log'); if (back) p.querySelector('.x').onclick = () => { Snd.play('ui'); back(); }; const b = el('div', 'scroll');
+    for (const u of UPDATES) { b.append(el('h2', '', `${u.v}: ${u.name} <small>${u.date}</small>`)); const l = el('ul'); for (const t of u.list) l.append(el('li', '', t)); b.append(l); } p.append(b); Opt.log = UPDATES[0].v; saveNow();
   },
   jobs() {
     const p = this.open(); this.head(p, 'Bounty board'); const box = el('div', 'scroll'); p.append(box); const B = S.bounty;
@@ -158,7 +163,7 @@ const UI = {
   },
   titleScreen(has) {
     const t = $('title'); t.innerHTML = ''; t.hidden = false; t.append(el('h1', '', 'Last<br>Daylight'), el('p', '', has && S.last ? S.last : 'The sun is broken. Arm yourself, find its four pieces and bring back the morning.')); const r = el('div', 'row'), start = () => { t.hidden = true; };
-    if (has) r.append(btn('Continue', () => { start(); G.load('town'); }, 'main')); let sure = false; r.append(btn('New game', b => { if (has && !sure) { sure = true; b.textContent = 'Erase your save and start again?'; return; } start(); G.newGame(); }, has ? '' : 'main')); t.append(r);
+    if (has) r.append(btn('Continue', () => { start(); G.load('town'); }, 'main')); let sure = false; r.append(btn('New game', b => { if (has && !sure) { sure = true; b.textContent = 'Erase your save and start again?'; return; } start(); G.newGame(); }, has ? '' : 'main')); r.append(btn(has && Opt.log !== UPDATES[0].v ? `New in ${UPDATES[0].v}` : 'Update log', b => { this.log(); b.textContent = 'Update log'; })); t.append(r);
   },
 };
 const _v = new THREE.Vector3();

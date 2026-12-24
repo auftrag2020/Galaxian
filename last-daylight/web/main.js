@@ -58,7 +58,7 @@ const G = {
   startArena() { this.run = { wave: S.night - 1, from: S.night, wait: 2.5, coins: 0 }; UI.cardFor('The Long Night', S.best ? `Your best is wave ${S.best}` : 'How many waves can you hold?', 2600); this.spots.push({ x: 0, z: 0, r: 5, label: 'Leave', gone: () => !(this.run && this.run.wait > 0), fn: () => this.load('town') }); },
   arenaTick(dt) {
     const q = this.run; if (this.hero.dead) return; if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0) { q.wave++; NIGHT.spawn(q.wave); Snd.play('roar'); UI.cardFor('Wave ' + q.wave, '', 1500); } }
-    else if (!this.foes.some(f => !f.dead)) { const c = NIGHT.pay(q.wave); S.coins += c; q.coins += c; if (q.wave > S.best) S.best = q.wave; if (q.wave >= NIGHT.MAX) { q.wave = 0; q.wait = 1e9; S.coins += 1000000; UI.cardFor('The night is over', 'You beat all 1,100 waves. Nobody was supposed to do that', 9000); UI.toast('You earned a bonus of <b>1,000,000</b> coins.'); Snd.play('level'); saveNow(); return; } q.wait = 4; Snd.play('level'); UI.toast(`Wave ${q.wave} cleared: ${c.toLocaleString('en')} coins.`); Drops.add(0, 0, 'heart', 1); saveNow(); }
+    else if (!this.foes.some(f => !f.dead)) { const c = NIGHT.pay(q.wave); S.coins += c; q.coins += c; if (q.wave > S.best) S.best = q.wave; if (q.wave >= NIGHT.MAX) { q.wave = 0; q.wait = 1e9; S.coins += 10000000; UI.cardFor('The night is over', 'You beat all 1,100 waves. Nobody was supposed to do that', 9000); UI.toast('You earned a bonus of <b>10,000,000</b> coins.'); Snd.play('level'); saveNow(); return; } q.wait = 4; Snd.play('level'); UI.toast(`Wave ${q.wave} cleared: ${c.toLocaleString('en')} coins.`); Drops.add(0, 0, 'heart', 1); saveNow(); }
   },
   // ---- bosses ----
   startBoss(again) {
@@ -130,7 +130,7 @@ const G = {
   watch(dt) { if (dt > 0.25 || (this.mode !== 'play' && this.mode !== 'mini')) return; this.ft = damp(this.ft || dt, dt, 0.6, dt); this.slowT = this.ft > 1 / 34 ? (this.slowT || 0) + dt : 0; if (this.slowT > 3) { this.slowT = 0; if (this.pr > 0.85) { this.pr = Math.max(0.8, this.pr * 0.8); this.fit(); } else if (Opt.high) { Opt.high = false; this.quality(); } } },
 };
 function mobileBack() { // the phone's back button
-  if (Scene.list) { Scene.end(); return true; } if (UI.talking) { UI.talkNext(); return true; } if (G.mode === 'menu') { UI.close(); return true; } if (G.mode === 'mini') { Mini.quit(); return true; } if (G.mode === 'play') { UI.pause(); return true; } return G.mode !== 'title';
+  if (Ad.on) { Ad.back(); return true; } if (Scene.list) { Scene.end(); return true; } if (UI.talking) { UI.talkNext(); return true; } if (G.mode === 'menu') { UI.close(); return true; } if (G.mode === 'mini') { Mini.quit(); return true; } if (G.mode === 'play') { UI.pause(); return true; } return G.mode !== 'title';
 }
 const sunNow = () => isDark() ? Chapter5.found() : S.heard4 && !S.ended4 ? 6 : S.ended ? 5 : shardCount();
 let lastT = 0;

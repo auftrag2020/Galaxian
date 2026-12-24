@@ -101,7 +101,7 @@ Each land also hides four chests and two caged villagers. People you free move t
 - **Charms and potions:** 7 charms with different effects.
 - **Upgrades:** weapons, armour and shields go up to +5, and up to +10 once Chapter 2 is finished.
 - **Bounty board:** hunts for extra coins.
-- **The Long Night:** waves of enemies, once you have one piece of the sun. You choose the starting wave, from 1 to 1000, and the night ends after wave 1100. Every wave is stronger than the one before and pays more. Wave 1000 is meant to be practically impossible. The numbers are in `NIGHT` in `chapter3.js`.
+- **The Long Night:** waves of enemies, once you have one piece of the sun. You choose the starting wave, from 1 to 1000, and the night ends after wave 1100. Every wave is stronger than the one before and pays more: about 550 coins for wave 20, 11,000 for wave 100 and 2,000,000 for wave 1000. Wave 1000 is meant to be practically impossible. The numbers are in `NIGHT` in `chapter3.js`.
 
 - **Nova's Workshop** (Chapter 2): 8 more weapons with 2 new classes (blaster and star disc), 3 suits with helmets, the Force Field, 3 charms, and upgrades for the street lamps that defend the town.
 
@@ -113,7 +113,7 @@ Each land also hides four chests and two caged villagers. People you free move t
 
 ### The Coin Shop
 
-It looks like a real-money shop, but every pack of 1,000,000 coins costs 0.00 €. No real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
+It gives 1,000,000 coins for watching a 15 second ad to the end. The ads are trailers for the other four games in this repository, picked at random and built into the app (`web/ads.js` and `web/ads/`). There is no ad network, nothing is loaded from the internet, and no real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
 
 New gear goes on sale each time you win back a piece of the sun, and as Chapter 2 goes on.
 
@@ -155,6 +155,10 @@ cd last-daylight
 Every push to main that touches this folder, and every pull request, also builds the APK on GitHub Actions (the **Build Last Daylight APK** workflow).
 
 The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
+
+## Update log
+
+Every update from 1.5 on is written down in [CHANGELOG.md](CHANGELOG.md) and in the game (`web/updates.js`, shown under **Update log** on the title screen and in the pause menu). Add an entry to both, and raise `versionCode` and `versionName`, with every update.
 
 ## Layout
 
