@@ -146,7 +146,7 @@ STAGES.moth = {
 
 // ======== Page two: a small Iron Circle, where the narrator keeps changing the rules ========
 STAGES.tanks = {
-  pad: 'tanks', lives: true,
+  pad: 'tanks', lives: true, cool: M => ({ roll: M.ts[0] ? (M.ts[0].boost + 1.6) / 2 : 0 }),
   init(M) {
     M.scene.background = new THREE.Color('#5a4a38'); M.R = 25; M.ring = 31; M.shells = []; M.ts = []; M.crates = []; M.walls = []; M.ice = false; M.dark = 0; M.ev = 0; M.t0 = 0; M.fx = []; const n = M.o.boss ? 4 : 14;
     const p = [['box', [140, 0.4, 140], [0, -0.22, 0], '#7a6a4c'], ['cyl', [M.R + 7, M.R + 7, 0.1, 40], [0, -0.03, 0], '#a8946a']], R = seeded(31); for (let i = 0; i < 70; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 30; p.push(['box', [R() * 1.8 + 0.4, 0.03, R() * 1.2 + 0.3], [Math.sin(a) * d, 0.03, Math.cos(a) * d], ['#8f7d58', '#b8a47a', '#6f8a4a'][i % 3], { r: [0, R() * 3, 0] }]); } M.ground = M.add(mk(p));

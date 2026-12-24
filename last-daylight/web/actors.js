@@ -253,7 +253,7 @@ class Hero {
     for (const k of ['inv', 'rollCd', 'skillCd', 'comboT', 'guardT', 'hurtT', 'potCd']) if (this[k] > 0) this[k] -= dt;
     if (this.dead) { this.dead = Math.min(1, this.dead + dt * 1.4); this.sync(); return; }
     const reg = Diff().regen + (st.set === 'dawn' || st.set === 'garden' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
-    if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
+    if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = this.rollMax = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
     if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = 8.6; this.jumped = true; Snd.play('jump'); }
     this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
     let sp = 0;

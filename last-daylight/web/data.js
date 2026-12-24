@@ -138,15 +138,18 @@ const SETS = {
   home:  { name: 'Welcome Home set', text: 'Set bonus: 100 more health, and your special attack recharges 25% faster' },
   dusk:  { name: 'Evening set', text: 'Set bonus: your special attack recharges 25% faster, and heat builds up half as fast' },
 };
-const maxUp = () => S.ended2 ? 10 : 5; // the last five cost a lot, for coins from the Long Night
+const maxUp = () => S.ended2 ? 10 : 5; // the last five open after Chapter 2
 // What one ad pays in the Coin Shop: by progress(), from no sun pieces to Chapter 5, and last of all once the story is finished.
 const PACKS = [10000, 15000, 20000, 30000, 40000, 60000, 80000, 100000, 130000, 160000, 200000, 250000];
 // What a gold run at the fair pays, by the same steps.
-const FAIR = [150, 300, 600, 1000, 2000, 3500, 5500, 8000, 12000, 18000, 25000, 40000];
+const FAIR = [250, 500, 900, 1500, 2500, 4000, 6000, 8000, 12000, 18000, 25000, 40000];
 const packStep = () => S.ended5 ? PACKS.length - 1 : progress();
-const upCost = it => { const n = S.own[it.id] || 0; return Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + n * 0.55) * (n > 4 ? Math.pow(1.7, n - 4) : 1) / 5) * 5; };
-const itemDmg = (it, up = S.own[it.id] || 0) => it.dmg * (1 + up * 0.13);
-const itemDef = (it, up = S.own[it.id] || 0) => Math.round(it.def * (1 + up * 0.12) + up);
+// The first five upgrades together cost about as much as the item itself, and all ten about three times as much.
+const upCost = (it, n = S.own[it.id] || 0) => Math.round((10 + Math.max(it.price, 60) * 0.12) * (1 + n * 0.35) / 5) * 5;
+const oldUpCost = (it, n) => Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + n * 0.55) * (n > 4 ? Math.pow(1.7, n - 4) : 1) / 5) * 5; // until version 1.9: only for the refund in loadSave
+const upRefund = () => Object.keys(S.own).reduce((sum, id) => { const it = ITEMS[id]; if (it && it.slot !== 'charm') for (let n = 0; n < (S.own[id] || 0); n++) sum += Math.max(0, oldUpCost(it, n) - upCost(it, n)); return sum; }, 0);
+const itemDmg = (it, up = S.own[it.id] || 0) => it.dmg * (1 + up * 0.18);
+const itemDef = (it, up = S.own[it.id] || 0) => Math.round(it.def * (1 + up * 0.16) + up);
 
 // ---- Creatures ----
 // rig: which body it uses. atk: how it fights. hp and dmg are multiplied by the land's tier.
@@ -185,8 +188,8 @@ const FOES = {
   stargazer:  { name: 'Star Eater',     rig: 'human',  hp: 1,   dmg: 1.2, spd: 3.2, atk: 'mage',   range: 17, col: ['#2a2350', '#8a6ad8', '#ffe27a'], size: 1.05, hold: 'staff', robe: 1, xp: 17 },
 };
 const TIER = [ // enemy strength in each land
-  { hp: 38, dmg: 13, coin: 7 }, { hp: 38, dmg: 13, coin: 7 }, { hp: 85, dmg: 23, coin: 15 },
-  { hp: 150, dmg: 35, coin: 28 }, { hp: 270, dmg: 50, coin: 48 }, { hp: 420, dmg: 66, coin: 75 },
+  { hp: 38, dmg: 13, coin: 10 }, { hp: 38, dmg: 13, coin: 10 }, { hp: 85, dmg: 23, coin: 20 },
+  { hp: 150, dmg: 35, coin: 34 }, { hp: 270, dmg: 50, coin: 54 }, { hp: 420, dmg: 66, coin: 75 },
   { hp: 1050, dmg: 112, coin: 150 }, { hp: 1750, dmg: 146, coin: 260 }, { hp: 3000, dmg: 185, coin: 420 }, { hp: 7200, dmg: 235, coin: 700 }, { hp: 9800, dmg: 285, coin: 1100 },
 ];
 
@@ -237,9 +240,9 @@ const LANDS2 = ['glitch', 'hive', 'mother'], LANDS4 = ['noon'], LANDS5 = ['far']
 const landOpen = id => LANDS5.includes(id) ? S.c5 > 1 : LANDS4.includes(id) ? S.c4 > 0 : LANDS2.includes(id) ? S.c2 >= { glitch: 1, hive: 2, mother: 4 }[id] : LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
 
 const BOSSES = {
-  mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 260 },
-  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 600 },
-  queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 1200 },
+  mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 400 },
+  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 900 },
+  queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 1500 },
   titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 2200 },
   king:     { name: 'King Vesper',       sub: 'The one who broke the sun',   hp: 30000, dmg: 100, xp: 1600, coins: 4000 },
   gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 8000, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
