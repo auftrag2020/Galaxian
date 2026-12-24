@@ -312,7 +312,7 @@ class Foe {
   wake() { if (this.state === 'idle') { this.state = 'chase'; this.alert = true; } for (const f of G.foes) if (f.group !== undefined && f.group === this.group && f.state === 'idle') { f.state = 'chase'; f.alert = true; } }
   die() {
     this.dead = 0.001; this.interrupt(); Snd.play('kill'); const f = this.f, T = TIER[this.tier]; Fx.burst(this.x, this.y + this.aimY(), this.z, ['#ffe27a', f.col[1], '#fff6cf'], 20, 6, 0.2, 0.8);
-    Drops.coins(this.x, this.z, T.coin * f.hp * rnd(0.8, 1.25) * ({ luckycoin: 1.5, magnet: 1.4, medal: 1.25 }[S.eq.charm] || 1) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
+    Drops.coins(this.x, this.z, (this.purse || T.coin * f.hp) * rnd(0.8, 1.25) * ({ luckycoin: 1.5, magnet: 1.4, medal: 1.25 }[S.eq.charm] || 1) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
     if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onKill(this);
   }
   // Where the creature wants to go, with a little push away from its friends.

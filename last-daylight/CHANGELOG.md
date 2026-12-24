@@ -2,6 +2,13 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 1.7: Coins everywhere (24 December 2026)
+
+- Minigames at the fair pay more the further you are in the story. A gold run still starts small, at 150 coins, but pays 2,000 once the sun is whole, 18,000 in Chapter 4 and 40,000 after the end of Chapter 5. Before, it stopped growing at about 1,100.
+- Enemies drop more coins in every land after the first. In the last land they drop more than six times as much as before.
+- In the Long Night, enemies drop more with every wave, on top of the coins for beating it.
+- Bosses, night rifts, bounties, chests, villagers and the pages of the big book pay more in later chapters too.
+
 ## 1.6: Packs that grow (24 December 2026)
 
 - The pack in the Coin Shop now starts at 10,000 coins instead of 1,000,000.

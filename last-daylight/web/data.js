@@ -132,6 +132,8 @@ const SETS = {
 const maxUp = () => S.ended2 ? 10 : 5; // the last five cost a lot, for coins from the Long Night
 // What one ad pays in the Coin Shop: by progress(), from no sun pieces to Chapter 5, and last of all once the story is finished.
 const PACKS = [10000, 15000, 20000, 30000, 40000, 60000, 80000, 100000, 130000, 160000, 200000, 250000];
+// What a gold run at the fair pays, by the same steps.
+const FAIR = [150, 300, 600, 1000, 2000, 3500, 5500, 8000, 12000, 18000, 25000, 40000];
 const packStep = () => S.ended5 ? PACKS.length - 1 : progress();
 const upCost = it => { const n = S.own[it.id] || 0; return Math.round((40 + Math.max(it.price, 60) * 0.32) * (1 + n * 0.55) * (n > 4 ? Math.pow(1.7, n - 4) : 1) / 5) * 5; };
 const itemDmg = (it, up = S.own[it.id] || 0) => it.dmg * (1 + up * 0.13);
@@ -174,9 +176,9 @@ const FOES = {
   stargazer:  { name: 'Star Eater',     rig: 'human',  hp: 1,   dmg: 1.2, spd: 3.2, atk: 'mage',   range: 17, col: ['#2a2350', '#8a6ad8', '#ffe27a'], size: 1.05, hold: 'staff', robe: 1, xp: 17 },
 };
 const TIER = [ // enemy strength in each land
-  { hp: 38, dmg: 13, coin: 7 }, { hp: 38, dmg: 13, coin: 7 }, { hp: 85, dmg: 23, coin: 13 },
-  { hp: 150, dmg: 35, coin: 22 }, { hp: 270, dmg: 50, coin: 34 }, { hp: 420, dmg: 66, coin: 46 },
-  { hp: 1050, dmg: 112, coin: 60 }, { hp: 1750, dmg: 146, coin: 78 }, { hp: 3000, dmg: 185, coin: 98 }, { hp: 7200, dmg: 235, coin: 130 }, { hp: 9800, dmg: 285, coin: 170 },
+  { hp: 38, dmg: 13, coin: 7 }, { hp: 38, dmg: 13, coin: 7 }, { hp: 85, dmg: 23, coin: 15 },
+  { hp: 150, dmg: 35, coin: 28 }, { hp: 270, dmg: 50, coin: 48 }, { hp: 420, dmg: 66, coin: 75 },
+  { hp: 1050, dmg: 112, coin: 150 }, { hp: 1750, dmg: 146, coin: 260 }, { hp: 3000, dmg: 185, coin: 420 }, { hp: 7200, dmg: 235, coin: 700 }, { hp: 9800, dmg: 285, coin: 1100 },
 ];
 
 // ---- Lands ----
@@ -227,16 +229,16 @@ const landOpen = id => LANDS5.includes(id) ? S.c5 > 1 : LANDS4.includes(id) ? S.
 
 const BOSSES = {
   mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 260 },
-  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 480 },
-  queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 800 },
-  titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 1250 },
-  king:     { name: 'King Vesper',       sub: 'The one who broke the sun',   hp: 30000, dmg: 100, xp: 1600, coins: 2000 },
-  gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 2600, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
-  hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 3600, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
-  null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 6000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
-  gap: { name: 'The Gap', sub: 'It wears the shape of whoever is missing', hp: 900000, dmg: 600, xp: 12000, coins: 15000, spd: 5, r: 1.1, rig: 'king', tint: '#2c2470', moves: [['combo', 'emptiness', 'dashcut'], ['stars', 'emptiness'], ['crossing', 'nova']] },
-  sleepless: { name: 'Mossback, Wide Awake', sub: 'He only ever wanted to sleep', hp: 700000, dmg: 500, xp: 9000, coins: 11000, spd: 3.4, r: 1.9, rig: 'mossback', tint: '#ffb878', moves: [['stomp', 'boulders', 'swipe', 'noonflash'], ['charge', 'sunrays'], ['noonflash', 'boulders']] },
-  narrator:  { name: 'The Narrator',      sub: 'The one who tells it',         hp: 620000, dmg: 420, xp: 8000, coins: 9000, spd: 4.4, r: 1.7, moves: [['wordrain', 'sentence', 'fullstop', 'dots'], ['crossout', 'lavafloor', 'castof'], ['nova']] },
+  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 600 },
+  queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 1200 },
+  titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 2200 },
+  king:     { name: 'King Vesper',       sub: 'The one who broke the sun',   hp: 30000, dmg: 100, xp: 1600, coins: 4000 },
+  gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 8000, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
+  hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 14000, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
+  null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 25000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
+  gap: { name: 'The Gap', sub: 'It wears the shape of whoever is missing', hp: 900000, dmg: 600, xp: 12000, coins: 90000, spd: 5, r: 1.1, rig: 'king', tint: '#2c2470', moves: [['combo', 'emptiness', 'dashcut'], ['stars', 'emptiness'], ['crossing', 'nova']] },
+  sleepless: { name: 'Mossback, Wide Awake', sub: 'He only ever wanted to sleep', hp: 700000, dmg: 500, xp: 9000, coins: 60000, spd: 3.4, r: 1.9, rig: 'mossback', tint: '#ffb878', moves: [['stomp', 'boulders', 'swipe', 'noonflash'], ['charge', 'sunrays'], ['noonflash', 'boulders']] },
+  narrator:  { name: 'The Narrator',      sub: 'The one who tells it',         hp: 620000, dmg: 420, xp: 8000, coins: 40000, spd: 4.4, r: 1.7, moves: [['wordrain', 'sentence', 'fullstop', 'dots'], ['crossout', 'lavafloor', 'castof'], ['nova']] },
 };
 const xpNeed = l => Math.round(45 * Math.pow(l, 1.42));
 const MAX_LVL = 45;

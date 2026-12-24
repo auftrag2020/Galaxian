@@ -12,8 +12,8 @@ const medalOf = (id, n) => GAMES[id].gold.filter(g => n >= g).length;
 
 const Mini = {
   on: false, at: { cabinet: { x: -4.6, z: 37 }, range: { x: -13, z: 32 }, whack: { x: 13.5, z: 33 }, race: { x: 4.6, z: 37 } },
-  coin() { return TIER[clamp(progress() + 1, 1, 8)].coin; },
-  pays(id, n) { return Math.round(this.coin() * 11 * Math.min(1.4, n / GAMES[id].gold[2]) * (S.eq.charm === 'token' ? 1.5 : 1)); },
+  gold() { return FAIR[packStep()]; },
+  pays(id, n) { return Math.round(this.gold() * Math.min(1.4, n / GAMES[id].gold[2]) * (S.eq.charm === 'token' ? 1.5 : 1)); },
   // ---- the stalls in town ----
   town(W) {
     const A = this.at, stand = (id, fn) => { const p = A[id], y = Math.atan2(-p.x * 0.5, 24 - p.z); fn(p.x, p.z, y); G.spots.push({ x: p.x + Math.sin(y) * 1.9, z: p.z + Math.cos(y) * 1.9, r: 2.7, label: GAMES[id].name, fn: () => { if (id === 'cabinet' && S.ended && S.c2 === 0 && S.heard) Story2.open(); else this.booth(id); }, dot: '#ff9ad0', name: GAMES[id].name }); };
@@ -28,9 +28,9 @@ const Mini = {
   // ---- the card before and after a game ----
   booth(id, r) {
     const p = UI.open('fair'), M = GAMES[id], best = S.mini[id] || 0, had = medalOf(id, best); UI.head(p, M.name); const box = el('div', 'scroll booth');
-    if (r) box.append(el('p', 'score', `${r.score}`), el('p', '', `${r.isBest ? 'A new record! ' : ''}You earned <b>${r.coins}</b> coins${r.bonus ? `, and <b>${r.bonus}</b> more for your ${MEDALS[r.medal - 1].toLowerCase()} medal` : ''}.`)); else box.append(el('p', '', M.how));
+    if (r) box.append(el('p', 'score', `${r.score}`), el('p', '', `${r.isBest ? 'A new record! ' : ''}You earned <b>${r.coins.toLocaleString('en')}</b> coins${r.bonus ? `, and <b>${r.bonus.toLocaleString('en')}</b> more for your ${MEDALS[r.medal - 1].toLowerCase()} medal` : ''}.`)); else box.append(el('p', '', M.how));
     const row = el('div', 'medals'); M.gold.forEach((g, i) => { const m = el('div', had > i ? 'won' : '', `<svg viewBox="0 0 24 30"><path d="M5 0h5l3 8H8zM19 0h-5l-3 8h5z" fill="#c4483c"/><circle cx="12" cy="18" r="9.500" fill="${had > i ? MEDAL_COL[i] : '#2c3463'}"/></svg><b>${MEDALS[i]}</b><span>${g}</span>`); row.append(m); }); box.append(row); if (!r && best) box.append(el('p', '', `Your best is ${best}.`));
-    if (!r) box.append(el('p', '', `A gold run pays about ${this.pays(id, M.gold[2])} coins. Every new medal pays extra.`)); p.append(box); const a = el('div', 'acts2'); a.append(btn(r ? 'Play again' : 'Play', () => { UI.close(); this.start(id); }, 'main'), btn(r ? 'Back to town' : 'Not now', () => UI.close())); p.append(a);
+    if (!r) box.append(el('p', '', `A gold run pays about ${this.pays(id, M.gold[2]).toLocaleString('en')} coins. Every new medal pays extra, and all of it grows as you get further in the story.`)); p.append(box); const a = el('div', 'acts2'); a.append(btn(r ? 'Play again' : 'Play', () => { UI.close(); this.start(id); }, 'main'), btn(r ? 'Back to town' : 'Not now', () => UI.close())); p.append(a);
   },
   // ---- running a game ----
   start(id, o = {}) {
@@ -70,7 +70,7 @@ const Mini = {
   finish() {
     if (this.story) { const hits = this.id === 'flip' ? 5 - this.lives : this.hits; this.over = 9; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
     if (this.o.boss) { const hits = 3 - this.lives; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
-    const id = this.id, score = this.score, before = S.mini[id] || 0, coins = this.pays(id, score), was = medalOf(id, before), now = medalOf(id, score), bonus = now > was ? this.coin() * 8 * (now - was) : 0; S.coins += coins + bonus; if (score > before) S.mini[id] = score; saveNow();
+    const id = this.id, score = this.score, before = S.mini[id] || 0, coins = this.pays(id, score), was = medalOf(id, before), now = medalOf(id, score), bonus = now > was ? Math.round(this.gold() * 0.7 * (now - was)) : 0; S.coins += coins + bonus; if (score > before) S.mini[id] = score; saveNow();
     G.fade('', () => { this.close(); Snd.music(G.townSong()); Snd.play(bonus ? 'gold' : 'buy'); this.booth(id, { score, coins, bonus, medal: now, isBest: score > before && before > 0 }); if (!('medal' in S.own) && Object.keys(GAMES).every(k => medalOf(k, S.mini[k] || 0) === 3)) { S.own.medal = 0; UI.toast("Gold in all four games! You won the <b>Champion's Medal</b>. It's with your charms."); saveNow(); } });
   },
   quit() { if (!this.on || this.o.boss || G.mode !== 'mini') return; Snd.play('ui'); G.fade('', () => { this.close(); Snd.music(G.townSong()); }); },
