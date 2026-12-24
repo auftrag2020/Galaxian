@@ -20,7 +20,7 @@ const Allies = {
   clear() { for (const a of this.list) freeRig(a.rig); this.list = []; },
   update(dt) {
     for (const a of this.list) {
-      a.t += dt; a.cd -= dt; let t = null, b = 60; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded) { const d = dist2(f.x, f.z, a.x, a.z) - f.r; if (d < b) { b = d; t = f; } }
+      a.t += dt; a.cd -= dt; let t = null, b = 60; const near = G.world.id === 'far'; if (near && dist2(a.x, a.z, G.hero.x, G.hero.z) > 30) { a.x = G.hero.x + rnd(-3, 3); a.z = G.hero.z + rnd(2, 4); a.atk = null; } for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && !(near && dist2(f.x, f.z, G.hero.x, G.hero.z) > 20)) { const d = dist2(f.x, f.z, a.x, a.z) - f.r; if (d < b) { b = d; t = f; } }
       let sp = 0; const go = (x, z) => { a.yaw = turn(a.yaw, Math.atan2(x - a.x, z - a.z), dt * 9); sp = 5.6; a.x += Math.sin(a.yaw) * sp * dt; a.z += Math.cos(a.yaw) * sp * dt; };
       if (t && !a.atk) { if (b > a.far) go(t.x, t.z); else { a.yaw = turn(a.yaw, Math.atan2(t.x - a.x, t.z - a.z), dt * 12); if (a.cd <= 0) { a.atk = { cls: a.rig.cls, n: Math.floor(a.t) % 2, t: 0, dur: a.kind === 'nova' ? 0.3 : 0.55, k: 0, target: t }; a.cd = a.kind === 'nova' ? 0.8 : 1.3; } } }
       else if (!t && dist2(a.x, a.z, G.hero.x, G.hero.z) > 7) go(G.hero.x, G.hero.z);
@@ -76,7 +76,7 @@ const Chapter2 = {
   town(W) {
     if (!S.ended) return;
     if (!S.ended2 && S.c2 > 0) W.tear = 0.55;
-    const v = { rig: vesperModel(), x: -6.5, z: -4.5, y: W.height(-6.5, -4.5), yaw: 0.8, home: 0.8, t: 0, pose: {}, twin: true }; v.rig.weapon.visible = false; W.scene.add(v.rig.root); G.folk.push(v); W.addSolid(v.x, v.z, 0.5); G.spots.push({ x: v.x, z: v.z, r: 2.6, label: 'Talk to Vesper', fn: () => { if (S.c4 === 2) Story4.lullaby(); else UI.talk(Story2.vesper()); }, dot: '#ffc24a', name: 'Vesper' });
+    const v = { rig: vesperModel(), x: -6.5, z: -4.5, y: W.height(-6.5, -4.5), yaw: 0.8, home: 0.8, t: 0, pose: {}, twin: true }; v.rig.weapon.visible = false; W.scene.add(v.rig.root); G.folk.push(v); W.addSolid(v.x, v.z, 0.5); G.spots.push({ x: v.x, z: v.z, r: 2.6, label: 'Talk to Vesper', fn: () => { if (S.c5 === 3 && isDark()) Story5.again(); else if (S.c4 === 2) Story4.lullaby(); else UI.talk(Story2.vesper()); }, dot: '#ffc24a', name: 'Vesper' });
     if (S.c2 > 0) this.workshop(W);
     if (S.c2 > 0 && !S.ended2) { const n = { rig: calm(novaModel()), x: 21.5, z: 21, y: W.height(21.5, 21), yaw: -2.3, home: -2.3, t: 0, pose: {}, twin: true }; W.scene.add(n.rig.root); G.folk.push(n); W.addSolid(n.x, n.z, 0.5); G.spots.push({ x: n.x, z: n.z, r: 2.5, label: 'Talk to Nova', fn: () => { if (S.c2 === 3) UI.talk(Story2.nova(), () => Story2.siege2()); else UI.talk(Story2.nova()); }, dot: '#6fe8ff', name: 'Nova' }); }
   },

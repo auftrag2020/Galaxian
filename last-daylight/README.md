@@ -1,6 +1,6 @@
 # Last Daylight
 
-A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning. Then, in Chapter 2, another game falls out of the sky. In Chapter 3, the story itself turns on you. Chapter 4 has a bad ending.
+A 3D action-adventure for Android. King Vesper has broken the sun into four pieces, and you are the last lamplighter. Buy weapons and armour in Lanternhold, fight across five lands, win back the pieces and bring back the morning. Then, in Chapter 2, another game falls out of the sky. In Chapter 3, the story itself turns on you. Chapter 4 has a bad ending, and Chapter 5 is about what you do after one.
 
 It is a WebGL game (drawn with [three.js](https://threejs.org)) wrapped in a small Android app. It lives in its own folder, separate from the other four games in this repository.
 
@@ -79,6 +79,19 @@ Hearts on the pages depend on the difficulty, from 4 on Extra Hard to 10 on High
 
 It ends badly, and it leaves a door open for Chapter 5.
 
+### Chapter 5: Everybody
+
+*This part gives the surprise away.* Chapter 5 starts after the bad ending: look into the great lamp in the middle of town.
+
+| Part | What it is |
+| --- | --- |
+| Little Pip and the Monster | You are Little Pip, creeping up on the monster, which is you. Hold to creep, and let go when it looks |
+| A Very Small Light | Roll the last spark through town. It picks up matches, then lanterns, then houses |
+| The Far End of Night | A land where Nova, Vesper and Null fight beside you. Boss: The Gap |
+| Taking turns | The last fight. Six friends take one turn each, and each one attacks differently |
+
+After the good ending, Lanternhold has real days and evenings.
+
 Each land also hides four chests and two caged villagers. People you free move to Lanternhold.
 
 ## Lanternhold
@@ -95,6 +108,8 @@ Each land also hides four chests and two caged villagers. People you free move t
 - **Chapter 3:** 3 more weapons in Nova's Workshop, and 3 weapons, a suit with a helmet and a charm that you win from the big book.
 
 - **Chapter 4:** 2 weapons, a suit with a helmet and a shield in Nova's Workshop, and a weapon and a charm from the story.
+
+- **Chapter 5:** 2 weapons and a suit with a helmet in Nova's Workshop, and a weapon and a charm from the ending.
 
 ### The Coin Shop
 
@@ -143,7 +158,7 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 ## Layout
 
-- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
 - `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
 - `app/` holds the Android WebView wrapper.
 - `download/` holds the ready-to-install APK.

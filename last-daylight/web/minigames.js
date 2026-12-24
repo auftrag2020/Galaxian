@@ -66,7 +66,7 @@ const Mini = {
     const c = UI.over.getContext('2d'); c.setTransform(UI.d, 0, 0, UI.d, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); c.lineJoin = 'round'; if (this.g.bars) this.g.bars(this, c); c.textAlign = 'center';
     for (const p of this.pops) { p.a += dt; const q = this.spot(p.x, p.y + p.a * 1.6, p.z); c.globalAlpha = clamp(2 - p.a * 2.4, 0, 1); c.font = '900 24px Overlock'; c.lineWidth = 5; c.strokeStyle = 'rgba(12,14,38,.85)'; c.strokeText(p.t, q[0], q[1]); c.fillStyle = p.c; c.fillText(p.t, q[0], q[1]); } c.globalAlpha = 1; this.pops = this.pops.filter(p => p.a < 0.85);
   },
-  close() { this.on = false; this.story = false; if (this.g.end) this.g.end(this); Tell.clear(); document.body.classList.remove('pad', 'moth', 'tanks', 'villain'); this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
+  close() { this.on = false; this.story = false; if (this.g.end) this.g.end(this); Tell.clear(); document.body.classList.remove('pad', 'moth', 'tanks', 'villain', 'roll', 'party'); this.scene = null; this.items = []; this.bits = []; document.body.classList.remove('mini'); $('mini').hidden = true; const c = UI.over.getContext('2d'); c.clearRect(0, 0, 1e4, 1e4); Input.reset(); G.mode = 'play'; },
   finish() {
     if (this.story) { const hits = this.id === 'flip' ? 5 - this.lives : this.hits; this.over = 9; G.fade('', () => { this.close(); this.o.done(hits); }); return; }
     if (this.o.boss) { const hits = 3 - this.lives; G.fade('', () => { this.close(); this.o.done(hits); }); return; }

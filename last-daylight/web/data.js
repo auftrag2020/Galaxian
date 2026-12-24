@@ -54,6 +54,9 @@ const ITEMS = {
 
   parasol:     { slot: 'weapon', name: "Isolde's Parasol", cls: 'spear', dmg: 398, price: 21000, need: 9, el: 'frost', col: ['#c4483c', '#6b4a2f', '#ffe9a8'], text: 'Heat builds up half as fast while you carry it.' },
   duskbow:     { slot: 'weapon', name: 'Evening Bow',     cls: 'bow',    dmg: 410, price: 23000, need: 9, el: 'storm', col: ['#5a4aa8', '#2a2350', '#ffb08a'], text: 'It shoots a little piece of evening.' },
+  manylights:  { slot: 'weapon', name: 'Many Lights',     cls: 'staff',  dmg: 455, price: 30000, need: 10, el: 'fire', col: ['#5c4a78', '#ffcf4a', '#ff9a4a'], text: 'Everybody in town put one candle on it.' },
+  pipsticks:   { slot: 'weapon', name: "Pip's Pokers",    cls: 'dagger', dmg: 440, price: 28000, need: 10, el: 'fire', col: ['#8a7a72', '#c4483c', '#ffb43c'], text: 'For poking monsters. Pip says sorry.' },
+  daybringer:  { slot: 'weapon', name: 'Daybringer',      cls: 'sword',  dmg: 560, price: 36000, need: 99, prize: 'Reach the end of Chapter 5', c5: 1, el: 'sun', col: ['#ffe27a', '#ffffff', '#ffb08a'], text: 'The Sunbreaker, mended. It hums a little song.' },
   sunbreaker:  { slot: 'weapon', name: 'The Sunbreaker',  cls: 'sword',  dmg: 470, price: 26000, need: 99, prize: 'Reach the end of Chapter 4', c4: 1, el: 'sun', col: ['#ffb43c', '#2a1f4c', '#ff5a3c'], text: 'You know what it does.' },
 
   travelhood:  { slot: 'helm', set: 'travel', name: "Traveller's Hood", def: 2,  price: 0,    need: 0, text: 'Keeps the rain off.' },
@@ -91,6 +94,8 @@ const ITEMS = {
 
   forcefield:  { slot: 'shield', name: 'Force Field',   def: 38, guard: 5,  price: 2700, need: 5, reflect: 1, col: ['#2b4fa8', '#6fe8ff'], text: 'Blocks one hit every 5 seconds. Blocked shots fly back.' },
 
+  homehelm:    { slot: 'helm', set: 'home',   name: 'Welcome Home Hat', def: 128, price: 20000, need: 10, text: 'There is a candle on it, so that people can find you.' },
+  homeplate:   { slot: 'body', set: 'home',   name: 'Welcome Home Coat', def: 215, price: 30000, need: 10, text: 'Everybody in Lanternhold sewed on one patch.' },
   moonshield:  { slot: 'shield', name: 'Moon Shield',   def: 52, guard: 4, price: 17000, need: 9, reflect: 1, col: ['#5a4aa8', '#e8e4ff'], text: 'Blocks one hit every 4 seconds. Blocked shots fly back.' },
 
   token:       { slot: 'charm', name: 'Fair Token',    price: 160, need: 0, icon: '#ff9a6a', text: '50% more coins from the games at the fair.' },
@@ -104,6 +109,7 @@ const ITEMS = {
   wingman:     { slot: 'charm', name: 'Wingman Drone', price: 3200, need: 5, icon: '#3aa0ff', text: 'A little ship flies beside you and shoots.' },
   phoenix:     { slot: 'charm', name: 'Phoenix Core',  price: 5200, need: 7, icon: '#ffa030', text: 'Get back up once per visit to a land, with half your health.' },
   roomkey:     { slot: 'charm', name: 'Room Key', price: 0, need: 99, prize: 'Finish the hotel page of the big book', c3: 1, icon: '#ffcf4a', text: 'Potions heal you completely, and you get 40 more health.' },
+  tinysun:     { slot: 'charm', name: 'A Very Small Sun', price: 0, need: 99, prize: 'Reach the end of Chapter 5', c5: 1, icon: '#ffe27a', text: '80 more health, your health slowly comes back, and you hit 10% harder.' },
   musicbox:    { slot: 'charm', name: "Wren's Music Box", price: 0, need: 99, prize: 'Play the lullaby in Chapter 4', c4: 1, icon: '#ffb08a', text: '60 more health, and your health slowly comes back. The last note is missing.' },
   medal:       { slot: 'charm', name: "Champion's Medal", price: 0, need: 99, prize: 'Win gold in all 4 fair games', icon: '#ffcf4a', text: '10% more damage, 30 more health and 25% more coins.' },
 };
@@ -120,6 +126,7 @@ const SETS = {
   hive:   { name: 'Hive set',   text: 'Set bonus: enemies that hit you get hurt too' },
   star:   { name: 'Starforged set', text: 'Set bonus: 15% more damage, and dodging leaves a burst of light' },
   tank:  { name: 'Tank set',   text: 'Set bonus: all hits hurt you 20% less' },
+  home:  { name: 'Welcome Home set', text: 'Set bonus: 100 more health, and your special attack recharges 25% faster' },
   dusk:  { name: 'Evening set', text: 'Set bonus: your special attack recharges 25% faster, and heat builds up half as fast' },
 };
 const maxUp = () => S.ended2 ? 10 : 5; // the last five cost a lot, for coins from the Long Night
@@ -156,13 +163,17 @@ const FOES = {
   scarecrow: { name: 'Scarecrow',     rig: 'human', hp: 1.4, dmg: 1.1, spd: 4.4, atk: 'claw',   range: 3,  col: ['#c89a4a', '#7a4a2a', '#ff7a2c'], size: 1.15, hold: 'sword', xp: 15 },
   noonhog:   { name: 'Noon Hog',      rig: 'beast', hp: 1.3, dmg: 1.2, spd: 4,   atk: 'charge', range: 11, col: ['#d8743a', '#8a3a24', '#fff0b0'], size: 1.1, tusk: 1, xp: 14 },
   sunspot:   { name: 'Sunspot',       rig: 'blob',  hp: 0.8, dmg: 1.4, spd: 4.8, atk: 'burst',  range: 2.6, col: ['#ff9a2c', '#ffd75e', '#ffffff'], size: 0.95, xp: 10 },
+  nobody:    { name: 'Nobody',        rig: 'human', hp: 1.2, dmg: 1.1, spd: 4.6, atk: 'claw',   range: 3,  col: ['#1c1838', '#0e0c20', '#cfd8ff'], size: 1.15, hold: 'sword', xp: 15 },
+  noone:     { name: 'No One',        rig: 'human', hp: 0.9, dmg: 1,   spd: 3.4, atk: 'shoot',  range: 15, col: ['#241d48', '#12102a', '#8fc4ff'], size: 1.05, hold: 'bow', xp: 14 },
+  nothing:   { name: 'Nothing',       rig: 'blob',  hp: 0.8, dmg: 1.3, spd: 4.8, atk: 'burst',  range: 2.6, col: ['#1a1636', '#0c0a1c', '#ffffff'], size: 1.1, xp: 11 },
+  nowhere:   { name: 'Nowhere',       rig: 'beast', hp: 1.4, dmg: 1.2, spd: 4,   atk: 'charge', range: 11, col: ['#201a40', '#100d22', '#b98aff'], size: 1.25, tusk: 1, xp: 16 },
   glare:     { name: 'Glare',         rig: 'human', hp: 0.9, dmg: 1.1, spd: 3.2, atk: 'mage',   range: 16, col: ['#fff0c0', '#e8a84a', '#ff8a3c'], size: 1.05, hold: 'staff', robe: 1, xp: 16 },
   stargazer:  { name: 'Star Eater',     rig: 'human',  hp: 1,   dmg: 1.2, spd: 3.2, atk: 'mage',   range: 17, col: ['#2a2350', '#8a6ad8', '#ffe27a'], size: 1.05, hold: 'staff', robe: 1, xp: 17 },
 };
 const TIER = [ // enemy strength in each land
   { hp: 38, dmg: 13, coin: 7 }, { hp: 38, dmg: 13, coin: 7 }, { hp: 85, dmg: 23, coin: 13 },
   { hp: 150, dmg: 35, coin: 22 }, { hp: 270, dmg: 50, coin: 34 }, { hp: 420, dmg: 66, coin: 46 },
-  { hp: 1050, dmg: 112, coin: 60 }, { hp: 1750, dmg: 146, coin: 78 }, { hp: 3000, dmg: 185, coin: 98 }, { hp: 7200, dmg: 235, coin: 130 },
+  { hp: 1050, dmg: 112, coin: 60 }, { hp: 1750, dmg: 146, coin: 78 }, { hp: 3000, dmg: 185, coin: 98 }, { hp: 7200, dmg: 235, coin: 130 }, { hp: 9800, dmg: 285, coin: 170 },
 ];
 
 // ---- Lands ----
@@ -198,6 +209,9 @@ const REGIONS = {
   noon: { name: 'The Long Noon', sub: 'Goldmeadow, nine days after the last sunset', tier: 9, R: 98, seed: 21, song: 'noon', edge: 'hill', amp: 9,
     ground: ['#a88a4a', '#c8a05c', '#9a7a58', '#85806f'], top: ['#2a2358', '#e8c890'], hor: ['#e0705a', '#fff0c0'], fog: ['#8a5068', '#ffe6ac'], sun: ['#ffa070', '#fff6dc'], power: [1.7, 3.7],
     foes: ['scarecrow', 'sunspot', 'noonhog', 'glare'], boss: 'sleepless', people: ['Hob the miller, again', 'A sunburnt ghost'] },
+  far: { name: 'The Far End of Night', sub: 'Where the pieces of the sun fell', tier: 10, R: 94, seed: 150, song: 'far', edge: 'void', amp: 5,
+    ground: ['#2c2a5a', '#6a5a9a', '#8a6aa8', '#4a4474'], top: ['#07061a', '#5a7ad8'], hor: ['#2a2260', '#ffc4a0'], fog: ['#161440', '#c8a8d8'], sun: ['#8a9aff', '#ffe6c0'], power: [1.5, 2.9],
+    foes: ['nobody', 'nothing', 'noone', 'nowhere'], boss: 'gap', people: ['Somebody who got lost on Tuesday', 'A lamplighter from another town'] },
   lastpage: { name: 'The Last Page', sub: 'There is nothing after this one', tier: 8, R: 34, seed: 131, song: 'narr', edge: 'void', amp: 0,
     ground: ['#d8c8a4', '#e8dcc0', '#f4ecd8', '#8a7a94'], top: ['#1a1030', '#4aa3e8'], hor: ['#7a3a4a', '#ffe2a8'], fog: ['#3a2440', '#e8dcc8'], sun: ['#ffd0a0', '#fff0cc'], power: [1.5, 2.4], boss: 'narrator' },
   arena: { name: 'The Long Night', sub: 'How many waves can you hold?', tier: 1, R: 34, seed: 71, song: 'boss', edge: 'void', amp: 0,
@@ -205,8 +219,8 @@ const REGIONS = {
 };
 for (const id in REGIONS) REGIONS[id].id = id;
 const LANDS = ['meadow', 'desert', 'frost', 'forge', 'citadel'];
-const LANDS2 = ['glitch', 'hive', 'mother'], LANDS4 = ['noon'], ALL_LANDS = [...LANDS, ...LANDS2, ...LANDS4];
-const landOpen = id => LANDS4.includes(id) ? S.c4 > 0 : LANDS2.includes(id) ? S.c2 >= { glitch: 1, hive: 2, mother: 4 }[id] : LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
+const LANDS2 = ['glitch', 'hive', 'mother'], LANDS4 = ['noon'], LANDS5 = ['far'], ALL_LANDS = [...LANDS, ...LANDS2, ...LANDS4, ...LANDS5];
+const landOpen = id => LANDS5.includes(id) ? S.c5 > 1 : LANDS4.includes(id) ? S.c4 > 0 : LANDS2.includes(id) ? S.c2 >= { glitch: 1, hive: 2, mother: 4 }[id] : LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
 
 const BOSSES = {
   mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 260 },
@@ -217,6 +231,7 @@ const BOSSES = {
   gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 2600, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
   hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 3600, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
   null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 6000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
+  gap: { name: 'The Gap', sub: 'It wears the shape of whoever is missing', hp: 900000, dmg: 600, xp: 12000, coins: 15000, spd: 5, r: 1.1, rig: 'king', tint: '#2c2470', moves: [['combo', 'emptiness', 'dashcut'], ['stars', 'emptiness'], ['crossing', 'nova']] },
   sleepless: { name: 'Mossback, Wide Awake', sub: 'He only ever wanted to sleep', hp: 700000, dmg: 500, xp: 9000, coins: 11000, spd: 3.4, r: 1.9, rig: 'mossback', tint: '#ffb878', moves: [['stomp', 'boulders', 'swipe', 'noonflash'], ['charge', 'sunrays'], ['noonflash', 'boulders']] },
   narrator:  { name: 'The Narrator',      sub: 'The one who tells it',         hp: 620000, dmg: 420, xp: 8000, coins: 9000, spd: 4.4, r: 1.7, moves: [['wordrain', 'sentence', 'fullstop', 'dots'], ['crossout', 'lavafloor', 'castof'], ['nova']] },
 };

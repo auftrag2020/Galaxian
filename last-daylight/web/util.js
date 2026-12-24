@@ -40,7 +40,7 @@ const newSave = () => ({
   started: false, lvl: 1, xp: 0, coins: 150, potions: 3, hp: 0,
   own: { farmblade: 0, travelhood: 0, travelcoat: 0 },
   eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '', charm: '' },
-  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], packs: 0,
+  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], packs: 0, c5: 0, ended5: false,
 });
 let S = newSave();
 let Opt = { sound: true, music: true, high: true, sens: 1, invert: false };
@@ -53,8 +53,9 @@ function saveNow() {
   try { if (S.started) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); localStorage.setItem(SAVE_KEY + '-opt', JSON.stringify(Opt)); } catch (e) { /* storage full or blocked */ }
 }
 const regSave = id => S.reg[id] || (S.reg[id] = { rifts: [0, 0, 0], chests: [], saved: [], boss: false });
-// How far the shops have opened: 0 to 4 sun pieces, then 5 to 7 during chapter 2, 8 in chapter 3 and 9 in chapter 4.
-const progress = () => S.c4 > 0 ? 9 : S.c2 >= 1 ? 4 + Math.min(3, S.c2) + (S.c3 > 0 ? 1 : 0) : shardCount();
+// How far the shops have opened: 0 to 4 sun pieces, then 5 to 7 during chapter 2, 8 in chapter 3, 9 in chapter 4 and 10 in chapter 5.
+const progress = () => S.c5 > 1 ? 10 : S.c4 > 0 ? 9 : S.c2 >= 1 ? 4 + Math.min(3, S.c2) + (S.c3 > 0 ? 1 : 0) : shardCount();
+const isDark = () => S.ended4 && !S.ended5; // after the bad ending, until the good one
 const shardCount = () => ['meadow', 'desert', 'frost', 'forge'].filter(r => S.reg[r] && S.reg[r].boss).length;
 
 // ---- Low-poly mesh builder ----

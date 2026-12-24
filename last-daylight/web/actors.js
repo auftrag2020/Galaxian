@@ -165,9 +165,9 @@ const Drops = {
 const setOf = () => { const a = ITEMS[S.eq.helm], b = ITEMS[S.eq.body]; return a && b && a.set === b.set ? a.set : ''; };
 function calcStats(eq = S.eq) {
   const w = ITEMS[eq.weapon], C = CLASSES[w.cls], set = ITEMS[eq.helm].set === ITEMS[eq.body].set ? ITEMS[eq.helm].set : '';
-  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15;
+  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal' || eq.charm === 'tinysun') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15;
   const def = ['helm', 'body', 'shield'].reduce((a, s) => a + (eq[s] ? itemDef(ITEMS[eq[s]]) : 0), 0);
-  return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' || eq.charm === 'roomkey' ? 40 : eq.charm === 'medal' ? 30 : eq.charm === 'musicbox' ? 60 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' || set === 'dusk' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
+  return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' || eq.charm === 'roomkey' ? 40 : eq.charm === 'medal' ? 30 : eq.charm === 'musicbox' ? 60 : eq.charm === 'tinysun' ? 80 : 0) + (set === 'home' ? 100 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' || set === 'dusk' || set === 'home' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
 }
 class Hero {
   constructor(x, z, yaw = Math.PI) {
@@ -252,7 +252,7 @@ class Hero {
     const st = this.stats(), inp = Input, W = G.world; this.t += dt; const mv = inp.move(); this.sinceHit += dt;
     for (const k of ['inv', 'rollCd', 'skillCd', 'comboT', 'guardT', 'hurtT', 'potCd']) if (this[k] > 0) this[k] -= dt;
     if (this.dead) { this.dead = Math.min(1, this.dead + dt * 1.4); this.sync(); return; }
-    const reg = Diff().regen + (st.set === 'dawn' ? 2 : 0) + (S.eq.charm === 'musicbox' ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
+    const reg = Diff().regen + (st.set === 'dawn' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
     if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
     if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = 8.6; this.jumped = true; Snd.play('jump'); }
     this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
@@ -313,7 +313,7 @@ class Foe {
   die() {
     this.dead = 0.001; this.interrupt(); Snd.play('kill'); const f = this.f, T = TIER[this.tier]; Fx.burst(this.x, this.y + this.aimY(), this.z, ['#ffe27a', f.col[1], '#fff6cf'], 20, 6, 0.2, 0.8);
     Drops.coins(this.x, this.z, T.coin * f.hp * rnd(0.8, 1.25) * ({ luckycoin: 1.5, magnet: 1.4, medal: 1.25 }[S.eq.charm] || 1) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
-    if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24][this.tier]); G.onKill(this);
+    if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onKill(this);
   }
   // Where the creature wants to go, with a little push away from its friends.
   walk(tx, tz, sp, dt) { const a = Math.atan2(tx - this.x, tz - this.z); this.yaw = turn(this.yaw, a, dt * 8); let vx = Math.sin(this.yaw) * sp, vz = Math.cos(this.yaw) * sp; for (const f of G.foes) if (f !== this && !f.dead && f.solid) { const d = dist2(f.x, f.z, this.x, this.z), m = f.r + this.r + 0.5; if (d < m && d > 0.01) { vx += (this.x - f.x) / d * 3; vz += (this.z - f.z) / d * 3; } } this.x += vx * dt; this.z += vz * dt; this.move = damp(this.move, sp > 0.2 ? Math.min(1, sp / this.f.spd) : 0, 10, dt); }
@@ -369,12 +369,12 @@ class Rift extends Foe {
     if (this.closed) return; const h = G.hero, d = dist2(this.x, this.z, h.x, h.z); this.t += dt; this.flash = Math.max(0, this.flash - dt); const e = this.flash > 0 ? 0.8 : 0; this.mat.emissive.setRGB(e, e, e); if (this.seen > 0) this.seen -= dt;
     this.cr.position.y = Math.sin(this.t * 1.5) * 0.12; this.cr.rotation.y = this.shielded ? this.t * 0.25 : Math.sin(this.t * 22) * 0.03; this.shield.visible = this.shielded; this.shield.rotation.y = this.t * 0.5; this.shield.material.opacity = 0.3 + Math.sin(this.t * 3) * 0.07;
     if (Math.random() < dt * 14) Fx.bit(this.x + rnd(-2, 2), this.y + rnd(0, 1), this.z + rnd(-2, 2), 0, rnd(1, 2.5), 0, pick(this.hot ? ['#fff3c4', '#ff9a3c'] : ['#b98aff', '#5a3f94']), 0.16, 1.2);
-    if (!this.on && d < 15 && !h.dead && G.mode === 'play') { this.on = true; this.next(); UI.toast(`A ${this.hot ? 'noon stone' : 'night rift'}! Beat its guards to break the shield.`); Snd.play('roar'); }
+    if (!this.on && d < 15 && !h.dead && G.mode === 'play') { this.on = true; this.next(); UI.toast(`A ${G.world.id === 'far' ? 'piece of the sun' : this.hot ? 'noon stone' : 'night rift'}! Beat its guards to break the shield.`); Snd.play('roar'); }
     if (this.on && h.dead) { this.on = false; this.wave = 0; for (const f of G.foes) if (f.group === 'rift' + this.i && !f.dead) { f.gone = true; freeRig(f.rig); } }
     if (this.on && this.shielded && !G.foes.some(f => f.group === 'rift' + this.i && !f.dead)) { this.gap = (this.gap || 0) + dt; if (this.gap > 0.8) { this.gap = 0; if (this.wave < this.waves()) this.next(); else { this.shielded = false; UI.toast('The shield is down. Smash the crystal!'); Snd.play('shatter'); Fx.burst(this.x, this.y + 2, this.z, '#b98aff', 30, 9, 0.22, 0.8); } } }
   }
   waves() { return this.tier === 1 ? 2 : 3; }
   next() { const foes = G.world.g.foes, n = Math.min(5, 2 + this.wave + (this.i > 0 ? 1 : 0)); this.wave++; for (let k = 0; k < n; k++) { const a = k * TAU / n + rnd(0.5), f = new Foe(this.wave === 1 && k < 2 ? foes[0] : pick(foes), this.x + Math.sin(a) * 6, this.z + Math.cos(a) * 6, this.tier, { group: 'rift' + this.i, pop: true }); f.group_rift = true; f.cd = 0.8 + k * 0.5; G.foes.push(f); } }
-  die() { this.dead = 1; this.closed = true; this.lamp(); Snd.play('shatter'); Snd.play('light'); G.shake = 0.6; Fx.burst(this.x, this.y + 2, this.z, ['#b98aff', '#ffe27a', '#fff6cf'], 60, 12, 0.3, 1.4); Fx.pillar(this.x, this.y, this.z, '#ffe27a', 3, 40, 2.4); Fx.ring(this.x, this.y, this.z, '#ffe27a', 22, 1.2); Drops.coins(this.x, this.z, TIER[this.tier].coin * 9); G.hero.heal(G.hero.stats().hp * 0.4); G.gainXp(30 * [1, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24][this.tier]); G.onRift(this); }
+  die() { this.dead = 1; this.closed = true; this.lamp(); Snd.play('shatter'); Snd.play('light'); G.shake = 0.6; Fx.burst(this.x, this.y + 2, this.z, ['#b98aff', '#ffe27a', '#fff6cf'], 60, 12, 0.3, 1.4); Fx.pillar(this.x, this.y, this.z, '#ffe27a', 3, 40, 2.4); Fx.ring(this.x, this.y, this.z, '#ffe27a', 22, 1.2); Drops.coins(this.x, this.z, TIER[this.tier].coin * 9); G.hero.heal(G.hero.stats().hp * 0.4); G.gainXp(30 * [1, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onRift(this); }
   sync() { /* the rift moves itself */ }
 }
