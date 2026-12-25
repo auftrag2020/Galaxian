@@ -3,6 +3,14 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.3', date: '25 December 2026', name: 'Back to the sun', list: [
+    'The sun in the top left corner is now a back button. It brings you back one step from anywhere: shops, menus, story scenes, minigames, ads and lands.',
+    'A tutorial explains every button and lets you try them out. New games start with it.',
+    'You can play the tutorial again from the pause menu when you are in Lanternhold.',
+    'Your level is now the small number next to the sun.',
+    'Once Chapter 4 is over, nobody can put out the lamps in town anymore. Finished games still offered it.',
+    'The last fight of Chapter 5 is fairer: the Gap shows a warning before every attack, and a symbol over your head lights up when it is time to roll through a ring.',
+  ] },
   { v: '2.2', date: '25 December 2026', name: 'The Charm Belt', list: [
     'The Charm Belt: buy it from Pim and wear more than one charm at once. Every level makes room for one more, up to 5 charms at level 4.',
     'All charms work together, and the two flying helpers, the Wingman Drone and the Spitpod, can follow you at the same time.',

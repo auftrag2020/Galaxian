@@ -73,6 +73,8 @@ const Mini = {
     const id = this.id, score = this.score, before = S.mini[id] || 0, coins = this.pays(id, score), was = medalOf(id, before), now = medalOf(id, score), bonus = now > was ? Math.round(this.gold() * 0.7 * (now - was)) : 0; S.coins += coins + bonus; if (score > before) S.mini[id] = score; saveNow();
     G.fade('', () => { this.close(); Snd.music(G.townSong()); Snd.play(bonus ? 'gold' : 'buy'); this.booth(id, { score, coins, bonus, medal: now, isBest: score > before && before > 0 }); if (!('medal' in S.own) && Object.keys(GAMES).every(k => medalOf(k, S.mini[k] || 0) === 3)) { S.own.medal = 0; UI.toast("Gold in all four games! You won the <b>Champion's Medal</b>. It's with your charms."); saveNow(); } });
   },
+  // The sun in the corner. It takes two taps, because it is easy to hit by accident.
+  askQuit() { if (this.o.boss) { UI.toast('You can\'t go back in the middle of this.'); return; } if (this.sure > performance.now()) { this.quit(); return; } this.sure = performance.now() + 2600; UI.toast('Tap the sun again to stop.'); },
   quit() { if (!this.on || this.o.boss || G.mode !== 'mini') return; Snd.play('ui'); G.fade('', () => { this.close(); Snd.music(G.townSong()); }); },
 };
 
