@@ -5,7 +5,7 @@ const SPLASH = [
   [() => true, [
     'Now with a sun!', 'Batteries not included!', 'Do not look into the sun!', 'Four pieces, no instructions!', 'Bring a lamp!', 'Also try Emberwing!', 'Also try Iron Circle!', 'Also try Lucky Lodge!', 'Also try Nebula Swarm!',
     '100% low poly!', 'The hills are angry!', 'Tuskers have feelings too!', 'Jump over the rings!', 'Red means move!', 'Have you upgraded your sword?', 'Pim has potions!', 'Buy a hat!', 'Wave 1000? Good luck!', 'Nobody beats wave 1100!',
-    'Do not hit the farmers!', 'Whack responsibly!', 'Ads for coins!', 'The game could become lame!', 'I am getting out of ideas!', 'Splash text!', 'Tap me!', 'Made of triangles!', 'Hold the phone sideways!', 'Dodge now, think later!', 'Free the villagers!', 'Still cheaper than a real sun!', 'Ultra surprising!', 'Night shift again!',
+    'Do not hit the farmers!', 'Whack responsibly!', 'Ads for coins!', 'The game could become lame!', 'I am getting out of ideas!', 'Splash text!', 'Type ULTRASWING!', 'Quack!', 'Tap me!', 'Made of triangles!', 'Hold the phone sideways!', 'Dodge now, think later!', 'Free the villagers!', 'Still cheaper than a real sun!', 'Ultra surprising!', 'Night shift again!',
   ]],
   [() => S.ended, ['Good morning!', 'Vesper says sorry!', 'What is humming at the fair?']],
   [() => S.ended2, ['Player Two has left the game!', 'Contains traces of another game!', 'Nova parked on the lawn!', 'Please do not feed the Hive Queen!']],

@@ -198,7 +198,7 @@ class Hero {
   startAttack() {
     const { C, w } = this.stats(), rng = RANGED[w.cls]; const t = this.target(rng ? C.range : C.range + 2.6);
     if (t) this.yaw = Math.atan2(t.x - this.x, t.z - this.z); else { const mv = Input.move(); if (mv.m > 0.3) this.yaw = mv.a; }
-    const n = this.comboT > 0 ? this.combo % C.hits : 0; this.atk = { cls: w.cls, n, t: 0, dur: C.time, target: t, k: 0 }; this.combo = n + 1; this.comboT = C.time + 0.5; if (w.cls !== 'blaster') Snd.play(w.cls === 'hammer' ? 'heavy' : rng && w.cls !== 'disc' ? 'jump' : 'swing');
+    const n = this.comboT > 0 ? this.combo % C.hits : 0; this.atk = { cls: w.cls, n, t: 0, dur: C.time, target: t, k: 0 }; this.combo = n + 1; this.comboT = C.time + 0.5; if (w.cls !== 'blaster') Snd.play(w.id === 'duck' ? 'quack' : w.cls === 'hammer' ? 'heavy' : rng && w.cls !== 'disc' ? 'jump' : 'swing');
   }
   strike() {
     const st = this.stats(), { C, w } = st, a = this.atk, el = w.el && ELEMENTS[w.el].color, last = a.n === C.hits - 1 && C.hits > 1, cls = w.cls;
@@ -254,7 +254,7 @@ class Hero {
     if (this.dead) { this.dead = Math.min(1, this.dead + dt * 1.4); this.sync(); return; }
     const reg = Diff().regen + (st.set === 'dawn' || st.set === 'garden' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
     if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = this.rollMax = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
-    if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = 8.6; this.jumped = true; Snd.play('jump'); }
+    if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = S.fun.moon ? 14 : 8.6; this.jumped = true; Snd.play('jump'); }
     this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
     let sp = 0;
     if (this.roll) { this.roll += dt / 0.42; const v = 12.5 * (1 - this.roll * 0.35); this.x += Math.sin(this.yaw) * v * dt; this.z += Math.cos(this.yaw) * v * dt; if (this.roll >= 1) { this.roll = 0; if (st.set === 'star') blast(this.x, this.z, 3.4, st.dmg * 0.8, '#c6a5ff'); } this.move = 0.6; }
@@ -271,7 +271,7 @@ class Hero {
     this.x += this.kx * dt; this.z += this.kz * dt; this.kx = damp(this.kx, 0, 9, dt); this.kz = damp(this.kz, 0, 9, dt);
     W.collide(this, 0.42); G.bounds(this);
     for (const f of G.foes) if (!f.dead && !f.hidden && f.solid && !this.roll && !(this.atk && this.atk.skill)) { const d = dist2(this.x, this.z, f.x, f.z), m = f.r * 0.85 + 0.35; if (d < m && d > 0.01) { this.x = f.x + (this.x - f.x) * m / d; this.z = f.z + (this.z - f.z) * m / d; } }
-    const gy = W.height(this.x, this.z); this.vy -= 24 * dt; this.y += this.vy * dt;
+    const gy = W.height(this.x, this.z); this.vy -= (S.fun.moon ? 13 : 24) * dt; this.y += this.vy * dt;
     if (this.y <= gy || (this.vy <= 0 && this.y - gy < 0.35 && !this.jumped)) { if (this.jumped && this.vy < -4) { Snd.play('land'); Fx.burst(this.x, gy + 0.1, this.z, '#cbbfa8', 5, 2, 0.13, 0.3); } this.y = gy; this.vy = 0; this.jumped = false; } this.air = this.y - gy;
     const op = this.phase; this.phase += dt * (3 + this.move * 8.5) * (this.move > 0.05 ? 1 : 0); if (this.move > 0.6 && !this.air && Math.floor(op / Math.PI) !== Math.floor(this.phase / Math.PI)) Fx.bit(this.x, this.y + 0.1, this.z, rnd(-0.5, 0.5), rnd(0.4, 1), rnd(-0.5, 0.5), '#cbbfa8', 0.17, 0.4);
     if (W.g.edge === 'lava' && gy < W.level && !this.air && st.set !== 'forge') { this.burn += dt; if (this.burn > 0.5) { this.burn = 0; this.inv = 0; this.hurt(st.hp * 0.09 / st.cut, null); this.inv = 0; Fx.burst(this.x, this.y + 0.3, this.z, '#ff8a3c', 10, 4); } }

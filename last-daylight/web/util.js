@@ -40,7 +40,7 @@ const newSave = () => ({
   started: false, lvl: 1, xp: 0, coins: 150, potions: 3, hp: 0,
   own: { farmblade: 0, travelhood: 0, travelcoat: 0 },
   eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '', charm: '' },
-  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], lampOut: false, packs: 0, c5: 0, ended5: false, gar: 0, garBest: 0, fair: true, refund: 0, at: 0, // fair: upgrades were paid at the prices of version 2.0
+  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], lampOut: false, codes: [], fun: {}, packs: 0, c5: 0, ended5: false, gar: 0, garBest: 0, fair: true, refund: 0, at: 0, // fair: upgrades were paid at the prices of version 2.0
  
 });
 let S = newSave();

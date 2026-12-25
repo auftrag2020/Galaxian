@@ -63,6 +63,7 @@ const Snd = (() => {
     laser: t => tone(fx, 'square', 1250, 320, t, 0.09, 0.06),
     beam: t => { tone(fx, 'sawtooth', 900, 90, t, 0.45, 0.3); tone(fx, 'square', 1350, 140, t, 0.35, 0.12); noise(fx, t, 0.35, 0.4, 1400, 0.6, 'lowpass', 200); },
     glitch: t => [880, 330, 1320, 220, 660].forEach((f, i) => tone(fx, 'square', f, f, t + i * 0.035, 0.035, 0.09)),
+    quack: t => { tone(fx, 'sawtooth', 520, 300, t, 0.09, 0.2); tone(fx, 'square', 470, 250, t + 0.1, 0.13, 0.16); },
     bonk: t => { tone(fx, 'triangle', 420, 130, t, 0.13, 0.4); noise(fx, t, 0.06, 0.3, 900, 0.8); },
     gold: t => [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tone(fx, 'square', hz(72 + n), hz(72 + n), t + i * 0.07, 0.12, 0.1)),
     shoot: t => tone(fx, 'square', 460, 180, t, 0.13, 0.1),

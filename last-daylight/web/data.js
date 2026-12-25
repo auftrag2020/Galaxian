@@ -61,6 +61,11 @@ const ITEMS = {
 
   goodrake:    { slot: 'weapon', name: 'The Good Rake',   cls: 'hammer', dmg: 480, price: 24000, need: 99, prize: 'Finish the garden side story', gar: 1, el: 'fire', col: ['#c8d0e0', '#a87850', '#ff9a4a'], text: 'Clementine keeps it by the stove, so it is always warm. Do not step on it.' },
 
+  // From secret codes (codes.js). They stay a little better than the best thing in the shops, however far you are.
+  ultraswing:  { slot: 'weapon', name: 'The Ultraswing',  cls: 'sword',  get dmg() { return shopBest('weapon', 'dmg') * 1.12; }, get price() { return shopBest('weapon', 'price'); }, need: 99, prize: 'A secret', code: 1, el: 'storm', col: ['#ff5ad0', '#2a1f4c', '#5cf2ff'], text: 'It grows with you.' },
+  duck:        { slot: 'weapon', name: 'The Rubber Duck', cls: 'hammer', get dmg() { return shopBest('weapon', 'dmg') * 1.05; }, get price() { return shopBest('weapon', 'price'); }, need: 99, prize: 'A secret', code: 1, col: ['#ffd83a', '#e8a42c', '#ff8a2a'], text: 'It grows with you.' },
+  santahat:    { slot: 'helm', name: 'The Santa Hat', get def() { return Math.round(shopBest('helm', 'def') * 1.1); }, get price() { return shopBest('helm', 'price'); }, need: 99, prize: 'A secret', code: 1, text: 'Ho ho hold the lamp. It grows with you.' },
+
   travelhood:  { slot: 'helm', set: 'travel', name: "Traveller's Hood", def: 2,  price: 0,    need: 0, text: 'Keeps the rain off.' },
   travelcoat:  { slot: 'body', set: 'travel', name: "Traveller's Coat", def: 4,  price: 0,    need: 0, text: 'Patched at both elbows.' },
   scouthood:   { slot: 'helm', set: 'scout',  name: 'Scout Mask',       def: 6,  price: 90,   need: 0, text: 'Light leather and a green scarf.' },
@@ -122,6 +127,7 @@ const ITEMS = {
   medal:       { slot: 'charm', name: "Champion's Medal", price: 0, need: 99, prize: 'Win gold in all 4 fair games', icon: '#ffcf4a', text: '10% more damage, 30 more health and 25% more coins.' },
 };
 for (const id in ITEMS) ITEMS[id].id = id;
+const shopBest = (slot, key) => Object.values(ITEMS).reduce((m, i) => i.slot === slot && !i.code && i.need <= progress() ? Math.max(m, i[key]) : m, 0);
 const SETS = {
   travel: { name: "Traveller's set", text: 'No set bonus' },
   scout:  { name: 'Scout set',  text: 'Set bonus: run 8% faster' },
