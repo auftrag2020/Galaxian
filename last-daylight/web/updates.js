@@ -9,6 +9,7 @@ const UPDATES = [
     'You can play the tutorial again from the pause menu when you are in Lanternhold.',
     'Your level is now the small number next to the sun.',
     'Once Chapter 4 is over, nobody can put out the lamps in town anymore. Finished games still offered it.',
+    'The last fight of Chapter 5 is fairer: the Gap shows a warning before every attack, and a symbol over your head lights up when it is time to roll through a ring.',
   ] },
   { v: '2.2', date: '25 December 2026', name: 'The Charm Belt', list: [
     'The Charm Belt: buy it from Pim and wear more than one charm at once. Every level makes room for one more, up to 5 charms at level 4.',

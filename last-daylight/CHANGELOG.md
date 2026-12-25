@@ -9,6 +9,7 @@ Every update from version 1.5 on is written down here, newest first. The game sh
 - You can play the tutorial again from the pause menu when you are in Lanternhold.
 - Your level is now the small number next to the sun.
 - Once Chapter 4 is over, nobody can put out the lamps in town anymore. Finished games still offered it.
+- The last fight of Chapter 5 is fairer: the Gap shows a warning before every attack, and a symbol over your head lights up when it is time to roll through a ring.
 
 ## 2.2: The Charm Belt (25 December 2026)
 
