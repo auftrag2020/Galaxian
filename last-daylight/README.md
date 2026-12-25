@@ -174,6 +174,25 @@ Every push to main that touches this folder, and every pull request, also builds
 
 The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
 
+## Secret codes
+
+Pause menu, **Secret codes** (`web/codes.js`). Gifts work once per save file, switches can be used again to turn them off.
+
+| Code | What it does |
+| --- | --- |
+| `ULTRASWING` | The Ultraswing, a secret sword |
+| `QUACK` | The Rubber Duck, a secret hammer |
+| `HOHOHO` | The Santa Hat, a secret helmet |
+| `GOLDRUSH` | As many coins as two ads |
+| `NEBULASWARM`, `LUCKYLODGE`, `IRONCIRCLE`, `EMBERWING` | As many coins as half an ad, each |
+| `POTIONPARTY` | 9 potions |
+| `LEVELUP` | 3 levels |
+| `OUTOFIDEAS` | 1 coin |
+| `BIGHEAD` | Switch: big heads |
+| `TINYHERO` | Switch: a tiny hero |
+| `MOONJUMP` | Switch: jump very high |
+| `DISCO` | Switch: the colours go round and round |
+
 ## Save files
 
 There are five, in the WebView's local storage. The first one uses the key from before version 2.0, so old saves turn up as file 1 (`web/util.js`).

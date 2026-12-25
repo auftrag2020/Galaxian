@@ -3,6 +3,10 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.1', date: '25 December 2026', name: 'Secret codes', list: [
+    'Secret codes! Open the pause menu, tap "Secret codes" and type one in. There are 15 of them.',
+    'Some give you coins, potions or levels, three give you secret gear that grows with you, and four are just for fun and can be turned on and off.',
+  ] },
   { v: '2.0', date: '24 December 2026', name: 'Fair prices', list: [
     'You can have five save files now. "New game" uses an empty one instead of erasing your save, and "Save files" on the title screen lets you switch between them or delete one. Your old save is file 1.',
     'Upgrades are much cheaper. The first five together now cost about as much as the item itself, before it was almost four times as much. All ten cost about three times the item, before it was up to 60 times.',

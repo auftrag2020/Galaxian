@@ -2,6 +2,11 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.1: Secret codes (25 December 2026)
+
+- Secret codes! Open the pause menu, tap "Secret codes" and type one in. There are 15 of them.
+- Some give you coins, potions or levels, three give you secret gear that grows with you, and four are just for fun and can be turned on and off.
+
 ## 2.0: Fair prices (24 December 2026)
 
 - You can have five save files now. "New game" uses an empty one instead of erasing your save, and "Save files" on the title screen lets you switch between them or delete one. Your old save is file 1.
