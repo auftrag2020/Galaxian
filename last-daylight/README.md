@@ -24,7 +24,12 @@ To play in a browser instead, open `web/index.html`.
 | Special attack | Star button | K or R |
 | Potion | Potion button | Q |
 | Talk, shop, open | Yellow button | E |
-| Gear, pause | Top right | I, Esc |
+| Gear, pause | Top right | I, P |
+| Go back one step | The sun, top left | Esc |
+
+The sun works on every screen: it closes a shop or menu, skips a scene, stops a minigame or an ad, and asks before it leaves a land. The phone's back button does the same (`goBack` in `web/main.js`).
+
+New games start with a tutorial that explains every button (`web/tutor.js`). You can play it again from the pause menu in Lanternhold.
 
 Game controllers work too. Red shapes on the ground show where a hit is about to land: dodge or walk out of them. Jump over rings.
 
