@@ -167,3 +167,14 @@ body.disco #gl { animation: disco 2.4s linear infinite; } @keyframes disco { to 
 #tutor .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } #tutor .row button { font-size: 15.5px; padding: 9px 13px; white-space: nowrap; } #tutor .row span { font-size: 14px; color: var(--soft); white-space: nowrap; }
 body.tutor #toasts { top: auto; bottom: 14px; } body.menu #tutor, body.scene #tutor, body.mini #tutor, body.menu #tutorRing, body.scene #tutorRing, body.mini #tutorRing { display: none; } body.tutor #tell { display: none; }
 @media (prefers-reduced-motion: reduce) { #tutorRing { animation: none; } }
+
+/* Achievements */
+.badge { width: 52px; height: 52px; flex: none; } .badge circle { fill: #2c3463; stroke: #4a5590; stroke-width: 3; } .badge path, .badge text { fill: #7e89c2; } .badge text { font: 400 27px Germania; } .badge.on circle { fill: #ffcf4a; stroke: #b8741c; } .badge.on path, .badge.on text { fill: #5a3408; }
+#achieved { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 9px; border-radius: 40px; background: #1a1f45; box-shadow: 0 0 0 2px #ffcf4a, 0 8px 26px rgba(0, 0, 0, .5); z-index: 30; pointer-events: none; white-space: nowrap; } #achieved[hidden] { display: none; }
+#achieved small { display: block; font-size: 14px; color: var(--soft); } #achieved b { font: 400 22px/1.1 Germania; color: var(--sun); } #achieved.in { animation: achieved 4.2s ease both; }
+@keyframes achieved { 0% { opacity: 0; margin-top: -70px; } 9%, 90% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -30px; } }
+@media (prefers-reduced-motion: reduce) { #achieved.in { animation: none; } }
+.achieve .scroll { max-width: none; } .badges { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 8px 0 20px; } .badges > div { display: flex; gap: 13px; align-items: center; padding: 11px 14px; border-radius: 12px; background: var(--night2); } .badges > div > div { flex: 1; min-width: 0; } .badges h3 { font: 400 20px/1.15 Germania; } .badges .won h3 { color: var(--sun); } .badges p { font-size: 16px; line-height: 1.25; margin: 2px 0 4px; } .badges small { font-size: 14px; }
+.badges .bar { display: inline-block; vertical-align: middle; width: 110px; height: 8px; margin-right: 9px; border-radius: 4px; background: #10142f; overflow: hidden; } .badges .bar i { display: block; height: 100%; background: var(--sun); }
+#title button small { font-size: 15px; opacity: .8; margin-left: 3px; }
+@media (max-width: 720px) { .badges { gap: 7px; } .badges > div { padding: 9px 10px; gap: 10px; } .badge { width: 42px; height: 42px; } .badges p { font-size: 15px; } }

@@ -2,6 +2,13 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.4: Achievements (25 December 2026)
+
+- Achievements! There are 13, for bosses, chapters, the side story, sun pieces, gear, gold medals, the Long Night and one secret code.
+- The main menu has a new Achievements page. It shows what you have unlocked, what is still missing and how to get it.
+- They are shared by all of your save files, and what you had already done counts. Only wave 1000 has to be beaten again, because old saves do not know the difficulty.
+- The new secret code 4PIECE makes you a Code Master.
+
 ## 2.3: Back to the sun (25 December 2026)
 
 - The sun in the top left corner is now a back button. It brings you back one step from anywhere: shops, menus, story scenes, minigames, ads and lands.

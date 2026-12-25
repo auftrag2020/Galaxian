@@ -16,6 +16,7 @@ const CODES = {
   POTIONPARTY: { gift: () => { S.potions = 9; Snd.play('drink'); return 'Your bag is full: 9 potions.'; } },
   LEVELUP: { gift: () => { const a = S.lvl; if (a >= MAX_LVL) return codeCoins(1); S.lvl = Math.min(MAX_LVL, a + 3); S.xp = 0; S.hp = G.hero.stats().hp; Snd.play('level'); return `You are level <b>${S.lvl}</b> now.`; } },
   OUTOFIDEAS: { gift: () => { S.coins++; Snd.play('coin'); return 'Me too. Here is <b>1</b> coin.'; } },
+  '4PIECE': { gift: () => 'You are a <b>Code Master</b> now. Look at your achievements in the main menu.' },
   BIGHEAD: { fun: 'big', on: 'Everybody has a big head now.', off: 'The heads are back to normal.' },
   TINYHERO: { fun: 'tiny', on: 'You are very small now.', off: 'You are your normal size again.' },
   MOONJUMP: { fun: 'moon', on: 'You can jump like on the moon.', off: 'You are heavy again.' },

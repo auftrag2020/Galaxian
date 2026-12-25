@@ -193,7 +193,7 @@ const UI = {
   titleScreen(has) {
     this.toastClear();
     const t = $('title'); t.innerHTML = ''; t.hidden = false; const logo = el('div', 'logo'); logo.append(el('h1', '', 'Last<br>Daylight'), btn(splash(), b => { b.textContent = splash(); }, 'splash')); t.append(logo, el('p', '', has ? (allFiles().filter(Boolean).length > 1 ? `File ${Opt.file + 1}. ` : '') + (S.last || 'The sun is broken. Bring back the morning.') : 'The sun is broken. Arm yourself, find its four pieces and bring back the morning.')); const r = el('div', 'row'), start = () => { t.hidden = true; };
-    if (has) r.append(btn('Continue', () => { start(); G.playFile(Opt.file); }, 'main')); r.append(btn('New game', () => { const i = allFiles().indexOf(null); if (i < 0) { this.files(true); return; } start(); G.newGame(i); }, has ? '' : 'main')); if (has) r.append(btn('Save files', () => this.files())); r.append(btn(has && Opt.log !== UPDATES[0].v ? `New in ${UPDATES[0].v}` : 'Update log', b => { this.log(); b.textContent = 'Update log'; })); t.append(r);
+    if (has) r.append(btn('Continue', () => { start(); G.playFile(Opt.file); }, 'main')); r.append(btn('New game', () => { const i = allFiles().indexOf(null); if (i < 0) { this.files(true); return; } start(); G.newGame(i); }, has ? '' : 'main')); if (has) r.append(btn('Save files', () => this.files())); r.append(btn(`Achievements <small>${Achieve.won()}/${ACHIEVEMENTS.length}</small>`, () => Achieve.open())); r.append(btn(has && Opt.log !== UPDATES[0].v ? `New in ${UPDATES[0].v}` : 'Update log', b => { this.log(); b.textContent = 'Update log'; })); t.append(r);
   },
 };
 const _v = new THREE.Vector3();

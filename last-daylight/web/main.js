@@ -61,8 +61,8 @@ const G = {
   // ---- the Long Night: waves of enemies, starting where you like ----
   startArena() { this.run = { wave: S.night - 1, from: S.night, wait: 2.5, coins: 0 }; UI.cardFor('The Long Night', S.best ? `Your best is wave ${S.best}` : 'How many waves can you hold?', 2600); this.spots.push({ x: 0, z: 0, r: 5, label: 'Leave', gone: () => !(this.run && this.run.wait > 0), fn: () => this.load('town') }); },
   arenaTick(dt) {
-    const q = this.run; if (this.hero.dead) return; if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0) { q.wave++; NIGHT.spawn(q.wave); Snd.play('roar'); UI.cardFor('Wave ' + q.wave, '', 1500); } }
-    else if (!this.foes.some(f => !f.dead)) { const c = NIGHT.pay(q.wave); S.coins += c; q.coins += c; if (q.wave > S.best) S.best = q.wave; if (q.wave >= NIGHT.MAX) { q.wave = 0; q.wait = 1e9; S.coins += 10000000; UI.cardFor('The night is over', 'You beat all 1,100 waves. Nobody was supposed to do that', 9000); UI.toast('You earned a bonus of <b>10,000,000</b> coins.'); Snd.play('level'); saveNow(); return; } q.wait = 4; Snd.play('level'); UI.toast(`Wave ${q.wave} cleared: ${c.toLocaleString('en')} coins.`); Drops.add(0, 0, 'heart', 1); saveNow(); }
+    const q = this.run; if (this.hero.dead) return; if (q.wait <= 0) Achieve.tick(q); if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0) { q.wave++; Achieve.wave(q); NIGHT.spawn(q.wave); Snd.play('roar'); UI.cardFor('Wave ' + q.wave, '', 1500); } }
+    else if (!this.foes.some(f => !f.dead)) { const c = NIGHT.pay(q.wave); S.coins += c; q.coins += c; if (q.wave > S.best) S.best = q.wave; Achieve.cleared(q); if (q.wave >= NIGHT.MAX) { q.wave = 0; q.wait = 1e9; S.coins += 10000000; UI.cardFor('The night is over', 'You beat all 1,100 waves. Nobody was supposed to do that', 9000); UI.toast('You earned a bonus of <b>10,000,000</b> coins.'); Snd.play('level'); saveNow(); return; } q.wait = 4; Snd.play('level'); UI.toast(`Wave ${q.wave} cleared: ${c.toLocaleString('en')} coins.`); Drops.add(0, 0, 'heart', 1); saveNow(); }
   },
   // ---- bosses ----
   startBoss(again) {
@@ -145,4 +145,4 @@ let lastT = 0;
 function loop(now) { if (window.STOP) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016), real = (now - lastT) / 1000; lastT = now; G.step(dt); if (G.world) G.render(); G.watch(real); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); Snd.sleep(true); if (G.mode === 'play' && !G.hero.dead) UI.pause(); } else Snd.sleep(false); });
 UI.init(); Input.init();
-try { G.init(); G.title(); requestAnimationFrame(loop); } catch (e) { $('fade').firstElementChild.textContent = 'This phone could not start the 3D view. Update Android System WebView and try again.'; throw e; }
+try { G.init(); Achieve.old(); G.title(); requestAnimationFrame(loop); } catch (e) { $('fade').firstElementChild.textContent = 'This phone could not start the 3D view. Update Android System WebView and try again.'; throw e; }
