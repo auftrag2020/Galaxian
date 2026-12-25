@@ -2,6 +2,11 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.5: The trailer (25 December 2026)
+
+- A trailer! Tap Trailer on the title screen to watch it: 33 seconds of boss fights with its own phonk song.
+- It is filmed in real 4K at 120 fps, with better light and effects than the game itself. Phones that cannot play that get it in 1080p at 60 fps, and you can switch in the corner.
+
 ## 2.4: Achievements (25 December 2026)
 
 - Achievements! There are 13, for bosses, chapters, the side story, sun pieces, gear, gold medals, the Long Night and one secret code.

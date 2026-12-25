@@ -179,6 +179,10 @@ Every push to main that touches this folder, and every pull request, also builds
 
 The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
 
+## Trailer
+
+**Trailer** on the title screen (`web/trailer.js`, films in `web/trailer/`). It is 33 seconds long and rendered from the game, frame by frame. `tools/trailer/` has the scripts: `shots.js` has the camera work and the fights, `look.js` the better light, `music.py` the song.
+
 ## Achievements
 
 **Achievements** on the title screen (`web/achieve.js`). There are 13, shared by all save files, and old saves are checked when the game starts. Wave 1000 only counts on Easy or harder, and only if the difficulty stays the same during the wave.

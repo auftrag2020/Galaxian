@@ -136,13 +136,13 @@ const G = {
 };
 // One step back, from anywhere: the sun in the corner, Esc and the phone's back button. False means there is nothing to go back to.
 function goBack() {
-  if (Ad.on) Ad.back(); else if (Scene.list) Scene.end(); else if (UI.talking) UI.talkSkip(); else if (G.mode === 'menu') UI.back(); else if (G.mode === 'mini') Mini.askQuit(); else if (G.mode === 'play') { if (Tutor.on) Tutor.back(); else if (!G.hero.dead) UI.leave(); } else return G.mode !== 'title';
+  if (Trailer.on) Trailer.close(); else if (Ad.on) Ad.back(); else if (Scene.list) Scene.end(); else if (UI.talking) UI.talkSkip(); else if (G.mode === 'menu') UI.back(); else if (G.mode === 'mini') Mini.askQuit(); else if (G.mode === 'play') { if (Tutor.on) Tutor.back(); else if (!G.hero.dead) UI.leave(); } else return G.mode !== 'title';
   return true;
 }
 function mobileBack() { return goBack(); } // the name the Android app calls
 const sunNow = () => isDark() ? Chapter5.found() : S.heard4 && !S.ended4 ? 6 : S.ended ? 5 : shardCount();
 let lastT = 0;
 function loop(now) { if (window.STOP) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016), real = (now - lastT) / 1000; lastT = now; G.step(dt); if (G.world) G.render(); G.watch(real); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); Snd.sleep(true); if (G.mode === 'play' && !G.hero.dead) UI.pause(); } else Snd.sleep(false); });
+document.addEventListener('visibilitychange', () => { if (Trailer.on) { Trailer.sleep(document.hidden); return; } if (document.hidden) { saveNow(); Snd.sleep(true); if (G.mode === 'play' && !G.hero.dead) UI.pause(); } else Snd.sleep(false); });
 UI.init(); Input.init();
 try { G.init(); Achieve.old(); G.title(); requestAnimationFrame(loop); } catch (e) { $('fade').firstElementChild.textContent = 'This phone could not start the 3D view. Update Android System WebView and try again.'; throw e; }
