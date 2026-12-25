@@ -3,6 +3,12 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.4', date: '25 December 2026', name: 'Achievements', list: [
+    'Achievements! There are 13, for bosses, chapters, the side story, sun pieces, gear, gold medals, the Long Night and one secret code.',
+    'The main menu has a new Achievements page. It shows what you have unlocked, what is still missing and how to get it.',
+    'They are shared by all of your save files, and what you had already done counts. Only wave 1000 has to be beaten again, because old saves do not know the difficulty.',
+    'The new secret code 4PIECE makes you a Code Master.',
+  ] },
   { v: '2.3', date: '25 December 2026', name: 'Back to the sun', list: [
     'The sun in the top left corner is now a back button. It brings you back one step from anywhere: shops, menus, story scenes, minigames, ads and lands.',
     'A tutorial explains every button and lets you try them out. New games start with it.',

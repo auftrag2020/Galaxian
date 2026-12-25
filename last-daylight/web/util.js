@@ -44,7 +44,7 @@ const newSave = () => ({
  
 });
 let S = newSave();
-let Opt = { sound: true, music: true, high: true, sens: 1, invert: false, file: 0 };
+let Opt = { sound: true, music: true, high: true, sens: 1, invert: false, file: 0, ach: {} };
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opt')); if (o) Object.assign(Opt, o); } catch (e) { /* first run */ }
 const fileKey = i => i ? `${SAVE_KEY}-file${i + 1}` : SAVE_KEY;
 function readFile(i) { try { const o = JSON.parse(localStorage.getItem(fileKey(i))); if (!o || !o.started) return null; if (!o.charms) o.charms = o.eq.charm ? [o.eq.charm] : []; delete o.eq.charm; return Object.assign(newSave(), o, { fair: !!o.fair }); } catch (e) { return null; } }
@@ -57,6 +57,7 @@ function loadSave() {
 }
 function deleteFile(i) { try { localStorage.removeItem(fileKey(i)); } catch (e) { /* storage blocked */ } if (i === Opt.file) loadSave(); saveNow(); }
 function saveNow() {
+  if (S.started) Achieve.check(S);
   try { if (S.started) { if ($('title').hidden) S.at = Date.now(); localStorage.setItem(fileKey(Opt.file), JSON.stringify(S)); } localStorage.setItem(SAVE_KEY + '-opt', JSON.stringify(Opt)); } catch (e) { /* storage full or blocked */ }
 }
 const regSave = id => S.reg[id] || (S.reg[id] = { rifts: [0, 0, 0], chests: [], saved: [], boss: false });

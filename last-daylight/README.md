@@ -179,6 +179,10 @@ Every push to main that touches this folder, and every pull request, also builds
 
 The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
 
+## Achievements
+
+**Achievements** on the title screen (`web/achieve.js`). There are 13, shared by all save files, and old saves are checked when the game starts. Wave 1000 only counts on Easy or harder, and only if the difficulty stays the same during the wave.
+
 ## Secret codes
 
 Pause menu, **Secret codes** (`web/codes.js`). Gifts work once per save file, switches can be used again to turn them off.
@@ -193,6 +197,7 @@ Pause menu, **Secret codes** (`web/codes.js`). Gifts work once per save file, sw
 | `POTIONPARTY` | 9 potions |
 | `LEVELUP` | 3 levels |
 | `OUTOFIDEAS` | 1 coin |
+| `4PIECE` | The Code Master achievement |
 | `BIGHEAD` | Switch: big heads |
 | `TINYHERO` | Switch: a tiny hero |
 | `MOONJUMP` | Switch: jump very high |
