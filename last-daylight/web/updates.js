@@ -3,6 +3,11 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.2', date: '25 December 2026', name: 'The Charm Belt', list: [
+    'The Charm Belt: buy it from Pim and wear more than one charm at once. Every level makes room for one more, up to 5 charms at level 4.',
+    'All charms work together, and the two flying helpers, the Wingman Drone and the Spitpod, can follow you at the same time.',
+    'The ads are much sharper: all four are filmed again in 1920 x 888 instead of 960 x 444.',
+  ] },
   { v: '2.1', date: '25 December 2026', name: 'Secret codes', list: [
     'Secret codes! Open the pause menu, tap "Secret codes" and type one in. There are 15 of them.',
     'Some give you coins, potions or levels, three give you secret gear that grows with you, and four are just for fun and can be turned on and off.',

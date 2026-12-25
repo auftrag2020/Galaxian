@@ -145,6 +145,11 @@ const SETS = {
   dusk:  { name: 'Evening set', text: 'Set bonus: your special attack recharges 25% faster, and heat builds up half as fast' },
 };
 const maxUp = () => S.ended2 ? 10 : 5; // the last five open after Chapter 2
+// Charms: `S.charms` has the ones you wear, and the Charm Belt makes room for more. BELT is the price of each level.
+const BELT = [800, 3000, 12000, 40000];
+const charmRoom = () => 1 + S.belt, wears = id => S.charms.includes(id);
+// Puts a charm on. If there is no room, it takes the place of the one worn longest.
+const wearCharm = id => { if (wears(id)) return; if (S.charms.length >= charmRoom()) S.charms.shift(); S.charms.push(id); };
 // What one ad pays in the Coin Shop: by progress(), from no sun pieces to Chapter 5, and last of all once the story is finished.
 const PACKS = [10000, 15000, 20000, 30000, 40000, 60000, 80000, 100000, 130000, 160000, 200000, 250000];
 // What a gold run at the fair pays, by the same steps.

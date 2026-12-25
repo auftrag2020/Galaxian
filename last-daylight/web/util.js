@@ -39,7 +39,7 @@ const SAVE_KEY = 'last-daylight-1', FILES = 5; // five save files. The first one
 const newSave = () => ({
   started: false, lvl: 1, xp: 0, coins: 150, potions: 3, hp: 0,
   own: { farmblade: 0, travelhood: 0, travelcoat: 0 },
-  eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '', charm: '' },
+  eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '' }, charms: [], belt: 0, // belt: level of the Charm Belt, one more charm for each
   reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], lampOut: false, codes: [], fun: {}, packs: 0, c5: 0, ended5: false, gar: 0, garBest: 0, fair: true, refund: 0, at: 0, // fair: upgrades were paid at the prices of version 2.0
  
 });
@@ -47,7 +47,7 @@ let S = newSave();
 let Opt = { sound: true, music: true, high: true, sens: 1, invert: false, file: 0 };
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opt')); if (o) Object.assign(Opt, o); } catch (e) { /* first run */ }
 const fileKey = i => i ? `${SAVE_KEY}-file${i + 1}` : SAVE_KEY;
-function readFile(i) { try { const o = JSON.parse(localStorage.getItem(fileKey(i))); return o && o.started ? Object.assign(newSave(), o, { fair: !!o.fair }) : null; } catch (e) { return null; } }
+function readFile(i) { try { const o = JSON.parse(localStorage.getItem(fileKey(i))); if (!o || !o.started) return null; if (!o.charms) o.charms = o.eq.charm ? [o.eq.charm] : []; delete o.eq.charm; return Object.assign(newSave(), o, { fair: !!o.fair }); } catch (e) { return null; } }
 const allFiles = () => Array.from({ length: FILES }, (_, i) => readFile(i));
 // Loads the save file that is in use. If it is empty, the one played last is used instead.
 function loadSave() {

@@ -2,6 +2,12 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.2: The Charm Belt (25 December 2026)
+
+- The Charm Belt: buy it from Pim and wear more than one charm at once. Every level makes room for one more, up to 5 charms at level 4.
+- All charms work together, and the two flying helpers, the Wingman Drone and the Spitpod, can follow you at the same time.
+- The ads are much sharper: all four are filmed again in 1920 x 888 instead of 960 x 444.
+
 ## 2.1: Secret codes (25 December 2026)
 
 - Secret codes! Open the pause menu, tap "Secret codes" and type one in. There are 15 of them.

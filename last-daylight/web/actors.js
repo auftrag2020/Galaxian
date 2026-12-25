@@ -152,7 +152,7 @@ const Drops = {
   update(dt) {
     const h = G.hero; for (const d of this.list) {
       d.t += dt; const g = G.world.height(d.x, d.z) + 0.35, q = dist2(d.x, d.z, h.x, h.z);
-      if (d.t > 0.5 && q < (S.eq.charm === 'magnet' ? 22 : 6.5) && !h.dead) { const s = 13 * dt / Math.max(q, 0.1); d.x += (h.x - d.x) * Math.min(1, s); d.z += (h.z - d.z) * Math.min(1, s); d.y = damp(d.y, h.y + 0.9, 8, dt); if (q < 0.9) { d.gone = true; if (d.kind === 'coin') { S.coins += d.n; Snd.play('coin'); UI.coinPop(d.n); } else { h.heal(h.stats().hp * 0.14); Snd.play('drink'); } } }
+      if (d.t > 0.5 && q < (wears('magnet') ? 22 : 6.5) && !h.dead) { const s = 13 * dt / Math.max(q, 0.1); d.x += (h.x - d.x) * Math.min(1, s); d.z += (h.z - d.z) * Math.min(1, s); d.y = damp(d.y, h.y + 0.9, 8, dt); if (q < 0.9) { d.gone = true; if (d.kind === 'coin') { S.coins += d.n; Snd.play('coin'); UI.coinPop(d.n); } else { h.heal(h.stats().hp * 0.14); Snd.play('drink'); } } }
       else { d.vy -= 14 * dt; d.y += d.vy * dt; d.x += d.vx * dt; d.z += d.vz * dt; if (d.y < g) { d.y = g; d.vy = Math.abs(d.vy) > 2 ? -d.vy * 0.4 : 0; d.vx *= 0.5; d.vz *= 0.5; } }
       d.m.position.set(d.x, d.y, d.z); d.m.rotation.y += dt * 4;
     }
@@ -165,13 +165,13 @@ const Drops = {
 const setOf = () => { const a = ITEMS[S.eq.helm], b = ITEMS[S.eq.body]; return a && b && a.set === b.set ? a.set : ''; };
 function calcStats(eq = S.eq) {
   const w = ITEMS[eq.weapon], C = CLASSES[w.cls], set = ITEMS[eq.helm].set === ITEMS[eq.body].set ? ITEMS[eq.helm].set : '';
-  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (eq.charm === 'powerring') dmg *= 1.15; if (eq.charm === 'medal' || eq.charm === 'tinysun') dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15; if (set === 'garden') dmg *= 1.1;
+  let dmg = itemDmg(w) * C.mult * (1 + (S.lvl - 1) * 0.045); if (wears('powerring')) dmg *= 1.15; if (wears('medal')) dmg *= 1.1; if (wears('tinysun')) dmg *= 1.1; if (set === 'forge') dmg *= 1.12; if (set === 'star') dmg *= 1.15; if (set === 'garden') dmg *= 1.1;
   const def = ['helm', 'body', 'shield'].reduce((a, s) => a + (eq[s] ? itemDef(ITEMS[eq[s]]) : 0), 0);
-  return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + (eq.charm === 'locket' || eq.charm === 'roomkey' ? 40 : eq.charm === 'medal' ? 30 : eq.charm === 'musicbox' ? 60 : eq.charm === 'tinysun' ? 80 : 0) + (set === 'home' ? 100 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (eq.charm === 'feather' ? 1.12 : 1), rollCd: 0.75 * (eq.charm === 'feather' ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (eq.charm === 'hourglass' ? 0.65 : 1) * (set === 'pilot' || set === 'dusk' || set === 'home' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
+  return { dmg, def, cut: 100 / (100 + def * 1.05) * (set === 'tank' ? 0.8 : 1), hp: 100 + (S.lvl - 1) * 11 + S.charms.reduce((a, c) => a + ({ locket: 40, roomkey: 40, medal: 30, musicbox: 60, tinysun: 80 }[c] || 0), 0) + (set === 'home' ? 100 : 0), speed: 6.6 * (set === 'scout' ? 1.08 : 1) * (wears('feather') ? 1.12 : 1), rollCd: 0.75 * (wears('feather') ? 0.6 : 1) * (set === 'dune' ? 0.6 : 1), skillCd: C.cd * (wears('hourglass') ? 0.65 : 1) * (set === 'pilot' || set === 'dusk' || set === 'home' ? 0.75 : 1), guard: eq.shield ? ITEMS[eq.shield].guard : 0, set, w, C };
 }
 class Hero {
   constructor(x, z, yaw = Math.PI) {
-    this.x = x; this.z = z; this.y = G.world.height(x, z); this.vy = 0; this.yaw = yaw; this.phase = 0; this.t = 0; this.move = 0; this.combo = 0; this.comboT = 0; this.rollCd = 0; this.skillCd = 0; this.skillMax = 1; this.inv = 1; this.guardT = 0; this.hurtT = 0; this.air = 0; this.kx = this.kz = 0; this.potCd = 0; this.burn = 0; this.sinceHit = 9;
+    this.wings = {}; this.x = x; this.z = z; this.y = G.world.height(x, z); this.vy = 0; this.yaw = yaw; this.phase = 0; this.t = 0; this.move = 0; this.combo = 0; this.comboT = 0; this.rollCd = 0; this.skillCd = 0; this.skillMax = 1; this.inv = 1; this.guardT = 0; this.hurtT = 0; this.air = 0; this.kx = this.kz = 0; this.potCd = 0; this.burn = 0; this.sinceHit = 9;
     this.dress(); if (!(S.hp > 0)) S.hp = this.stats().hp; S.hp = Math.min(S.hp, this.stats().hp);
   }
   stats() { return calcStats(); }
@@ -186,7 +186,7 @@ class Hero {
     Fx.burst(this.x, this.y + 1.1, this.z, '#ff6d5a', 8, 4, 0.13, 0.4);
     if (by && st.set !== 'iron') { const a = Math.atan2(this.x - by.x, this.z - by.z); this.kx = Math.sin(a) * 7; this.kz = Math.cos(a) * 7; }
     if (by && st.set === 'frost' && !by.boss) by.slow = 3; if (by && st.set === 'hive' && by.damage) by.damage(st.dmg * 1.3, { stag: 1 });
-    if (S.hp <= 0 && S.eq.charm === 'phoenix' && !this.risen) { this.risen = true; S.hp = Math.round(st.hp * 0.5); this.inv = 2; Snd.play('light'); Fx.pillar(this.x, this.y, this.z, '#ff8a3c', 2.4, 22, 1.4); Fx.burst(this.x, this.y + 1, this.z, ['#ff8a3c', '#ffe27a'], 40, 9, 0.26, 1); UI.toast('The Phoenix Core brings you back!'); return; }
+    if (S.hp <= 0 && wears('phoenix') && !this.risen) { this.risen = true; S.hp = Math.round(st.hp * 0.5); this.inv = 2; Snd.play('light'); Fx.pillar(this.x, this.y, this.z, '#ff8a3c', 2.4, 22, 1.4); Fx.burst(this.x, this.y + 1, this.z, ['#ff8a3c', '#ffe27a'], 40, 9, 0.26, 1); UI.toast('The Phoenix Core brings you back!'); return; }
     if (S.hp <= 0) { S.hp = 0; this.dead = 0.001; this.atk = null; this.roll = 0; Snd.play('dead'); G.onDeath(); }
   }
   // The enemy the next blow should go for: close, and roughly where you are pushing the stick.
@@ -242,17 +242,18 @@ class Hero {
   // The things that fly along with you: the disc special and the wingman charm.
   helpers(dt, st) {
     const o = this.halo; if (o) { o.t -= dt; o.hit -= dt; o.g.position.set(this.x, this.y, this.z); o.g.rotation.y += dt * 5; if (o.hit <= 0) { o.hit = 0.32; for (const f of G.foes) if (!f.dead && !f.hidden && dist2(f.x, f.z, this.x, this.z) < 3.4 + f.r) f.damage(st.dmg * 0.5, { el: o.w.el, stag: 0.5, yaw: Math.atan2(f.x - this.x, f.z - this.z) }); } if (o.t <= 0) this.endHalo(); }
-    if (S.eq.charm === 'wingman' || S.eq.charm === 'seedbag') {
-      if (!this.wing) { const pod = S.eq.charm === 'seedbag'; this.wing = pod ? new THREE.Group() : mk(voxels(SPRITES.player, 0.06, 2)); this.wing.pod = pod; if (pod) { const q = mk(PLANTS.pod.parts); q.scale.setScalar(0.42); q.rotation.set(0, -Math.PI / 2, 0); this.wing.add(q); } G.world.scene.add(this.wing); this.wingT = 1; this.wp = { x: this.x, y: this.y + 3, z: this.z }; } const p = this.wp, a = this.yaw - 2.1; p.x = damp(p.x, this.x + Math.sin(a) * 1.5, 5, dt); p.y = damp(p.y, this.y + 2.3 + Math.sin(this.t * 3) * 0.12, 5, dt); p.z = damp(p.z, this.z + Math.cos(a) * 1.5, 5, dt); this.wingT -= dt;
-      let t = null, b = 15; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && (f.alert || f.boss || f.isRift)) { const d = dist2(f.x, f.z, p.x, p.z); if (d < b) { b = d; t = f; } } const yaw = t ? Math.atan2(t.x - p.x, t.z - p.z) : this.yaw; this.wing.position.set(p.x, p.y, p.z); this.wing.rotation.set(this.wing.pod ? 0 : Math.PI / 2, yaw, 0, 'YXZ');
-      if (t && this.wingT <= 0) { this.wingT = 0.55; const v = 30; Shots.add({ kind: 'laser', x: p.x, y: p.y, z: p.z, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: (t.y + t.aimY() - p.y) / Math.max(0.08, b / v), dmg: st.dmg / st.C.mult * (this.wing.pod ? 0.36 : 0.28), color: this.wing.pod ? '#d890f0' : '#6fe8ff', life: 0.7, stag: 0.1 }); Snd.play('laser'); }
-    } else if (this.wing) { this.wing.removeFromParent(); this.wing = null; }
+    for (const id of ['wingman', 'seedbag']) { // one on each side
+      const pod = id === 'seedbag'; let w = this.wings[id]; if (!wears(id)) { if (w) { w.m.removeFromParent(); delete this.wings[id]; } continue; }
+      if (!w) { const m = pod ? new THREE.Group() : mk(voxels(SPRITES.player, 0.06, 2)); if (pod) { const q = mk(PLANTS.pod.parts); q.scale.setScalar(0.42); q.rotation.set(0, -Math.PI / 2, 0); m.add(q); } G.world.scene.add(m); w = this.wings[id] = { m, t: pod ? 1.25 : 1, p: { x: this.x, y: this.y + 3, z: this.z } }; } const p = w.p, a = this.yaw + (pod ? 2.1 : -2.1); p.x = damp(p.x, this.x + Math.sin(a) * 1.5, 5, dt); p.y = damp(p.y, this.y + 2.3 + Math.sin(this.t * 3) * 0.12, 5, dt); p.z = damp(p.z, this.z + Math.cos(a) * 1.5, 5, dt); w.t -= dt;
+      let t = null, b = 15; for (const f of G.foes) if (!f.dead && !f.hidden && !f.shielded && (f.alert || f.boss || f.isRift)) { const d = dist2(f.x, f.z, p.x, p.z); if (d < b) { b = d; t = f; } } const yaw = t ? Math.atan2(t.x - p.x, t.z - p.z) : this.yaw; w.m.position.set(p.x, p.y, p.z); w.m.rotation.set(pod ? 0 : Math.PI / 2, yaw, 0, 'YXZ');
+      if (t && w.t <= 0) { w.t = 0.55; const v = 30; Shots.add({ kind: 'laser', x: p.x, y: p.y, z: p.z, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: (t.y + t.aimY() - p.y) / Math.max(0.08, b / v), dmg: st.dmg / st.C.mult * (pod ? 0.36 : 0.28), color: pod ? '#d890f0' : '#6fe8ff', life: 0.7, stag: 0.1 }); Snd.play('laser'); }
+    }
   }
   update(dt) {
     const st = this.stats(), inp = Input, W = G.world; this.t += dt; const mv = inp.move(); this.sinceHit += dt;
     for (const k of ['inv', 'rollCd', 'skillCd', 'comboT', 'guardT', 'hurtT', 'potCd']) if (this[k] > 0) this[k] -= dt;
     if (this.dead) { this.dead = Math.min(1, this.dead + dt * 1.4); this.sync(); return; }
-    const reg = Diff().regen + (st.set === 'dawn' || st.set === 'garden' ? 2 : 0) + (['musicbox', 'tinysun'].includes(S.eq.charm) ? 2 : 0); if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
+    const reg = Diff().regen + (st.set === 'dawn' || st.set === 'garden' ? 2 : 0) + [0, 2, 3][wears('musicbox') + wears('tinysun')]; if (reg && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + reg * st.hp * 0.012 * dt);
     if (inp.hit('roll') && !this.roll && this.rollCd <= 0 && this.air < 0.3 && !(this.atk && this.atk.skill)) { this.roll = 0.001; this.atk = null; if (mv.m > 0.2) this.yaw = mv.a; this.rollCd = this.rollMax = st.rollCd + 0.42; Snd.play('roll'); Fx.burst(this.x, this.y + 0.2, this.z, '#cbbfa8', 6, 2.5, 0.16, 0.4); }
     if (inp.hit('jump') && this.air < 0.12 && !this.roll && this.vy <= 0) { this.vy = S.fun.moon ? 14 : 8.6; this.jumped = true; Snd.play('jump'); }
     this.helpers(dt, st); if (inp.hit('potion')) this.drink(); if (inp.hit('skill')) this.useSkill();
@@ -277,7 +278,7 @@ class Hero {
     if (W.g.edge === 'lava' && gy < W.level && !this.air && st.set !== 'forge') { this.burn += dt; if (this.burn > 0.5) { this.burn = 0; this.inv = 0; this.hurt(st.hp * 0.09 / st.cut, null); this.inv = 0; Fx.burst(this.x, this.y + 0.3, this.z, '#ff8a3c', 10, 4); } }
     this.sync();
   }
-  drink() { const m = this.stats().hp; if (this.potCd > 0) return; if (S.potions <= 0) { this.potCd = 0.5; UI.toast('No potions left. Pim sells them in Lanternhold.'); Snd.play('no'); return; } if (S.hp >= m) { this.potCd = 0.5; UI.toast('You are already at full health.'); return; } S.potions--; this.potCd = 1; this.heal(S.eq.charm === 'roomkey' ? m : m * 0.5); Snd.play('drink'); Fx.burst(this.x, this.y + 0.8, this.z, '#8fe39a', 14, 3, 0.14, 0.8, -2); }
+  drink() { const m = this.stats().hp; if (this.potCd > 0) return; if (S.potions <= 0) { this.potCd = 0.5; UI.toast('No potions left. Pim sells them in Lanternhold.'); Snd.play('no'); return; } if (S.hp >= m) { this.potCd = 0.5; UI.toast('You are already at full health.'); return; } S.potions--; this.potCd = 1; this.heal(wears('roomkey') ? m : m * 0.5); Snd.play('drink'); Fx.burst(this.x, this.y + 0.8, this.z, '#8fe39a', 14, 3, 0.14, 0.8, -2); }
   sync() {
     const r = this.rig; r.root.position.set(this.x, this.y, this.z); r.root.rotation.y = this.yaw; const e = this.hurtT > 0 ? 0.7 : 0; r.mat.emissive.setRGB(e, e * 0.2, e * 0.15); r.root.visible = !(this.inv > 0 && this.sinceHit < 0.8 && !this.dead && Math.floor(this.t * 16) % 2);
     poseHuman(r, { t: this.t, speed: this.move, phase: this.phase, atk: this.atk, air: this.air > 0.35, roll: this.roll, hurt: Math.max(0, this.hurtT) * 3, dead: this.dead, cast: this.castUp, show: !!UI.preview });
@@ -312,8 +313,8 @@ class Foe {
   wake() { if (this.state === 'idle') { this.state = 'chase'; this.alert = true; } for (const f of G.foes) if (f.group !== undefined && f.group === this.group && f.state === 'idle') { f.state = 'chase'; f.alert = true; } }
   die() {
     this.dead = 0.001; this.interrupt(); Snd.play('kill'); const f = this.f, T = TIER[this.tier]; Fx.burst(this.x, this.y + this.aimY(), this.z, ['#ffe27a', f.col[1], '#fff6cf'], 20, 6, 0.2, 0.8);
-    Drops.coins(this.x, this.z, (this.purse || T.coin * f.hp) * rnd(0.8, 1.25) * ({ luckycoin: 1.5, magnet: 1.4, medal: 1.25 }[S.eq.charm] || 1) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
-    if (S.eq.charm === 'wolffang') G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onKill(this);
+    Drops.coins(this.x, this.z, (this.purse || T.coin * f.hp) * rnd(0.8, 1.25) * (1 + wears('luckycoin') * 0.5 + wears('magnet') * 0.4 + wears('medal') * 0.25) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
+    if (wears('wolffang')) G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onKill(this);
   }
   // Where the creature wants to go, with a little push away from its friends.
   walk(tx, tz, sp, dt) { const a = Math.atan2(tx - this.x, tz - this.z); this.yaw = turn(this.yaw, a, dt * 8); let vx = Math.sin(this.yaw) * sp, vz = Math.cos(this.yaw) * sp; for (const f of G.foes) if (f !== this && !f.dead && f.solid) { const d = dist2(f.x, f.z, this.x, this.z), m = f.r + this.r + 0.5; if (d < m && d > 0.01) { vx += (this.x - f.x) / d * 3; vz += (this.z - f.z) / d * 3; } } this.x += vx * dt; this.z += vz * dt; this.move = damp(this.move, sp > 0.2 ? Math.min(1, sp / this.f.spd) : 0, 10, dt); }
