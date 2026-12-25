@@ -34,7 +34,7 @@ function loadRoom(id, from, at) {
     else if (r.boss.gift && !S.ab[r.boss.gift]) r.things.push({ k: 'gift', x: World.pw / 2, y: r.fy * T, ab: r.boss.gift, t: 0 });
   }
   camSnap(); if (!old || old.reg !== r.reg) { G.notes = []; const n = { text: REG[r.reg].name, big: true, t: -0.5, life: 3.2 }; G.notes.push(n); }
-  Snd.music(r.boss && G.boss ? null : r.reg); G.hintI = 0; for (const q of r.hints) q.done = flag('hint.' + id + q.x);
+  G.trial = r.trial ? newTrial(r) : null; Snd.music(r.boss && G.boss ? null : r.reg); G.hintI = 0; for (const q of r.hints) q.done = flag('hint.' + id + q.x);
 }
 function go(id, from) { if (G.trans) return; G.trans = { t: 0, f: () => { loadRoom(id, from); saveGame(); } }; }
 function lampSpot(id) { const r = ROOMS[id](); return r.lampAt ? { x: r.lampAt.x - 26, y: r.lampAt.y } : { x: 6 * T, y: r.fy * T }; }
@@ -46,7 +46,7 @@ function startGame(isNew) {
   if (isNew) { G.mode = 'cine'; Snd.music('title'); Cine.play('intro', begin); } else begin();
   if (!isNew && S.done && !flag('two')) setTimeout(() => note('Something stirs in the old well in Wickhaven. Part II is open.'), 900);
 }
-function toTitle() { Menu.closeAll(); Talk.on = false; $('talk').className = ''; G.trans = null; G.mode = 'title'; G.hero = null; G.fight = false; G.boss = null; G.notes = []; World.room = null; Snd.music('title'); Menu.open(M.title()); }
+function toTitle() { Menu.closeAll(); Talk.on = false; $('talk').className = ''; G.trans = null; G.mode = 'title'; G.hero = null; G.fight = false; G.trial = null; G.boss = null; G.notes = []; World.room = null; Snd.music('title'); Menu.open(M.title()); }
 function camTarget() { const h = G.hero, b = G.fight || (Talk.on && G.boss) ? G.boss : null; let x = h.cx + h.face * 34, y = h.cy - 26; if (b) { x = lerp(h.cx, b.cx, 0.35); } if (In.down && h.ground && !h.run) y += 60; if (In.up && h.ground && !h.run) y -= 50; return [World.pw <= VW ? (World.pw - VW) / 2 : clamp(x - VW / 2, 0, World.pw - VW), clamp(y - VH / 2, 0, World.ph - VH + under())]; }
 const under = () => In.touch ? 46 : 0; // lifts the ground above the touch buttons
 function camSnap() { const [x, y] = camTarget(); G.cam.x = x; G.cam.y = y; }
@@ -78,9 +78,10 @@ function useThing(t) {
   else if (t.k === 'sign') Talk.start([['', t.text]]);
   else if (t.k === 'echo') echoScene();
   else if (t.k === 'well') useWell();
+  else if (t.k === 'trials') Menu.open(M.trials());
 }
 function echoScene() { setFlag('echo'); G.mode = 'cine'; Snd.music('title'); Cine.play('queen', () => { G.mode = 'play'; Snd.music('lamp'); saveGame(); }); }
-const canUse = t => t.k === 'lamp' || t.k === 'npc' || t.k === 'sign' || t.k === 'echo' || (t.k === 'well' && (S.done || World.room.id !== 'wick'));
+const canUse = t => t.k === 'lamp' || t.k === 'npc' || t.k === 'sign' || t.k === 'echo' || t.k === 'trials' || (t.k === 'well' && (S.done || World.room.id !== 'wick'));
 function stepThings(dt) {
   const r = World.room, h = G.hero, q = dt * D().espd; G.near = null;
   for (const t of r.things) {
@@ -118,8 +119,9 @@ function step(dt) {
   for (const e of G.foes) if (e !== G.boss && !e.gone && Math.abs(e.cx - h.cx) < VW * 0.9 + 100) e.step(dt, h);
   const b = G.boss; if (b) { if (!b.gone) { if (b.d.eye) { b.lookX = h.cx - b.cx; b.lookY = h.cy - b.cy; } if (G.lock <= 0 || !G.fight) b.step(dt, h); else b.t += dt; } if (!G.fight && !G.intro && !b.gone && h.ground && (b.d.fly ? h.cx > T * 6 : h.cx > T * 7) && !G.trans) bossIntro(); if (b.gone && G.fight) bossDown(); }
   G.foes = G.foes.filter(e => !e.gone); if (b && G.fight && !G.foes.includes(b)) G.foes.push(b);
-  stepShots(dt, h); stepZones(dt, h); stepDrops(dt, h); stepParts(dt); stepThings(dt);
+  stepShots(dt, h); stepZones(dt, h); stepDrops(dt, h); stepParts(dt); stepThings(dt); if (G.trial) stepTrial(dt, h);
   if (G.after) { G.after.t -= dt; if (G.after.t <= 0) { const f = G.after.f; G.after = null; f(); return; } }
+  if (h.dead > 1.7 && G.trial) { failTrial(); return; }
   if (h.dead > 1.7 && !G.trans) {
     const lose = Math.floor(S.glims * D().lose); if (lose > 0) { S.ash = { room: r.id, x: clamp(h.safe.x + 9, 50, World.pw - 50), y: h.safe.y + 10, n: lose }; S.glims -= lose; } G.fight = false; respawn();
   }
@@ -134,6 +136,8 @@ function drawThing(g, t) {
   else if (t.k === 'deadlamp') drawLampPost(g, T0, false, 'grove');
   else if (t.k === 'npc') { g.save(); g.scale(G.hero.cx > t.x ? 1 : t.who === 'tallow' ? 1 : -1, 1); t.who === 'sconce' ? drawSconce(g, T0) : t.who === 'flint' ? (g.scale(1.2, 1.2), drawMoth(g, { t: T0 })) : drawTallow(g, T0); g.restore(); }
   else if (t.k === 'well') drawWell(g, T0, S.done);
+  else if (t.k === 'trials') drawTrialArch(g, T0);
+  else if (t.k === 'torch') drawTorch(g, t, T0);
   else if (t.k === 'sign') { g.fillStyle = '#5a3a34'; g.fillRect(-3, -24, 6, 24); rrect(g, -22, -42, 44, 22, 3); g.strokeStyle = '#d8b08a'; line(g, 2, -13, -35, 13, -35); line(g, 2, -13, -28, 6, -28); }
   else if (t.k === 'echo') { if (!flag('echo')) drawQueen(g, T0, 0.75 + Math.sin(T0 * 2) * 0.15); else { g.fillStyle = '#c8b088'; for (let i = 0; i < 7; i++) oval(g, -30 + i * 10, -3 - i % 2 * 3, 10, 5, i); } }
   else if (t.k === 'house') { const w = 62, h = 96; g.fillStyle = '#3a2434'; g.beginPath(); g.moveTo(-w, 2); g.quadraticCurveTo(-w * 0.8, -h * 0.6, -w * 0.9, -h); g.lineTo(w * 0.9, -h); g.quadraticCurveTo(w * 0.8, -h * 0.6, w, 2); g.fill(); g.fillStyle = ['#7a3a34', '#5a3a5a', '#6a4a2c'][t.v]; g.beginPath(); g.moveTo(-w * 1.25, -h + 10); g.quadraticCurveTo(-10, -h - 20, 14, -h - 74); g.quadraticCurveTo(26, -h - 20, w * 1.25, -h + 10); g.fill(); g.fillStyle = '#ffc870'; rrect(g, -38, -76, 22, 28, 10); rrect(g, 20, -72, 17, 22, 8); g.fillStyle = '#1a1020'; rrect(g, -13, -50, 27, 52, 13); g.strokeStyle = '#3a2434'; line(g, 2, -27, -76, -27, -48); line(g, 2, -38, -62, -16, -62); glow(g, -27, -62, 50, '#ffb45a', 0.4); glow(g, 28, -61, 40, '#ffb45a', 0.4); }
@@ -154,7 +158,7 @@ function drawWorld(g, dt) {
   drawBackground(g, r.reg, cx, cy, G.t, World.ph);
   g.save(); g.translate(-cx, -cy);
   for (const w of r.winds) { g.strokeStyle = '#ffffff'; const gu = w.gust ? World.gust() : 1; for (let i = 0; i < 26 && gu > 0; i++) { g.globalAlpha = 0.22 * gu; const s = seeded(i), a = s(), b = s(), sp = 0.5 + s(); if (w.fx) { const x = w.x + ((a - G.t * sp * 0.55) % 1 + 1) % 1 * w.w, y = w.y + b * w.h; line(g, 1.5, x, y, x + 60, y - 3); } else { const x = w.x + a * w.w, y = w.y + ((b - G.t * sp * 0.6) % 1 + 1) % 1 * w.h; line(g, 1.5, x, y, x, y + 46); } } g.globalAlpha = 1; }
-  for (const t of r.things) if (['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well'].includes(t.k) && Math.abs(t.x - cx - VW / 2) < VW) drawThing(g, t);
+  for (const t of r.things) if (['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well', 'trials'].includes(t.k) && Math.abs(t.x - cx - VW / 2) < VW) drawThing(g, t);
   for (const s of strips) if (s.x < cx + VW && s.x + s.w > cx) g.drawImage(s.c, s.x, 0, s.w, s.h);
   if (under()) { g.fillStyle = R.deep; g.fillRect(cx - 9, World.ph - 0.5, VW + 18, 60); }
   for (const t of r.things) if (t.k === 'water') { g.fillStyle = r.reg === 'gardens' ? '#1fb0a0' : R.glow; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(t.x, t.y + t.h); for (let x = 0; x <= t.w; x += 16) g.lineTo(t.x + x, t.y + 9 + Math.sin(x * 0.05 + G.t * 2.4) * 3); g.lineTo(t.x + t.w, t.y + t.h); g.fill(); g.strokeStyle = '#d8fff0'; g.globalAlpha = 0.9; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= t.w; x += 16) g.lineTo(t.x + x, t.y + 9 + Math.sin(x * 0.05 + G.t * 2.4) * 3); g.stroke(); g.globalAlpha = 1; if (Math.random() < 0.25) part(t.x + rnd(t.w), t.y + 8, { vy: -30, c: '#8affda', life: 0.8, r: 2 }); }
@@ -163,11 +167,11 @@ function drawWorld(g, dt) {
   for (const b of r.bouncers) { const q = b.t < 0.5 ? Math.sin(b.t * 30) * Math.exp(-b.t * 7) : 0; g.save(); g.translate(b.x, b.y); g.scale(1 + q * 0.3, 1 - q * 0.45); mushroom(g, 0, 2, 13, 56, '#e0589a', '#8a3a6a'); g.fillStyle = '#ffd0e8'; for (let i = 0; i < 4; i++) oval(g, -16 + i * 11, -23 - (i % 3 ? 5 : 0), 3.4, 2.4); g.restore(); glow(g, b.x, b.y - 20, 44, '#ff8ac0', 0.35); }
   for (const d of r.doors) if (!d.open) { const X = d.x * T, Y = d.y * T, W = d.w * T, H = d.h * T; if (d.k === 'crack') { g.fillStyle = R.rock; g.fillRect(X, Y, W, H); g.strokeStyle = R.top; g.globalAlpha = 0.75; line(g, 2, X + 8, Y, X + W * 0.6, Y + H * 0.3, X + W * 0.3, Y + H * 0.55, X + W * 0.7, Y + H); line(g, 1.5, X + W * 0.6, Y + H * 0.3, X + W, Y + H * 0.4); line(g, 1.5, X + W * 0.3, Y + H * 0.55, X, Y + H * 0.7); g.globalAlpha = 1; } else { g.fillStyle = '#0a0610'; g.fillRect(X + 3, Y, W - 6, H); for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#2a1838' : '#120a1a'; oval(g, X + W / 2 + Math.sin(G.t * 1.5 + i * 2) * W * 0.4, Y + (i + 0.5) * H / 9, W * 0.45, H / 11); } g.strokeStyle = '#ff8a2a'; g.globalAlpha = 0.5 + 0.3 * Math.sin(G.t * 3); g.strokeRect(X + 3, Y, W - 6, H); g.globalAlpha = 1; } }
   if (r.shut !== undefined) for (const e of r.exits) { const X = e.side < 0 ? 0 : World.pw - T, H = 4 * T * (r.shut ? ease(r.shutT * 5) : 1 - ease(r.shutT * 3)); if (H > 1) { g.fillStyle = R.deep; g.fillRect(X, (e.y - 4) * T, T, H); g.fillStyle = R.rim; for (let i = 0; i < 3; i++) g.fillRect(X + 4 + i * 9, (e.y - 4) * T, 4, H); } }
-  for (const t of r.things) if (!['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well', 'water'].includes(t.k)) drawThing(g, t);
+  for (const t of r.things) if (!['house', 'lamp', 'deadlamp', 'echo', 'sign', 'well', 'trials', 'water'].includes(t.k)) drawThing(g, t);
   if (S.ash && S.ash.room === r.id) { const a = S.ash; glow(g, a.x, a.y, 50, '#7fdcff', 0.7); flame(g, a.x, a.y + 10 + Math.sin(G.t * 2) * 3, 15, G.t, '#4a9aff', '#e8f8ff'); }
   for (const e of G.foes) if (Math.abs(e.cx - cx - VW / 2) < VW) e.draw(g); if (G.boss && !G.boss.gone && !G.foes.includes(G.boss)) G.boss.draw(g);
-  drawZones(g); drawDrops(g); glow(g, h.cx, h.cy, 105, '#ffb45a', h.dead ? 0 : 0.3); if (!(G.warp > 0.2)) h.draw(g); drawShots(g); drawParts(g);
-  if (G.near && !Talk.on && !Menu.on) { const t = G.near, y = t.y - (t.k === 'lamp' ? 88 : t.who ? 92 : 60) + Math.sin(G.t * 3) * 2; txt(g, { lamp: 'Rest', npc: t.who === 'tallow' ? 'Shop' : 'Talk', sign: 'Read', echo: 'Listen', well: World.room.id === 'wick' ? 'Climb down' : 'Climb up' }[t.k] + (In.touch ? '' : ' (E)'), t.x, y, 15, '#ffe0b0', 'center'); }
+  if (G.trial) drawGates(g); drawZones(g); drawDrops(g); glow(g, h.cx, h.cy, 105, '#ffb45a', h.dead ? 0 : 0.3); if (!(G.warp > 0.2)) h.draw(g); drawShots(g); drawParts(g);
+  if (G.near && !Talk.on && !Menu.on) { const t = G.near, y = t.y - (t.k === 'lamp' ? 88 : t.who ? 92 : t.k === 'trials' ? 112 : 60) + Math.sin(G.t * 3) * 2; txt(g, { lamp: 'Rest', npc: t.who === 'tallow' ? 'Shop' : 'Talk', sign: 'Read', trials: 'Trials', echo: 'Listen', well: World.room.id === 'wick' ? 'Climb down' : 'Climb up' }[t.k] + (In.touch ? '' : ' (E)'), t.x, y, 15, '#ffe0b0', 'center'); }
   g.restore();
   // Air, foreground shapes and mood
   const air = R.air, n = 34; for (let i = 0; i < n; i++) { const s = 1 + (i % 5) * 0.35, sp = air === 'snow' ? 46 : air === 'ash' ? 22 : -14, x = (((i * 173 + Math.sin(G.t * 0.7 + i) * 26 - cx * 0.6 * s - (air === 'snow' ? G.t * 40 : 0)) % (VW + 40)) + VW + 40) % (VW + 40) - 20, y = (((i * 97 + G.t * sp * s - cy * 0.6 * s) % (VH + 20)) + VH + 20) % (VH + 20) - 10; g.globalAlpha = air === 'snow' ? 0.8 : 0.3 + 0.35 * Math.sin(G.t * 2 + i); if (g.globalAlpha < 0) g.globalAlpha = 0; g.fillStyle = air === 'ash' ? '#c8b0a8' : air === 'snow' ? '#ffffff' : R.glow; circ(g, x, y, s * 1.1); } g.globalAlpha = 1;

@@ -60,7 +60,20 @@ Part I has six areas, 24 rooms, 13 kinds of enemies and 5 bosses:
 | The Rootdark | Rooms so dark you only see near a light | Soot and Sorrow, fought together | |
 | The Quiet | The lights go out during the fight | The Quiet | The final ending |
 
-Along the way there are 5 lost glowlings, 8 sigils that change how you play, extra hearts, and a weapon to upgrade.
+**The Trials** are six challenge rooms behind the stone arch at the west end of Wickhaven. Waves of ordinary creatures (42 to 70 in each trial, no bosses) pour in while you jump between platforms over spikes or burning water. A round ends when every creature is beaten and every marked brazier is lit, and in most trials part of the ground falls away before a later round. Losing costs nothing.
+
+| Trial | Opens with | First reward |
+| --- | --- | --- |
+| The Ash Run | Nothing | Sigil: Springheel |
+| The Spore Rush | Cinder Dash | More flame |
+| The Grinder | Mantis Grip | One more heart |
+| The White Squall | Ember Wings | Sigil: Reaper's Due |
+| The Burning Count | Blazing Dash | One more heart |
+| The Thousand Wings | Lightstep | Crown of Embers and 600 glims |
+
+Best times are saved with the easiest difficulty used during the run. Running a trial again gives 60 glims.
+
+Along the way there are 5 lost glowlings, 10 sigils that change how you play, extra hearts, and a weapon to upgrade.
 
 The story is told in 12 painted cutscene sequences (8 in Part I with two endings, 4 in Part II) and in conversations. Tap to move on, or **Skip** to jump ahead.
 
@@ -80,7 +93,7 @@ The release is signed with `app/emberwing-release.jks`, which is committed on pu
 
 ## Layout
 
-- `web/` holds the game. `world.js` has the rooms, `hero-physics.js` the movement, `actors.js` the creatures and bosses, `story.js` the text and cutscenes, `part2.js` everything that belongs to Part II, `art.js` the drawing, `audio.js` the music, `ui.js` the menus and touch buttons, `main.js` the game loop.
+- `web/` holds the game. `world.js` has the rooms, `hero-physics.js` the movement, `actors.js` the creatures and bosses, `story.js` the text and cutscenes, `part2.js` everything that belongs to Part II, `trials.js` the Trials, `art.js` the drawing, `audio.js` the music, `ui.js` the menus and touch buttons, `main.js` the game loop.
 - `app/` holds the Android WebView wrapper.
 - `tools/check-rooms.js` searches each room with the real movement code and reports doors or items that can't be reached. The search is capped, so in the very large rooms `e2` and `e3` it can report a miss that is not real. Run `node tools/check-rooms.js g4` after changing a room.
 - `download/` holds the ready-to-install APK.

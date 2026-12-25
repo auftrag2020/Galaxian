@@ -45,7 +45,7 @@ const saveOpt = () => store.set('emberwing.opt', Opt);
 const newSave = diff => ({
   v: 1, diff, lamp: { room: 'g1', x: 4 }, hearts: 5, flameMax: 90, glims: 0, nail: 0,
   ab: { dash: false, wall: false, wings: false, blaze: false, step: false },
-  flags: {}, sig: [], eq: [], slots: 2, lamps: [], seen: {}, time: 0, deaths: 0, ash: null, done: false,
+  flags: {}, sig: [], eq: [], slots: 2, lamps: [], seen: {}, trials: {}, time: 0, deaths: 0, ash: null, done: false,
 });
 let S = newSave('normal');
 const saveGame = () => store.set('emberwing.save', S);

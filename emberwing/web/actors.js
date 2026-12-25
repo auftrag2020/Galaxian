@@ -75,12 +75,12 @@ class Hero {
     const b = this.slashBox(), cx = b.x + b.w / 2, cy = b.y + b.h / 2; let hit = false;
     for (const e of G.foes) {
       if (e.gone || e.ghost || this.hits.has(e) || !overlap(b, e.box())) continue;
-      this.hits.add(e); hit = true; const r = e.hurt(dmgOf(), this.atkDir === 'side' ? this.face : 0, this.atkDir, this);
+      this.hits.add(e); hit = true; const r = e.hurt(dmgOf() * (this.atkDir === 'down' && has('spring') ? 1.5 : 1), this.atkDir === 'side' ? this.face : 0, this.atkDir, this);
       if (r) { this.flame = Math.min(S.flameMax, this.flame + 11 * D().flame * (has('kindler') ? 1.4 : 1)); G.stop = Math.max(G.stop, 0.045); }
     }
     for (const s of G.shots) if (s.hostile && s.soft && overlap(b, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.dead = true; hit = true; burst(s.x, s.y, 6, s.c); Snd.play('clink'); }
     for (const d of World.room.doors) if (!d.open && d.k === 'crack' && !this.hits.has(d) && overlap(b, { x: d.x * T, y: d.y * T, w: d.w * T, h: d.h * T })) { this.hits.add(d); hit = true; d.n = (d.n || 0) + 1; shake(3); Snd.play('hit'); burst(cx, cy, 8, REG[World.room.reg].rim, 120, { g: 500 }); if (d.n >= 3) openDoor(d); }
-    if (this.atkDir === 'down' && !this.pogo && (hit || World.hazard(b.x + 14, b.y + 6, b.w - 28, b.h - 12))) { this.pogo = true; this.vy = -470; this.cut = false; this.airDash = true; this.air = true; if (!hit) { Snd.play('clink'); burst(cx, cy + 10, 6, '#fff', 120); } }
+    if (this.atkDir === 'down' && !this.pogo && (hit || World.hazard(b.x + 14, b.y + 6, b.w - 28, b.h - 12))) { this.pogo = true; this.vy = has('spring') ? -560 : -470; this.cut = false; this.airDash = true; this.air = true; if (!hit) { Snd.play('clink'); burst(cx, cy + 10, 6, '#fff', 120); } }
     else if (hit && this.atkDir === 'side' && !this.pogo) { this.pogo = true; this.vx = -this.face * 110; }
   }
   blaze() { const b = { x: this.x - 4, y: this.y, w: 26, h: 30 }; for (const e of G.foes) if (!e.gone && !e.ghost && this.burned && !this.burned.has(e) && overlap(b, e.box())) { this.burned.add(e); e.hurt(dmgOf() * 0.8, this.face, 'blaze', this); } for (const d of World.room.doors) if (!d.open && d.k === 'veil' && overlap({ x: this.x - 8, y: this.y, w: 34, h: 30 }, { x: d.x * T, y: d.y * T, w: d.w * T, h: d.h * T })) openDoor(d); }
@@ -109,6 +109,7 @@ class Hero {
     this.flapT = Math.max(0, (this.flapT || 0) - 1 / 60);
     const q = this.atkT > 0 ? 1 - this.atkT / 0.15 : 0;
     drawMoth(g, { t: this.t, run: this.run, air: !this.ground, vy: this.vy, flap: this.flapT > 0, dash: this.dash > 0, atk: q, atkDir: this.atkDir, alt: this.alt, heal: this.heal > 0, wall: this.sliding, blade: S.nail });
+    if (flag('crown')) drawCrown(g, 3, -47, this.t);
     g.restore(); g.globalAlpha = 1;
     if (this.atkT > 0) drawSlash(g, this.cx, this.cy, this.face, this.atkDir, q, has('reach') ? 1.28 : 1, ['#ff9a3a', '#ffb84a', '#ffd86a', '#fff2b0', '#d8b4ff'][S.nail], this.alt);
   }
@@ -181,7 +182,9 @@ class Foe {
     if (this.hp <= 0) this.die();
     return true;
   }
-  die() { this.gone = true; Snd.play('kill'); shake(3); burst(this.cx, this.cy, 20, [this.d.c, '#fff', '#3a2430'], 240); ring(this.cx, this.cy, 46, this.d.c); dropGlims(this.cx, this.cy, Math.round(this.d.gold * rnd(0.8, 1.3))); }
+  die() { this.gone = true; Snd.play('kill'); shake(3); burst(this.cx, this.cy, 20, [this.d.c, '#fff', '#3a2430'], 240); ring(this.cx, this.cy, 46, this.d.c); dropGlims(this.cx, this.cy, Math.round(this.d.gold * rnd(0.8, 1.3) * (G.trial ? 0.25 : 1)));
+    G.kills = (G.kills || 0) + 1; if (has('reaper') && G.kills % 8 === 0 && !G.hero.dead) { G.hero.hp = Math.min(maxHearts(), G.hero.hp + 1); Snd.play('heal'); }
+    if (G.trial && ++G.trial.kills % 10 === 0) dropHeart(this.cx, this.cy); }
   draw(g) { g.save(); g.translate(this.cx, this.y + this.h); g.scale(this.face, 1); if (this.d.k) g.scale(this.d.k, this.d.k); EDRAW[this.d.art || this.type](g, this, this.flash > 0); g.restore(); }
 }
 function dropGlims(x, y, n) { while (n > 0) { const v = n >= 20 ? 10 : n >= 6 ? 5 : 1; n -= v; G.drops.push({ x, y, w: 8, h: 8, vx: rnd(-120, 120), vy: rnd(-300, -140), v, t: 0 }); } }
