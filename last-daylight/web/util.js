@@ -35,22 +35,29 @@ const DIFFS = {
 const Diff = () => DIFFS[S.diff] || DIFFS.normal;
 
 // ---- Save data ----
-const SAVE_KEY = 'last-daylight-1';
+const SAVE_KEY = 'last-daylight-1', FILES = 5; // five save files. The first one keeps the key from before there were several
 const newSave = () => ({
   started: false, lvl: 1, xp: 0, coins: 150, potions: 3, hp: 0,
   own: { farmblade: 0, travelhood: 0, travelcoat: 0 },
   eq: { weapon: 'farmblade', helm: 'travelhood', body: 'travelcoat', shield: '', charm: '' },
-  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], packs: 0, c5: 0, ended5: false, gar: 0, garBest: 0,
+  reg: {}, diff: 'normal', bounty: null, best: 0, ended: false, seen: {}, c2: 0, def: 1, mini: {}, c3: 0, heard3: false, ended3: false, night: 1, last: '', c4: 0, heard4: false, ended4: false, out: [], lampOut: false, packs: 0, c5: 0, ended5: false, gar: 0, garBest: 0, fair: true, refund: 0, at: 0, // fair: upgrades were paid at the prices of version 2.0
+ 
 });
 let S = newSave();
-let Opt = { sound: true, music: true, high: true, sens: 1, invert: false };
+let Opt = { sound: true, music: true, high: true, sens: 1, invert: false, file: 0 };
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opt')); if (o) Object.assign(Opt, o); } catch (e) { /* first run */ }
+const fileKey = i => i ? `${SAVE_KEY}-file${i + 1}` : SAVE_KEY;
+function readFile(i) { try { const o = JSON.parse(localStorage.getItem(fileKey(i))); return o && o.started ? Object.assign(newSave(), o, { fair: !!o.fair }) : null; } catch (e) { return null; } }
+const allFiles = () => Array.from({ length: FILES }, (_, i) => readFile(i));
+// Loads the save file that is in use. If it is empty, the one played last is used instead.
 function loadSave() {
-  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.started) { S = Object.assign(newSave(), o); return true; } } catch (e) { /* no save */ }
-  return false;
+  if (!readFile(Opt.file)) { const L = allFiles(); Opt.file = Math.max(0, L.reduce((b, o, i) => o && (b < 0 || o.at > L[b].at) ? i : b, -1)); }
+  const o = readFile(Opt.file); if (!o) { S = Object.assign(newSave(), { diff: S.diff }); return false; }
+  S = o; if (!S.fair) { S.refund = upRefund(); S.fair = true; } return true;
 }
+function deleteFile(i) { try { localStorage.removeItem(fileKey(i)); } catch (e) { /* storage blocked */ } if (i === Opt.file) loadSave(); saveNow(); }
 function saveNow() {
-  try { if (S.started) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); localStorage.setItem(SAVE_KEY + '-opt', JSON.stringify(Opt)); } catch (e) { /* storage full or blocked */ }
+  try { if (S.started) { if ($('title').hidden) S.at = Date.now(); localStorage.setItem(fileKey(Opt.file), JSON.stringify(S)); } localStorage.setItem(SAVE_KEY + '-opt', JSON.stringify(Opt)); } catch (e) { /* storage full or blocked */ }
 }
 const regSave = id => S.reg[id] || (S.reg[id] = { rifts: [0, 0, 0], chests: [], saved: [], boss: false });
 // How far the shops have opened: 0 to 4 sun pieces, then 5 to 7 during chapter 2, 8 in chapter 3, 9 in chapter 4 and 10 in chapter 5.

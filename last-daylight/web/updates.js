@@ -3,6 +3,18 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.0', date: '24 December 2026', name: 'Fair prices', list: [
+    'You can have five save files now. "New game" uses an empty one instead of erasing your save, and "Save files" on the title screen lets you switch between them or delete one. Your old save is file 1.',
+    'Upgrades are much cheaper. The first five together now cost about as much as the item itself, before it was almost four times as much. All ten cost about three times the item, before it was up to 60 times.',
+    'Upgrades are stronger: 18% more damage each instead of 13%, and 16% more defence instead of 12%. The shops show what the next upgrade gives you.',
+    'If you already upgraded your gear, you get the difference back in coins the next time you are in Lanternhold.',
+    'The first four lands, the first three bosses and the fair pay more coins, so you can buy the gear of a land while you are in it.',
+    'When you fall, you never drop more than 30 enemies are worth. Before, you could lose a big part of all your coins.',
+    'The great lamp makes sense now. Once you put it out in Chapter 4 it stays out, even if you leave the last fight, and you go straight up the tower. When it nearly dies in the town attacks, Wren saves the last spark.',
+    'The Dream Machine, near the weapon shop: lie down and fight any boss you have beaten again, even the two big last fights of Chapter 4 and 5. Losing a dream costs nothing. It replaces fighting them again in their lands.',
+    'Buttons that are recharging get a dark circle that is wiped away until they are ready. It works for the dodge, the special attack and potions, and for your moves in the last fights.',
+    'New ads in the Coin Shop: four proper trailers with real gameplay from Nebula Swarm, Lucky Lodge, Iron Circle and Emberwing.',
+  ] },
   { v: '1.9', date: '24 December 2026', name: 'The Garden Next Door', list: [
     'A side story: The Garden Next Door. After Chapter 3, a strange hedge with a door grows near the fair. Behind it is a world of plants and zombies. While the sun is out of order in Chapter 4 and 5, the hedge waits until it is fixed.',
     'A new kind of game: grow plants on a lawn with five lanes and keep the zombies out of the house. You stand on the lawn too and fight with your own weapon.',

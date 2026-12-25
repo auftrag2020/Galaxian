@@ -113,7 +113,7 @@ The hedge is closed while the sun is out of order, from the start of Chapter 4's
 - **Weapons:** 13 weapons in 6 classes (sword, hammer, daggers, spear, bow, staff), each class with its own special attack. Some burn, freeze, or throw lightning.
 - **Armour:** 7 suits with helmets, and 4 shields. You see it on your hero before you buy. A matching helmet and suit give a set bonus.
 - **Charms and potions:** 7 charms with different effects.
-- **Upgrades:** weapons, armour and shields go up to +5, and up to +10 once Chapter 2 is finished.
+- **Upgrades:** weapons, armour and shields go up to +5, and up to +10 once Chapter 2 is finished. The first five cost about as much as the item, all ten about three times as much (`upCost` in `web/data.js`).
 - **Bounty board:** hunts for extra coins.
 - **The Long Night:** waves of enemies, once you have one piece of the sun. You choose the starting wave, from 1 to 1000, and the night ends after wave 1100. Every wave is stronger than the one before and pays more: about 550 coins for wave 20, 11,000 for wave 100 and 2,000,000 for wave 1000. Wave 1000 is meant to be practically impossible. The numbers are in `NIGHT` in `chapter3.js`.
 
@@ -125,15 +125,19 @@ The hedge is closed while the sun is out of order, from the start of Chapter 4's
 
 - **Chapter 5:** 2 weapons and a suit with a helmet in Nova's Workshop, and a weapon and a charm from the ending.
 
+### The Dream Machine
+
+It appears near the weapon shop after the first boss, and lets you fight every boss you have beaten again for 35% of its coins, including the last fights of Chapters 4 and 5. Losing costs nothing, and potions come back when you wake up (`web/dream.js`).
+
 ### The Coin Shop
 
-It gives coins for watching a 15 second ad to the end: 10,000 at the start, growing with every step of the story up to 250,000 once Chapter 5 is finished (`PACKS` in `web/data.js`). The ads are trailers for the other four games in this repository, picked at random and built into the app (`web/ads.js` and `web/ads/`). There is no ad network, nothing is loaded from the internet, and no real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
+It gives coins for watching a 15 second ad to the end: 10,000 at the start, growing with every step of the story up to 250,000 once Chapter 5 is finished (`PACKS` in `web/data.js`). The ads are video trailers for the other four games in this repository, cut from recorded gameplay, picked at random and built into the app (`web/ads.js` and `web/ads/`). There is no ad network, nothing is loaded from the internet, and no real money is involved anywhere in the game. It warns you first that the game could become lame. Find it in the north-east of town, or tap **+** next to your coins in any shop.
 
 New gear goes on sale each time you win back a piece of the sun, and as Chapter 2 goes on.
 
 ### The fair
 
-Four games on the south side of town pay coins from the start of the story. A gold run pays 150 coins at the start and 40,000 once the story is finished (`FAIR` in `web/data.js`), every new medal pays a bonus, and gold in all four wins the Champion's Medal.
+Four games on the south side of town pay coins from the start of the story. A gold run pays 250 coins at the start and 40,000 once the story is finished (`FAIR` in `web/data.js`), every new medal pays a bonus, and gold in all four wins the Champion's Medal.
 
 | Game | How to play |
 | --- | --- |
@@ -169,6 +173,10 @@ cd last-daylight
 Every push to main that touches this folder, and every pull request, also builds the APK on GitHub Actions (the **Build Last Daylight APK** workflow).
 
 The release is signed with `app/lastdaylight-release.jks`, which is committed on purpose so anyone can build an installable APK that updates the same app. Swap in a private key before publishing to an app store.
+
+## Save files
+
+There are five, in the WebView's local storage. The first one uses the key from before version 2.0, so old saves turn up as file 1 (`web/util.js`).
 
 ## Update log
 

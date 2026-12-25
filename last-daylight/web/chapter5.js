@@ -91,7 +91,7 @@ const TURNS = [
   { id: 'hero', name: 'The Lamplighter', hp: 130, cd: 0.34, spd: 6.6, how: 'Finish it!', say: ['Wren', 'Your turn, lamplighter!'], moves: ['claw', 'beams', 'wave', 'rain'], make: () => heroModel(S.eq) },
 ];
 STAGES.party = {
-  pad: 'party', lives: true,
+  pad: 'party', lives: true, cool: M => M.p ? { roll: M.p.rollCd / 0.75, attack: M.p.T.cd > 0.6 ? M.p.cd / M.p.T.cd : 0 } : {},
   init(M) {
     M.scene.background = new THREE.Color('#0b0922'); M.scene.fog = new THREE.Fog('#0b0922', 40, 120); M.sun.color.set('#c8c0ff'); M.sun.intensity = 2.3; M.hemi.intensity = 1.7; M.R = 14; M.tele = []; M.fx = []; M.shots = []; M.waves = []; M.ease = 1; M.turn_ = -1; M.phase = 'gap'; M.wait = 0.5; M.hp = M.max = 1; M.atkCd = 2; M.show = 1;
     const p = [['cyl', [15.6, 13, 2.4, 28], [0, -1.32, 0], '#3f3c58'], ['cyl', [14.8, 14.8, 0.26, 28], [0, -0.13, 0], '#6c6880'], ['cyl', [8, 8, 0.28, 28], [0, -0.125, 0], '#827c94'], ['cyl', [2.4, 2.4, 0.3, 20], [0, -0.12, 0], '#c8a86a']]; for (let i = 0; i < 46; i++) { const a = i * 2.4, d = 24 + (i * 17) % 60; p.push(['oct', [0.2 + (i % 4) * 0.14], [Math.sin(a) * d, -16 + (i * 11) % 44, Math.cos(a) * d - 10], i % 3 ? '#cfd8ff' : '#ffe27a', { glow: true }]); } M.add(mk(p));
@@ -176,7 +176,7 @@ const Chapter5 = {
     if (S.ended5) { W.place([['cyl', [0.9, 0.9, 0.1, 10], [0, 0.8, 0], '#8a5f3c'], ['cyl', [0.12, 0.16, 0.8, 6], [0, 0.4, 0], '#6b4a35'], ['cyl', [0.24, 0.16, 0.16, 9], [-0.4, 0.93, 0.1], '#fff0d0'], ['cyl', [0.24, 0.16, 0.16, 9], [0.4, 0.93, 0.1], '#fff0d0'], ['cyl', [0.05, 0.05, 0.24, 6], [0, 0.97, -0.35], '#fff6e0'], ['cone', [0.05, 0.13, 5], [0, 1.15, -0.35], '#ffb43c', { glow: true }]], -8.6, -3.4); W.addSolid(-8.6, -3.4, 0.9); }
   },
   goal() {
-    if (!S.ended4 || S.ended5) return null; if (S.c5 < 2) { G.goal = this.big; return 'Look into the great lamp'; } if (S.c5 === 2) { G.goal = { x: 0, z: -30 }; return 'Take the north gate to The Far End of Night'; } G.goal = { x: -6.5, z: -4.5 }; return 'Talk to Vesper';
+    if (!S.ended4 || S.ended5) return null; if (S.c5 < 2) { G.goal = this.big; return S.c5 ? 'Follow the small light in the great lamp' : 'Look into the great lamp'; } if (S.c5 === 2) { G.goal = { x: 0, z: -30 }; return 'Take the north gate to The Far End of Night'; } G.goal = { x: -6.5, z: -4.5 }; return 'Talk to Vesper';
   },
 };
 
