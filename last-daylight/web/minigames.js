@@ -13,7 +13,7 @@ const medalOf = (id, n) => GAMES[id].gold.filter(g => n >= g).length;
 const Mini = {
   on: false, at: { cabinet: { x: -4.6, z: 37 }, range: { x: -13, z: 32 }, whack: { x: 13.5, z: 33 }, race: { x: 4.6, z: 37 } },
   gold() { return FAIR[packStep()]; },
-  pays(id, n) { return Math.round(this.gold() * Math.min(1.4, n / GAMES[id].gold[2]) * (S.eq.charm === 'token' ? 1.5 : 1)); },
+  pays(id, n) { return Math.round(this.gold() * Math.min(1.4, n / GAMES[id].gold[2]) * (wears('token') ? 1.5 : 1)); },
   // ---- the stalls in town ----
   town(W) {
     const A = this.at, stand = (id, fn) => { const p = A[id], y = Math.atan2(-p.x * 0.5, 24 - p.z); fn(p.x, p.z, y); G.spots.push({ x: p.x + Math.sin(y) * 1.9, z: p.z + Math.cos(y) * 1.9, r: 2.7, label: GAMES[id].name, fn: () => { if (id === 'cabinet' && S.ended && S.c2 === 0 && S.heard) Story2.open(); else this.booth(id); }, dot: '#ff9ad0', name: GAMES[id].name }); };
