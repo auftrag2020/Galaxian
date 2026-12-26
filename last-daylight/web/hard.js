@@ -2,9 +2,11 @@
 // ---- Hardcore mode: one life, always on Extra Hard ----
 // It is chosen when a run starts (S.hard). Falling anywhere in the story, the lands or the Long Night deletes the save
 // file at once, so closing the app does not help. The Dream Machine and the fair are safe, and so are the story levels
-// where nobody gets hurt: the hotel, the lullaby, Little Pip's creeping game and the garden next door.
+// where nobody gets hurt and the pages of the book: the lullaby, Little Pip's creeping game and the garden next door.
 const Hard = {
-  gone: null, DEADLY: { moth: 'in The Moth in the Dark', tanks: 'in The Iron Ring', flip: 'inside the arcade game', party: 'fighting the Gap' }, // the story levels that end a run
+  gone: null, DEADLY: { moth: 'fighting the Narrator', tanks: 'fighting the Narrator', flip: 'fighting the Narrator', party: 'fighting the Gap' }, // the story levels that end a run
+  // The pages of the book are only imagination, so they are safe. The same games in the middle of the Narrator's fight are not.
+  level: M => PAGE_ORDER.includes(M.id) && !M.o.boss ? '' : Hard.DEADLY[M.id],
   // Called when the hero falls or runs out of hearts. True means the run is over and nobody gets back up.
   over(where) {
     if (!S.hard || Dream.on || !where) return false; if (this.gone === S) return true;

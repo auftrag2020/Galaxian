@@ -7,6 +7,7 @@ Every update from version 1.5 on is written down here, newest first. The game sh
 - The moth page in Chapter 3: if you fall off a platform, an angel catches you and brings you back. It costs no heart.
 - If you fall twice from the same place, the angel carries you to the next platform.
 - The word BOUNCE always throws you up high now, without holding the jump button, and Wren tells you how it works.
+- In hardcore mode the pages of the book are safe now, because they are only imagination. The last one with the Narrator is not.
 
 ## 3.0: Better graphics (26 December 2026)
 
