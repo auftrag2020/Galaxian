@@ -3,7 +3,9 @@
 // A film of 33 seconds, opened from the title screen. It was rendered from the game itself with better light, and it
 // has its own song. There are two versions: 4K at 120 pictures a second for phones that can play it, and a smaller one
 // for all the others. If the big one stutters, the small one takes over at the same second.
-const FILMS = { big: ['trailer/trailer-4k120.webm', '4K, 120 fps'], small: ['trailer/trailer-1080p60.webm', '1080p, 60 fps'] };
+const FILMS = { big: ['trailer/trailer-4k120.webm', 'Quality: 4K'], small: ['trailer/trailer-1080p60.webm', 'Quality: 1080p'] };
+// The 4K film as an MP4 file. The phone's browser downloads it, so that the app needs no rights for that.
+const FILM_FILE = 'https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight-Trailer-4K-120fps.mp4';
 const Trailer = {
   on: false, kind: '', chosen: false,
   // Asks the phone if it can show the big film without stuttering.
@@ -12,9 +14,9 @@ const Trailer = {
   },
   async open() {
     if (this.on) return; this.on = true; this.chosen = false; Snd.sleep(true); const o = this.o = el('div'); o.id = 'trailer'; const v = this.v = el('video'); v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.muted = !Opt.sound && !Opt.music;
-    this.q = btn('', () => { this.chosen = true; this.use(this.kind === 'big' ? 'small' : 'big'); }, 'quality'); this.wait = el('p', '', 'Loading'); o.append(v, this.wait, this.q, btn('Close', () => this.close(), 'shut'));
+    this.q = btn('', () => { this.chosen = true; this.use(this.kind === 'big' ? 'small' : 'big'); }, 'quality'); this.wait = el('p', '', 'Loading'); const get = el('a', 'get', 'Download 4K, 120 fps'); get.href = FILM_FILE; get.target = '_blank'; get.rel = 'noopener'; o.append(v, this.wait, get, this.q, btn('Close', () => this.close(), 'shut'));
     v.onplaying = () => { this.wait.hidden = true; }; v.onwaiting = () => { this.wait.hidden = false; }; v.onended = () => this.close(); v.onerror = () => { if (this.kind === 'big') this.use('small'); else { this.close(); UI.toast('This phone cannot play the trailer.'); } };
-    o.onclick = e => { if (e.target.closest('button')) return; o.classList.toggle('bare'); }; document.body.append(o); const k = await this.best(); if (this.o !== o) return; this.use(k); this.eye = setInterval(() => this.look(), 500); setTimeout(() => o.classList.add('bare'), 3500);
+    o.onclick = e => { if (e.target.closest('button, a')) return; o.classList.toggle('bare'); }; document.body.append(o); const k = await this.best(); if (this.o !== o) return; this.use(k); this.eye = setInterval(() => this.look(), 500); setTimeout(() => o.classList.add('bare'), 3500);
   },
   use(k) { const v = this.v, at = v.currentTime || 0; this.kind = k; this.q.textContent = FILMS[k][1]; this.wait.hidden = false; v.src = FILMS[k][0]; if (at) v.currentTime = at; this.play(); this.seen = null; },
   play() { const go = this.v.play(); if (go) go.catch(() => { /* stopped by closing or changing the film */ }); },
