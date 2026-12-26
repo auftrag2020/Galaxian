@@ -63,7 +63,7 @@ Chapter 2 starts once the sun is whole again. Saves that finished version 1.0 ca
 
 | Page | What it is |
 | --- | --- |
-| The Moth in the Dark | A side-scroller with Cinder from Emberwing. The words the narrator writes are solid, and some do what they say |
+| The Moth in the Dark | A side-scroller with Cinder from Emberwing. The words the narrator writes are solid, and some do what they say. Falling costs nothing, because an angel carries you back |
 | The Iron Ring | A tank battle like Iron Circle, where the rules keep changing |
 | The Hotel of Monsters | A hotel like Lucky Lodge. The guests are the bosses you have beaten |
 | The Blank Page | Only text, and choices |

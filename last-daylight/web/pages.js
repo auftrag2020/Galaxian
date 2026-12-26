@@ -13,7 +13,7 @@ const wordMesh = (t, u, c, d = 1.6, o) => { if (!o || !o.glow) return mk(wordPar
 const wordW = (t, u) => (t.length * 6 - 1) * u;
 
 const PAGES = {
-  moth:  { name: 'The Moth in the Dark', sub: 'A side-scroller', song: 'moth', how: 'Run with the stick. ↑ jumps, and jumps again in the air. The weapon button swings. Hold down and swing in the air to bounce.', gift: ['match'] },
+  moth:  { name: 'The Moth in the Dark', sub: 'A side-scroller', song: 'moth', how: 'Run with the stick. ↑ jumps, and jumps again in the air. The weapon button swings. Hold down and swing in the air to bounce. If you fall off, an angel catches you.', gift: ['match'] },
   tanks: { name: 'The Iron Ring', sub: 'A tank battle', song: 'tank', how: 'Drive with the stick. Hold the weapon button to fire: the turret finds its own target. ↻ is a boost. Stay inside the ring.', gift: ['tankhelm', 'tankplate'] },
   lodge: { name: 'The Hotel of Monsters', sub: 'A hotel, with guests you may remember', song: 'lodge', how: 'Tap a thing on the desk, then tap the guest who wants it. Do not let them wait too long.', gift: ['roomkey'] },
   blank: { name: 'The Blank Page', sub: 'There are no pictures on this one', song: 'blank', how: 'Read, and choose what to do.', gift: ['pencil'] },
@@ -60,6 +60,10 @@ const THING_IDS = Object.keys(THINGS);
 
 // ======== Page one: Emberwing's kind of game, on a page where the words are solid ========
 const flat = p => p.map(q => [q[0], q[1], q[2], q[3], { ...(q[4] || {}), glow: true }]);
+function angelModel() {
+  const w = '#fff6e0', root = grp(null), r = { root }; root.add(mk(flat([['cone', [0.42, 1.05, 8], [0, 0, 0], w], ['ball', [0.26, 1], [0, 0.72, 0], '#ffd9b0'], ['ball', [0.28, 1], [0, 0.8, -0.06], '#ffd76a'], ['ball', [0.04, 0], [0.09, 0.72, 0.25], '#2a1a2e'], ['ball', [0.04, 0], [-0.09, 0.72, 0.25], '#2a1a2e'], ['tor', [0.26, 0.04, 16], [0, 1.18, 0], '#ffe27a', { r: [Math.PI / 2, 0, 0] }], ['cyl', [0.05, 0.05, 0.6, 5], [0.3, -0.12, 0.1], '#ffd9b0', { r: [0, 0, 0.35] }], ['cyl', [0.05, 0.05, 0.6, 5], [-0.3, -0.12, 0.1], '#ffd9b0', { r: [0, 0, -0.35] }]])));
+  r.wings = [1, -1].map(s => { const g = grp(root, s * 0.12, 0.3, -0.2); g.add(mk(flat([['ball', [0.5, 1], [s * 0.55, 0.22, 0], '#ffffff', { s: [1.15, 0.6, 0.14], r: [0, 0, s * 0.5] }], ['ball', [0.36, 1], [s * 0.5, -0.12, 0], '#e8e4ff', { s: [1.15, 0.5, 0.14], r: [0, 0, s * 0.1] }]]))); return g; }); r.glow = glowSprite('#fff0c0', 5, 0.6); root.add(r.glow); return r;
+}
 STAGES.moth = {
   pad: 'moth', lives: true,
   init(M) {
@@ -68,7 +72,7 @@ STAGES.moth = {
     layer(-34, '#5e3a58', 34, 38, 1.8); layer(-20, '#40284a', 30, 28, 1.4); layer(-10, '#2c1b38', 26, 20, 0.9); M.moon = M.add(glowSprite('#ffb07a', 46, 0.55), 6, 8, -40);
     M.bits2 = M.add(mk(flat([...Array(120).keys()].map(i => ['box', [0.07, 0.07, 0.07], [R() * 170 - 10, R() * 14 - 3, R() * 8 - 7], '#ffd9a0']))));
     if (M.o.boss) this.quick(M); else this.level(M);
-    M.rig = mothModel(); M.rig.root.scale.setScalar(1.15); M.add(M.rig.root); M.p = { x: M.cp[0], y: M.cp[1], vx: 0, vy: 0, dir: 1, jumps: 0, coy: 0, atk: 0, inv: 0, ph: 0, land: 0 }; M.safe = [...M.cp]; M.cx = M.p.x; M.cy = 3; const g = M.halo = glowSprite('#ff9a4a', 9, 0.35); M.add(g);
+    M.rig = mothModel(); M.rig.root.scale.setScalar(1.15); M.add(M.rig.root); M.p = { x: M.cp[0], y: M.cp[1], vx: 0, vy: 0, dir: 1, jumps: 0, coy: 0, atk: 0, inv: 0, ph: 0, land: 0 }; M.safe = [...M.cp]; M.angel = angelModel(); M.angel.root.visible = false; M.add(M.angel.root); M.lift = null; M.last = null; M.slips = 0; M.cx = M.p.x; M.cy = 3; const g = M.halo = glowSprite('#ff9a4a', 9, 0.35); M.add(g);
   },
   block(M, x, y, w, h, o = {}) { // x is the left edge and y the top
     const parts = [['box', [w, h, 3], [w / 2, -h / 2, 0], '#1a1026'], ['box', [w + 0.06, 0.12, 3.06], [w / 2, -0.03, 0], '#c08a9a']], R = seeded(Math.floor(x * 7 + w)); for (let i = 0; i < w * 1.4; i++) { const q = R() * w, k = 0.2 + R() * 0.35; parts.push(['cone', [0.05, k, 3], [q, k / 2, 1.2 - R() * 1.6], '#3a2444', { r: [0, 0, R() - 0.5] }]); } const m = M.add(mk(flat(parts)), x, y, 0); const s = { x, y, w, h, m, ox: x, oy: y, ...o }; M.solids.push(s); return s;
@@ -86,25 +90,38 @@ STAGES.moth = {
     at(38, () => T('After that, the ground was perfectly safe.')); for (let i = 0; i < 7; i++) B(41 + i * 2, 0, 1.96, 1.2, { crumble: 1 }); this.spikes(M, 41, -5, 14); B(55, 0, 25); this.lamp(M, 57, 0);
     at(60, () => { T('Nothing at all fell from the sky.'); M.rain = { a: 61, b: 78, t: 0.4 }; }); this.foe(M, 'thorn', 71, 0); 
     B(80, 8.4, 6, 22); at(76.6, () => { M.rain = null; T('But the wall was far too high for a moth. So it gave up and went home. The end.'); T('Hang on. I can write too!', 'Wren'); M.later = { t: 4.2, fn: () => { W('UP', 77.6, 2.2); W('UP', 75, 4.4); W('UP', 77.6, 6.5); } }; }); this.lamp(M, 82.5, 8.4);
-    at(83, () => { T('That is cheating. Very well. Let us see how you like these.'); W('RIGHT', 89.5, 7.6, 'right'); W('BOUNCE', 101, 3.4, 'bounce'); W('GONE', 107, 8, 'gone'); W('GONE', 110.6, 8.6, 'gone'); W('DOWN', 114.8, 8.4, 'down'); }); this.spikes(M, 86, -3, 32); B(86, -3, 32, 8); this.foe(M, 'bat', 104.5, 9.4); B(118, 2, 40); this.lamp(M, 120.5, 2);
+    at(83, () => { T('That is cheating. Very well. Let us see how you like these.'); W('RIGHT', 89.5, 7.6, 'right'); W('BOUNCE', 101, 3.4, 'bounce'); W('GONE', 107, 8, 'gone'); W('GONE', 110.6, 8.6, 'gone'); W('DOWN', 114.8, 8.4, 'down'); }); at(90, () => T('BOUNCE throws you up really high! Then jump once more in the air.', 'Wren')); this.spikes(M, 86, -3, 32); B(86, -3, 32, 8); this.foe(M, 'bat', 104.5, 9.4); B(118, 2, 40); this.lamp(M, 120.5, 2);
     at(127, () => { T('Then came a terrible MONSTER.'); T('I am not going to describe it. I am tired. Use your imagination.'); M.wall = 124; this.monster(M, 'MONSTER', 141, 2); Snd.play('roar'); Snd.music('boss'); }); B(152, 14, 10, 30);
   },
   quick(M) { M.cp = [2, 0]; this.block(M, -14, 9, 12, 22); this.block(M, -2, 0, 24, 12); this.block(M, 22, 9, 10, 22); this.monster(M, 'ENDING', 15, 0); M.wall = -1.5; },
   monster(M, text, x, y) { const u = 0.3; M.letters = [...text].map((c, i) => { const m = M.add(new THREE.Group(), x + i * 1.75, y); m.add(wordMesh(c, u, '#ffd98a', 3, { glow: true })); const e = mk(flat([['ball', [0.13, 0], [0.18, 0.3, 0.5], '#ff4632'], ['ball', [0.13, 0], [-0.18, 0.3, 0.5], '#ff4632']])); m.add(e); return { kind: 'letter', m, x: x + i * 1.75, y, hy: y, vx: 0, vy: 0, t: i * 0.13, hp: 3, r: 0.75, i, cd: 1 + i * 0.13 }; }); M.foes.push(...M.letters); },
-  retry(M) { const p = M.p; p.x = M.cp[0]; p.y = M.cp[1]; p.vx = p.vy = 0; p.inv = 2; M.falls.forEach(f => f.m.removeFromParent()); M.falls = []; for (const s of M.solids) if (s.gone) { s.gone = false; s.m.visible = true; s.t = 0; s.y = s.oy; s.m.position.y = s.oy + (s.dy || 0); } if (M.letters) M.letters.forEach((l, i) => { if (l.hp > 0) { l.x = p.x + 14 + i * 1.75; l.y = l.hy; } }); Tell.now(pick(['And that was that. Except that it was not, because the moth got up again.', 'The moth fell over. We do not talk about it.', 'Oh dear. Shall we say that bit did not happen?'])); },
+  // Falling costs nothing: an angel carries the moth back to the last thing it stood on. After a second fall from the same place
+  // she carries it on to the next one, so nobody gets stuck here.
+  rescue(M) {
+    const p = M.p, last = M.last; if (M.lift) return; M.slips++; const next = M.slips > 1 && last && M.solids.filter(s => !s.crumble && s.y > -2 && s.ox > last.ox + 0.5).sort((a, b) => a.ox - b.ox)[0], to = next || last;
+    M.lift = { t: 0, x: p.x, y: p.y, to, at: [...M.safe] }; p.atk = 0; p.vx = p.vy = 0; p.air = true; Snd.play('light'); M.burst(p.x, p.y + 0.8, 0, ['#fff6e0', '#ffe27a'], 16, 5, 0.16);
+    if (!M.met) { M.met = 1; Tell.now('And then an angel caught it. I did NOT write that.'); Tell.say('No. I did!', 'Wren'); } else if (next && !M.met2) { M.met2 = 1; Tell.now('The angel carried it to the next bit. This is not how books work.'); }
+  },
+  carry(M, dt) {
+    const p = M.p, L = M.lift, s = L.to; L.t += dt; if (s && s.gone) { s.gone = false; s.m.visible = true; } if (s && s.does === 'gone') s.t = 0;
+    const k = ease(Math.min(1, L.t / 1.3)), x = !s ? L.at[0] : s.word ? s.x + s.w / 2 : clamp(L.x, s.x + 1.2, s.x + s.w - 1.2), y = s ? s.y : L.at[1]; p.x = lerp(L.x, x, k); p.y = lerp(L.y, y + 0.4, k) + Math.sin(k * Math.PI) * 2.2; if (Math.abs(x - L.x) > 0.3) p.dir = Math.sign(x - L.x); p.inv = Math.max(p.inv, 1.26); p.ph = 0;
+    if (L.t >= 1.3) { M.lift = null; M.bye = 0.001; p.vx = p.vy = 0; p.jumps = 1; Input.hit('jump'); }
+  },
+  retry(M) { M.last = null; M.slips = 0; const p = M.p; p.x = M.cp[0]; p.y = M.cp[1]; p.vx = p.vy = 0; p.inv = 2; M.falls.forEach(f => f.m.removeFromParent()); M.falls = []; for (const s of M.solids) if (s.gone) { s.gone = false; s.m.visible = true; s.t = 0; s.y = s.oy; s.m.position.y = s.oy + (s.dy || 0); } if (M.letters) M.letters.forEach((l, i) => { if (l.hp > 0) { l.x = p.x + 14 + i * 1.75; l.y = l.hy; } }); Tell.now(pick(['And that was that. Except that it was not, because the moth got up again.', 'The moth fell over. We do not talk about it.', 'Oh dear. Shall we say that bit did not happen?'])); },
   hurt(M, from) { const p = M.p; if (p.inv > 0) return; p.inv = 1.3; p.vy = 8; p.vx = (from === undefined ? -p.dir : p.x > from ? 1 : -1) * 9; p.stun = 0.25; M.burst(p.x, p.y + 0.7, 0.5, ['#ff7d5a', '#ffe9c4'], 10, 6, 0.16); M.hurt(); },
   step(M, dt) {
     const p = M.p, mx = stickX(), K = Input; p.t = (p.t || 0) + dt; for (const k of ['inv', 'coy', 'land', 'stun']) if (p[k] > 0) p[k] -= dt; if (M.later) { M.later.t -= dt; if (M.later.t <= 0) { const f = M.later.fn; M.later = null; f(); } }
     for (const t of M.trig) if (!t.done && p.x > t.x) { t.done = true; t.fn(); }
+    if (M.lift) { this.carry(M, dt); for (const s of M.solids) this.behave(M, s, dt); return; }
     // running and jumping
     if (!(p.stun > 0)) { p.vx = damp(p.vx, Math.abs(mx) > 0.15 ? Math.sign(mx) * Math.min(1, Math.abs(mx) * 1.3) * 7.6 : 0, p.air ? 7 : 16, dt); if (Math.abs(mx) > 0.2 && !p.atk) p.dir = Math.sign(mx); }
     if (K.hit('jump')) { if (p.coy > 0) { p.vy = 13.4; p.coy = 0; Snd.play('jump'); } else if (p.jumps > 0) { p.jumps--; p.vy = 12.2; Snd.play('roll'); M.burst(p.x, p.y + 0.2, 0, ['#ff9a3c', '#ffe9c4'], 6, 3, 0.12); } }
-    p.vy -= (p.vy > 0 && !K.held('jump') ? 58 : 34) * dt; p.vy = Math.max(p.vy, -19); const oy = p.y; p.x += p.vx * dt; if (M.wall !== undefined) p.x = Math.max(M.wall, p.x);
+    if (p.vy <= 0) p.boing = false; p.vy -= (p.vy > 0 && !p.boing && !K.held('jump') ? 58 : 34) * dt; p.vy = Math.max(p.vy, -19); const oy = p.y; p.x += p.vx * dt; if (M.wall !== undefined) p.x = Math.max(M.wall, p.x);
     const hw = 0.32; let on = null; for (const s of M.solids) if (!s.gone && !s.one && p.x + hw > s.x && p.x - hw < s.x + s.w && p.y < s.y - 0.12 && p.y + 1.2 > s.y - s.h) { p.x = p.x < s.x + s.w / 2 ? s.x - hw : s.x + s.w + hw; p.vx = 0; }
     p.y += p.vy * dt; if (p.vy <= 0) for (const s of M.solids) if (!s.gone && p.x + hw > s.x && p.x - hw < s.x + s.w && oy >= s.y - 0.2 - (s.vy || 0) * dt && p.y <= s.y + 0.02) { on = s; p.y = s.y; }
-    p.air = !on; if (on) { if (p.vy < -9) Snd.play('land'); p.vy = 0; p.coy = 0.1; p.jumps = 1; if (!on.word && !on.crumble && on.y > -2) M.safe = [clamp(p.x, on.x + 0.8, on.x + on.w - 0.8), on.y]; if (on.does === 'bounce') { p.vy = 20.5; p.air = true; Snd.play('bonk'); on.sq = 0.3; } on.on = true; if (on.vx) p.x += on.vx * dt; if (on.crumble && !on.t) on.t = 0.001; }
+    p.air = !on; if (on) { if (p.vy < -9) Snd.play('land'); p.vy = 0; p.coy = 0.1; p.jumps = 1; if (!on.word && !on.crumble && on.y > -2) M.safe = [clamp(p.x, on.x + 0.8, on.x + on.w - 0.8), on.y]; if (!on.crumble && on.y > -2) { if (M.last !== on) M.slips = 0; M.last = on; } if (on.does === 'bounce') { p.vy = 20.5; p.boing = true; p.air = true; Snd.play('bonk'); on.sq = 0.3; } on.on = true; if (on.vx) p.x += on.vx * dt; if (on.crumble && !on.t) on.t = 0.001; }
     for (const s of M.solids) this.behave(M, s, dt);
-    if (p.y < -9) { M.p.x = M.safe[0]; p.y = M.safe[1]; p.vx = p.vy = 0; p.inv = 0; this.hurt(M); p.vx = 0; } for (const h of M.haz) if (p.x > h.x && p.x < h.x + h.w && p.y < h.y && p.y > h.y - 1.4 && !(p.inv > 0.9)) { const s = M.safe; p.inv = 0; this.hurt(M); p.x = s[0]; p.y = s[1]; p.vx = 0; p.vy = 2; Snd.play('shatter'); }
+    if (p.y < -9) { this.rescue(M); return; } for (const h of M.haz) if (p.x > h.x && p.x < h.x + h.w && p.y < h.y && p.y > h.y - 1.4) { this.rescue(M); return; }
     // swinging the match
     if (p.atk) { p.atk += dt / 0.26; if (p.atk >= 1) p.atk = 0; } if (!p.atk && K.held('attack') && !(p.cd > 0)) { p.atk = 0.01; p.cd = 0.36; p.down = p.air && stickY() > 0.45; Snd.play('swing'); this.slash(M); } p.cd = (p.cd || 0) - dt;
     // lamps, creatures and falling words
@@ -139,6 +156,7 @@ STAGES.moth = {
   },
   anim(M, dt) {
     const p = M.p; p.ph += dt * Math.abs(p.vx) * 1.7; poseMoth(M.rig, { t: M.t, air: p.air, speed: Math.min(1, Math.abs(p.vx) / 7), phase: p.ph, atk: p.atk }); M.rig.root.position.set(p.x, p.y, 0); M.rig.root.rotation.y = damp(M.rig.root.rotation.y, p.dir * 1.05, 16, dt); M.rig.root.visible = !(p.inv > 0 && p.inv < 1.25 && Math.floor(M.t * 14) % 2 && !M.over); M.halo.position.set(p.x, p.y + 0.8, -0.8); M.moon.position.x = M.cx * 0.92 + 5;
+    const A = M.angel, a = A.root; a.visible = !!(M.lift || M.bye); if (M.lift) { M.bye = 0; a.position.set(p.x, p.y + 1.75, -0.15); a.scale.setScalar(Math.min(1, M.lift.t * 6)); } else if (M.bye) { M.bye += dt; a.position.y += dt * (2 + M.bye * 9); a.scale.setScalar(Math.max(0.01, 1 - M.bye)); if (M.bye > 1) M.bye = 0; } A.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(M.t * 13) * 0.4; });
     for (const f of M.fx) { f.t += dt * 6; f.m.material.opacity = 1 - f.t; f.m.position.x += p.vx * dt; f.m.position.y += p.vy * dt; if (f.t >= 1) { f.m.removeFromParent(); f.m.geometry.dispose(); } } M.fx = M.fx.filter(f => f.t < 1);
   },
   cam(M, c, dt) { const p = M.p; M.cx = damp(M.cx, p.x + p.dir * 1.6, 4, dt); M.cy = damp(M.cy, Math.max(2.6, p.y + 2.1), 4, dt); c.position.set(M.cx, M.cy + 0.5, 11.8); c.lookAt(M.cx, M.cy, 0); },

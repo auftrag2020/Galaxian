@@ -2,6 +2,12 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 3.1: The angel (26 December 2026)
+
+- The moth page in Chapter 3: if you fall off a platform, an angel catches you and brings you back. It costs no heart.
+- If you fall twice from the same place, the angel carries you to the next platform.
+- The word BOUNCE always throws you up high now, without holding the jump button, and Wren tells you how it works.
+
 ## 3.0: Better graphics (26 December 2026)
 
 - Everything is drawn in a new way: things that shine really glow, the sun sends out rays, corners get soft shadows, and edges are smoother.
