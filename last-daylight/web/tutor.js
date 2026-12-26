@@ -17,7 +17,7 @@ const Tutor = {
     { on: '#bars', name: 'Health, level and coins', text: 'Red is your health. The thin yellow line fills up until your next level. Your coins are below.' },
     { on: '#goal', name: 'What to do next', text: 'This line tells you where to go. The yellow diamond in the world points the way.' },
     { on: '#map', name: 'Map', text: 'You are the white arrow. The coloured dots are shops, people and enemies.' },
-    { on: '#bDiff', name: 'Difficulty', text: 'Too hard or too easy? Change it here at any time, even in a boss fight.' },
+    { on: '#bDiff', name: 'Difficulty', text: 'Too hard or too easy? Change it here at any time, even in a boss fight.', hard: 'This is a hardcore run: it stays on Extra Hard, and you have only one life.' },
     { on: '#bPause', name: 'Pause', text: 'Stops the game. Your gear, the settings and the secret codes are in here, and this tutorial too.', keys: 'P' },
     { on: '#bBack', sun: true, name: 'The sun: go back', text: 'It always brings you back one step: out of a shop, a menu, a story scene or a land. Its pieces show how much of the sun you found, and the small number is your level. Tap it!', keys: 'Esc', test: () => Tutor.used },
   ],
@@ -28,7 +28,7 @@ const Tutor = {
   end() { const d = this.done; this.stop(); G.near = null; Snd.play('level'); if (d) d(); },
   go(i) {
     if (i >= this.steps.length) { this.end(); return; } const s = this.steps[this.i = i], b = this.box; this.used = false; this.ok = 0; this.v = s.start ? s.start(G.hero) : null; this.fake = s.use ? { label: 'Try me', fn: () => { this.used = true; } } : null;
-    b.innerHTML = ''; b.className = s.left ? 'left' : ''; b.append(el('h2', '', s.name), el('p', '', s.text + (s.keys && matchMedia('(pointer: fine)').matches ? ` <b>${s.keys}</b>` : ''))); const row = el('div', 'row'); this.next = btn(i === this.steps.length - 1 ? 'Done' : 'Next', () => this.go(i + 1), 'main'); row.append(btn('Skip tutorial', () => this.end()), el('span', '', `${i + 1} of ${this.steps.length}`), this.next); b.append(row); this.place();
+    b.innerHTML = ''; b.className = s.left ? 'left' : ''; b.append(el('h2', '', s.name), el('p', '', (S.hard && s.hard || s.text) + (s.keys && matchMedia('(pointer: fine)').matches ? ` <b>${s.keys}</b>` : ''))); const row = el('div', 'row'); this.next = btn(i === this.steps.length - 1 ? 'Done' : 'Next', () => this.go(i + 1), 'main'); row.append(btn('Skip tutorial', () => this.end()), el('span', '', `${i + 1} of ${this.steps.length}`), this.next); b.append(row); this.place();
   },
   back() { if (this.steps[this.i].sun) this.used = true; else if (this.i) this.go(this.i - 1); else UI.toast('Back in the game, this is how you go one step back.'); },
   place() {

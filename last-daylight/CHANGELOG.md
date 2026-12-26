@@ -2,6 +2,15 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.9: Hardcore mode and other games (26 December 2026)
+
+- Hardcore mode: choose it when you start a new game. You have one life, and the difficulty is locked on Extra Hard. If you fall once, the whole run is deleted.
+- Dreams, the fair and the garden next door are safe in hardcore mode. The Long Night is not.
+- Shops and other lists stay where they are when you tap something.
+- Other games: a new page on the title screen where you can download our other four games.
+- Every ad in the Coin Shop ends with a button to download that game.
+- The achievement for wave 1000 is gone.
+
 ## 2.8: No more brightness slider (26 December 2026)
 
 - The brightness slider is gone again, and the game always has its normal brightness.
