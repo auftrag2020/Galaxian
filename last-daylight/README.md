@@ -181,7 +181,7 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 ## Trailer
 
-**Trailer** on the title screen (`web/trailer.js`, films in `web/trailer/`). It is 33 seconds long and rendered from the game, frame by frame. `tools/trailer/` has the scripts: `shots.js` has the camera work and the fights, `look.js` the better light, `music.py` the song.
+**Trailer** on the title screen (`web/trailer.js`, films in `web/trailer/`). It is 33 seconds long and rendered from the game, frame by frame. [Download it in 4K at 120 fps](https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight-Trailer-4K-120fps.mp4). `tools/trailer/` has the scripts: `shots.js` has the camera work and the fights, `look.js` the better light, `music.py` the song.
 
 ## Achievements
 

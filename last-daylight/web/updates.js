@@ -3,6 +3,10 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.6', date: '26 December 2026', name: 'The bright trailer', list: [
+    'The trailer is super bright now: every shot was filmed again with much more light and stronger colours.',
+    'You can download the trailer in 4K at 120 fps. Open the trailer and tap Download in the top left corner. The file opens in your browser and needs the internet.',
+  ] },
   { v: '2.5', date: '25 December 2026', name: 'The trailer', list: [
     'A trailer! Tap Trailer on the title screen to watch it: 33 seconds of boss fights with its own phonk song.',
     'It is filmed in real 4K at 120 fps, with better light and effects than the game itself. Phones that cannot play that get it in 1080p at 60 fps, and you can switch in the corner.',

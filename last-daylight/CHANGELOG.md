@@ -2,6 +2,11 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.6: The bright trailer (26 December 2026)
+
+- The trailer is super bright now: every shot was filmed again with much more light and stronger colours.
+- You can download the trailer in 4K at 120 fps. Open the trailer and tap Download in the top left corner. The file opens in your browser and needs the internet.
+
 ## 2.5: The trailer (25 December 2026)
 
 - A trailer! Tap Trailer on the title screen to watch it: 33 seconds of boss fights with its own phonk song.
