@@ -3,6 +3,10 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.5', date: '25 December 2026', name: 'The trailer', list: [
+    'A trailer! Tap Trailer on the title screen to watch it: 33 seconds of boss fights with its own phonk song.',
+    'It is filmed in real 4K at 120 fps, with better light and effects than the game itself. Phones that cannot play that get it in 1080p at 60 fps, and you can switch in the corner.',
+  ] },
   { v: '2.4', date: '25 December 2026', name: 'Achievements', list: [
     'Achievements! There are 13, for bosses, chapters, the side story, sun pieces, gear, gold medals, the Long Night and one secret code.',
     'The main menu has a new Achievements page. It shows what you have unlocked, what is still missing and how to get it.',
