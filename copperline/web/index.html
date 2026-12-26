@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Copperline</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="touch"></div>
+<div id="hud">
+  <div id="left"><canvas id="map" width="300" height="300"></canvas><div class="bar"><i id="hp"></i></div><div class="bar two"><i id="arm"></i></div><div class="bar three"><i id="stam"></i></div></div>
+  <div id="right"><div id="topr"><b id="money"></b><span id="clock"></span><button id="bPhone" data-k="phone" aria-label="Phone"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7zM9.500 5h5v11h-5z" fill-rule="evenodd"/></svg></button></div><div id="cashfx"></div><div id="stars"><i></i><i></i><i></i><i></i><i></i></div><button id="gun" data-k="next" aria-label="Change weapon"><svg viewBox="0 0 24 24"><path id="gunI"/></svg><span id="gunN"></span><b id="ammo"></b></button></div>
+  <div id="goal" hidden><span id="goalT"></span></div>
+  <div id="timer" hidden></div>
+  <div id="race" hidden><b id="raceP"></b><span id="raceC"></span></div>
+  <div id="meter" hidden><span id="meterN"></span><div><i id="meterB"></i></div></div>
+  <div id="grab" hidden><span>They are grabbing you. Move!</span><div><i id="grabB"></i></div></div>
+  <div id="arrow" hidden><svg viewBox="0 0 24 24"><path d="M12 21L4 9h16z"/></svg><span id="arrowD"></span></div>
+  <div id="cross" hidden></div><div id="from"></div>
+  <div id="where"></div>
+  <div id="dash" hidden><b id="kmh"></b><small>km/h</small><div><i id="carhp"></i></div><button id="alt" data-k="radio"></button></div>
+  <div id="tip" hidden></div>
+  <button id="ask" data-k="use" hidden></button>
+  <div id="stick"><i></i></div>
+  <div id="pad">
+    <button class="foot b1" data-k="fire" aria-label="Fight or fire"><svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" class="ln"/></svg></button>
+    <button class="foot b2" data-k="jump">Jump</button><button class="foot b3" data-k="reload">Load</button><button class="foot b5" data-k="sprint">Run</button>
+    <button class="car boat b1" data-k="gas">Gas</button><button class="car boat b2" data-k="brake">Brake</button><button class="car b3" data-k="hand">Hand</button><button class="car b5 nit" data-k="boost">Boost</button><button class="car boat b6" data-k="fire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" class="ln"/></svg></button><button class="car b7" data-k="horn">Horn</button>
+    <button class="heli b1" data-k="gas">Up</button><button class="heli b2" data-k="brake">Down</button>
+    <button class="foot car boat heli b4" id="bIn" data-k="enter" aria-label="Get in or out"><svg viewBox="0 0 24 24"><path d="M3 12l2-5c.4-1 1-1.500 2-1.500h10c1 0 1.600.5 2 1.500l2 5v7h-3v-2H6v2H3zM6 11h12l-1.200-3H7.200z" fill-rule="evenodd"/></svg></button>
+  </div>
+</div>
+<div id="toasts"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="say" hidden></div>
+<div id="big"></div>
+<div id="pain"></div>
+<div id="title" hidden><div id="logo"><h1>Copperline</h1><p>An open city, a bad debt and a fast car</p></div><div id="tbtn"></div></div>
+<div id="panel" hidden></div>
+<div id="fade"></div>
+<div id="turn">Turn your phone sideways to play</div>
+<div id="load"><h1>Copperline</h1><p>Building the city</p></div>
+<script src="lib/three.min.js"></script>
+<script src="util.js"></script>
+<script src="data.js"></script>
+<script src="gfx.js"></script>
+<script src="city.js"></script>
+<script src="blocks.js"></script>
+<script src="cars.js"></script>
+<script src="people.js"></script>
+<script src="fx.js"></script>
+<script src="audio.js"></script>
+<script src="input.js"></script>
+<script src="combat.js"></script>
+<script src="traffic.js"></script>
+<script src="police.js"></script>
+<script src="player.js"></script>
+<script src="game.js"></script>
+<script src="story.js"></script>
+<script src="hud.js"></script>
+<script src="menu.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
