@@ -2,9 +2,12 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
-## 3.2: No more bounty board (26 December 2026)
+## 3.2: A better waypoint (26 December 2026)
 
 - The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.
+- The yellow waypoint works properly now. It stays until you reach the place, it no longer slides away from it, and it turns into an arrow when you have to turn around.
+- The waypoint is on the map too.
+- When daylight is back in a land, the waypoint leads you to the nearest chest or cage, and then home.
 
 ## 3.1: The angel (26 December 2026)
 

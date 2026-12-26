@@ -15,7 +15,7 @@ const Tutor = {
     { on: '#bPotion', name: 'Potion', text: 'Heals you. The number shows how many you have left, and Pim sells more.', keys: 'Q' },
     { on: '#bUse', use: true, name: 'The yellow button', text: 'It only appears next to people, shops, chests and gates. Tap it to talk, buy or open.', keys: 'E', test: () => Tutor.used },
     { on: '#bars', name: 'Health, level and coins', text: 'Red is your health. The thin yellow line fills up until your next level. Your coins are below.' },
-    { on: '#goal', name: 'What to do next', text: 'This line tells you where to go. The yellow diamond in the world points the way.' },
+    { on: '#goal', name: 'What to do next', text: 'This line tells you where to go. The yellow diamond in the world and on the map shows the place. If it is an arrow, turn that way.' },
     { on: '#map', name: 'Map', text: 'You are the white arrow. The coloured dots are shops, people and enemies.' },
     { on: '#bDiff', name: 'Difficulty', text: 'Too hard or too easy? Change it here at any time, even in a boss fight.', hard: 'This is a hardcore run: it stays on Extra Hard, and you have only one life.' },
     { on: '#bPause', name: 'Pause', text: 'Stops the game. Your gear, the settings and the secret codes are in here, and this tutorial too.', keys: 'P' },
