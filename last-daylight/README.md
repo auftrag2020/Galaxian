@@ -119,7 +119,6 @@ The hedge is closed while the sun is out of order, from the start of Chapter 4's
 - **Armour:** 7 suits with helmets, and 4 shields. You see it on your hero before you buy. A matching helmet and suit give a set bonus.
 - **Charms and potions:** 7 charms with different effects, and the Charm Belt. Its four levels cost 800, 3,000, 12,000 and 40,000 coins and let you wear 2, 3, 4 and 5 charms at once (`BELT` in `web/data.js`).
 - **Upgrades:** weapons, armour and shields go up to +5, and up to +10 once Chapter 2 is finished. The first five cost about as much as the item, all ten about three times as much (`upCost` in `web/data.js`).
-- **Bounty board:** hunts for extra coins.
 - **The Long Night:** waves of enemies, once you have one piece of the sun. You choose the starting wave, from 1 to 1000, and the night ends after wave 1100. Every wave is stronger than the one before and pays more: about 550 coins for wave 20, 11,000 for wave 100 and 2,000,000 for wave 1000. Wave 1000 is meant to be practically impossible. The numbers are in `NIGHT` in `chapter3.js`.
 
 - **Nova's Workshop** (Chapter 2): 8 more weapons with 2 new classes (blaster and star disc), 3 suits with helmets, the Force Field, 3 charms, and upgrades for the street lamps that defend the town.

@@ -2,6 +2,10 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 3.2: No more bounty board (26 December 2026)
+
+- The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.
+
 ## 3.1: The angel (26 December 2026)
 
 - The moth page in Chapter 3: if you fall off a platform, an angel catches you and brings you back. It costs no heart.

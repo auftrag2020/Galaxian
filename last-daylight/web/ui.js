@@ -178,11 +178,6 @@ const UI = {
     const p = this.open('wide log'); this.head(p, 'Update log'); if (back) p.querySelector('.x').onclick = () => { Snd.play('ui'); back(); }; const b = el('div', 'scroll');
     for (const u of UPDATES) { b.append(el('h2', '', `${u.v}: ${u.name} <small>${u.date}</small>`)); const l = el('ul'); for (const t of u.list) l.append(el('li', '', t)); b.append(l); } p.append(b); Opt.log = UPDATES[0].v; saveNow();
   },
-  jobs() {
-    const p = this.open(); this.head(p, 'Bounty board'); const box = el('div', 'scroll'); p.append(box); const B = S.bounty;
-    if (B) { const done = B.have >= B.n, j = el('div', 'job'); j.append(el('div', '', `<h2>${FOES[B.kind].name} hunt</h2><p>${Math.min(B.have, B.n)} of ${B.n} beaten in ${REGIONS[B.land].name}</p>`)); j.append(done ? btn(`Collect ${B.coins}`, () => { S.coins += B.coins; S.bounty = null; S.offer = (S.offer || 0) + 1; Snd.play('buy'); saveNow(); this.jobs(); }, 'main') : btn('Give up', () => { S.bounty = null; this.jobs(); })); box.append(j); return; }
-    const lands = ALL_LANDS.filter(landOpen), R = seeded((S.offer || 0) * 31 + lands.length); for (let i = 0; i < 3; i++) { const land = lands[Math.floor(R() * lands.length)], g = REGIONS[land], kind = g.foes[Math.floor(R() * g.foes.length)], n = 5 + Math.floor(R() * 3) * 2, coins = Math.round(n * TIER[g.tier].coin * 1.5 / 5) * 5, j = el('div', 'job'); j.append(el('div', '', `<h2>${FOES[kind].name} hunt</h2><p>Beat ${n} in ${g.name}. Reward: ${coins} coins</p>`), btn('Take it', () => { S.bounty = { kind, land, n, have: 0, coins }; this.close(); this.toast(`Bounty taken: beat ${n} of these: ${FOES[kind].name}.`); }, 'main')); box.append(j); }
-  },
   // The save files, opened from the title screen. Deleting asks first, on the same button.
   files(full) {
     const p = this.open('wide files'); this.head(p, 'Save files'); p.querySelector('.purse').remove(); const box = el('div', 'scroll'); if (full) box.append(el('p', 'warn', `All ${FILES} save files are in use. Delete one to start a new game.`));

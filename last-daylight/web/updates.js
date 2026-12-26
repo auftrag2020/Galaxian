@@ -3,6 +3,9 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '3.2', date: '26 December 2026', name: 'No more bounty board', list: [
+    'The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.',
+  ] },
   { v: '3.1', date: '26 December 2026', name: 'The angel', list: [
     'The moth page in Chapter 3: if you fall off a platform, an angel catches you and brings you back. It costs no heart.',
     'If you fall twice from the same place, the angel carries you to the next platform.',
