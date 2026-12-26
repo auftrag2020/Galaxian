@@ -3,6 +3,9 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.8', date: '26 December 2026', name: 'No more brightness slider', list: [
+    'The brightness slider is gone again, and the game always has its normal brightness.',
+  ] },
   { v: '2.7', date: '26 December 2026', name: 'Helpers and brightness', list: [
     'More bosses call other enemies into the fight once they get angry: Old Mossback, Sahrak, Vulkar, the wide awake Mossback and the Gap. A light shows where the helpers come up.',
     'The Gold Commander and the Hive Queen call their helpers properly now. Before, enemies elsewhere in the land could stop them from doing it.',
