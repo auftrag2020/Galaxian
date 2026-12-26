@@ -63,7 +63,7 @@ const swayT = { value: 0 };
 const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 grassMat.onBeforeCompile = sh => {
   sh.uniforms.uT = swayT;
-  sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float sw = sin(uT * 1.8 + instanceMatrix[3][0] * 0.35 + instanceMatrix[3][2] * 0.22) * 0.18 * position.y;\n transformed.x += sw; transformed.z += sw * 0.6;\n#endif');
+  sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float sw = sin(uT * 1.8 + instanceMatrix[3][0] * 0.35 + instanceMatrix[3][2] * 0.22) * 0.18 * position.y;\n transformed.x += sw; transformed.z += sw * 0.6;\n#endif\n vColor.rgb *= mix(0.7, 1.2, clamp(position.y * 1.6, 0., 1.));');
 };
 
 // The sun hangs in every sky. It is broken into four pieces that light up as you win them back.
@@ -101,7 +101,7 @@ class World {
     if (id === 'town') this.flat = [[0, 0, 40]]; if (id === 'arena' || id === 'lastpage') this.flat = [[0, 0, 40]];
     const P = this.riftAt; this.paths = this.isLand ? [[this.spawn, P[0]], [this.spawn, P[1]], [P[0], P[2]], [P[1], P[2]], [P[2], [0, -46]], [P[1], [0, -46]]] : id === 'town' ? [[[0, 40], [0, -30]], [[-14, 31], [14, 31]], [[-15, -6], [15, -6]], [[-15, 9], [15, 9]]] : [];
     this.level = g.edge === 'lava' ? -2.4 : id === 'meadow' || id === 'frost' ? -2.9 : -99;
-    this.buildTerrain(); this.buildSky(); this.buildDecor();
+    this.buildTerrain(); this.buildSky(); this.buildWater(); this.buildDecor(); Gfx.grass(this); Gfx.float(this); Gfx.dress(this);
   }
   pathDist(x, z) {
     let d = 1e9; for (const [a, b] of this.paths) { const vx = b[0] - a[0], vz = b[1] - a[1], k = clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1); d = Math.min(d, dist2(x, z, a[0] + vx * k, a[1] + vz * k)); }
@@ -118,7 +118,7 @@ class World {
   }
   buildTerrain() {
     const N = 120, g = this.g, half = this.R + 40, cs = half * 2 / N, H = new Float32Array((N + 1) * (N + 1)); this.N = N; this.half = half; this.cs = cs; this.H = H;
-    const pos = new Float32Array((N + 1) * (N + 1) * 3), col = new Float32Array(pos.length), c = new THREE.Color(), cA = new THREE.Color(g.ground[0]), cB = new THREE.Color(g.ground[1]), cP = new THREE.Color(g.ground[2]), cR = new THREE.Color(g.ground[3]);
+    const pos = new Float32Array((N + 1) * (N + 1) * 3), col = new Float32Array(pos.length), tint = new Uint8Array((N + 1) * (N + 1) * 4), lush = LUSH[this.id] || 0, c = new THREE.Color(), cA = new THREE.Color(g.ground[0]), cB = new THREE.Color(g.ground[1]), cP = new THREE.Color(g.ground[2]), cR = new THREE.Color(g.ground[3]);
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) H[j * (N + 1) + i] = this.rawHeight(-half + i * cs, -half + j * cs);
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = j * (N + 1) + i, x = -half + i * cs, z = -half + j * cs, h = H[k];
@@ -133,17 +133,15 @@ class World {
       if (this.level > -50 && h < this.level + 1) c.lerp(_c.set(g.edge === 'lava' ? '#ff8a3c' : '#d8c48a'), g.edge === 'lava' ? step01(this.level + 1, this.level, h) * 0.8 : 0.5);
       if (g.pixel && (Math.floor(i / 2) + Math.floor(j / 2)) % 2) c.offsetHSL(0.012, 0, 0.035);
       c.offsetHSL(0, 0, (hash2(i, j, 5) - 0.5) * 0.035);
+      { const pd = this.pathDist(x, z), off = this.id === 'town' && (Math.hypot(x, z) < 10 || (z > 25 && Math.abs(x) < 21)) || (this.arena && dist2(x, z, this.arena.x, this.arena.z) < this.arena.r + 1) || h < this.level + 0.5; tint[k * 4] = Math.sqrt(clamp(c.r, 0, 1)) * 255; tint[k * 4 + 1] = Math.sqrt(clamp(c.g, 0, 1)) * 255; tint[k * 4 + 2] = Math.sqrt(clamp(c.b, 0, 1)) * 255; tint[k * 4 + 3] = off ? 0 : 255 * lush * step01(2.2, 4.4, pd) * step01(3.4, 1.8, sl); }
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
     const idx = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; if (g.edge === 'void' && Math.hypot(pos[a * 3], pos[a * 3 + 2]) > this.R + 17) continue; idx.push(a, d, b, b, d, e); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; this.scene.add(mesh); this.own.push(geo, mat);
-    if (this.level > -50) {
-      const lava = g.edge === 'lava', wg = new THREE.CircleGeometry(half * 1.6, 40), wm = lava ? new THREE.MeshBasicMaterial({ color: '#ff6a24' }) : new THREE.MeshLambertMaterial({ color: this.id === 'frost' ? '#a8dcf4' : '#4a8fc0', transparent: true, opacity: 0.82 });
-      const w = new THREE.Mesh(wg, wm); w.rotation.x = -Math.PI / 2; w.position.y = this.level; w.receiveShadow = !lava; this.scene.add(w); this.own.push(wg, wm); this.water = w;
-    }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; this.scene.add(mesh); this.own.push(geo, mat); Gfx.ground(mat); Gfx.maps(this, H, tint);
     if (g.edge === 'void') { const u = mk([['cone', [this.R + 14, 60, 11], [0, -38, 0], '#3a3358', { r: [Math.PI, 0, 0] }]]); u.castShadow = false; this.scene.add(u); }
   }
+  buildWater() { if (this.level < -50) return; const wg = new THREE.CircleGeometry(this.half * 1.6, 40), wm = Gfx.water(this), w = this.water = new THREE.Mesh(wg, wm); w.rotation.x = -Math.PI / 2; w.position.y = this.level; this.scene.add(w); this.own.push(wg, wm); }
   height(x, z) {
     const N = this.N, fx = clamp((x + this.half) / this.cs, 0, N - 0.001), fz = clamp((z + this.half) / this.cs, 0, N - 0.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, H = this.H, k = j * (N + 1) + i;
     const b = H[k + 1], c = H[k + N + 1], h = u + v < 1 ? H[k] + u * (b - H[k]) + v * (c - H[k]) : H[k + N + 2] + (1 - u) * (c - H[k + N + 2]) + (1 - v) * (b - H[k + N + 2]);
@@ -154,13 +152,15 @@ class World {
     this.sunDir = new THREE.Vector3(this.id === 'town' ? 0.3 : 0.25, 0.5, -0.8).normalize();
     const lightDir = new THREE.Vector3(-0.55, 0.85, 0.35).normalize(); this.lightDir = lightDir;
     const geo = new THREE.SphereGeometry(480, 24, 16), mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 }, tear: { value: 0 }, t: { value: 0 } },
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 }, tear: { value: 0 }, t: { value: 0 }, cloud: { value: 1 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars,tear,t;
+      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars,tear,t,cloud;
+        ${NOISE}
         float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float y = n.y; vec3 c = mix(hor, top, smoothstep(0.05, 0.6, y)); c = mix(fogc, c, smoothstep(-0.02, 0.16, y));
           float s = max(0., dot(n, sun)); c += vec3(1.,.72,.38) * (pow(s, 24.) * .5 + pow(s, 5.) * .16) * glow;
           vec3 g = floor(n * 90.); float st = step(.9965, h(g)) * smoothstep(.1, .4, y) * stars; c += st * vec3(.9,.92,1.);
+          if (cloud > 0. && y > .015) { vec2 q = n.xz / (y + .16) * 1.5 + vec2(t * .012, t * .005); float f = ns(q) * .5 + ns(q * 2.1 + 5.) * .27 + ns(q * 4.3 + 9.) * .15 + ns(q * 8.7) * .08, m = smoothstep(.47, .72, f) * smoothstep(.015, .16, y); vec3 lit = mix(mix(hor, top, .35) * 1.18 + .04, vec3(1.02, 1., .97), glow * glow * .8); c = mix(c, mix(lit, lit * vec3(.72, .74, .84), smoothstep(.55, .95, f)) + vec3(1., .7, .4) * pow(s, 8.) * .25 * glow, m * mix(.5, .85, glow)); }
           if (tear > 0.) { vec3 q = floor(n * vec3(26., 40., 26.)); float a = h(q + floor(t * 5.)), b = h(q * .37 + 3.); float w = smoothstep(1. - tear * .75, 1., dot(n, normalize(vec3(-.45, .42, -.79))) * .5 + .5 + (b - .5) * .12); float on = step(.35, b) * w; c = mix(c, vec3(.03, .02, .1), w * .85); c = mix(c, a > .8 ? vec3(.36, .95, .88) : a > .62 ? vec3(1., .48, .85) : vec3(.12, .1, .3), on * .8); }
           gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
         }`.replace('gl_FragColor = vec4(c, 1.); #include', 'gl_FragColor = vec4(c, 1.);\n#include') });
@@ -177,8 +177,8 @@ class World {
     const g = this.g, mix = (p, out) => out.set(p[0]).lerp(_c.set(p[1]), k), u = this.sky.material.uniforms; this.light = k;
     mix(g.top, u.top.value); mix(g.hor, u.hor.value); mix(g.fog, u.fogc.value); this.scene.fog.color.copy(u.fogc.value); u.glow.value = 0.25 + k * 0.75; u.stars.value = 1 - k;
     this.scene.fog.near = lerp(26, 60, k);
-    mix(g.sun, this.dir.color); const p = lerp(g.power[0], g.power[1], k); this.dir.intensity = p * 0.95;
-    this.hemi.color.copy(u.top.value).lerp(_c.set('#ffffff'), 0.6); this.hemi.groundColor.copy(u.hor.value).lerp(_c.set(g.ground[0]), 0.4); this.hemi.intensity = lerp(2.9, 2.3, k) * (g.sky || 1); this.lamp.intensity = (1 - k) * 13; for (const s of this.glows) s.material.opacity = s.op * (1 - k * 0.8);
+    mix(g.sun, this.dir.color); const p = lerp(g.power[0], g.power[1], k); this.dir.intensity = p * (Opt.gfx > 0 ? 1.12 : 0.95);
+    this.hemi.color.copy(u.top.value).lerp(_c.set('#ffffff'), 0.6); this.hemi.groundColor.copy(u.hor.value).lerp(_c.set(g.ground[0]), 0.4); this.hemi.intensity = lerp(2.9, 2.3, k) * (g.sky || 1) * (Opt.gfx > 0 ? 0.86 : 1); this.lamp.intensity = (1 - k) * 13; for (const s of this.glows) s.material.opacity = s.op * (1 - k * 0.8);
   }
   glow(x, y, z, color, size, op) { const s = glowSprite(color, size, op); s.op = op; s.position.set(x, y, z); this.scene.add(s); this.glows.push(s); }
   addSolid(x, z, r) { this.cols.push([x, z, r]); }
@@ -229,7 +229,6 @@ class World {
     this.dir.target.position.copy(focus); this.dir.position.copy(focus).addScaledVector(this.lightDir, 55); this.dir.target.updateMatrixWorld();
     this.lamp.position.set(focus.x, focus.y + 2, focus.z);
     for (const s of this.spin) s[0].rotation.z += dt * s[1];
-    if (this.water && this.g.edge === 'lava') this.water.material.color.setHSL(0.05 + Math.sin(this.t * 0.8) * 0.012, 1, 0.55 + Math.sin(this.t * 1.7) * 0.04);
   }
   dispose() { for (const o of this.own) o.dispose(); this.dir.shadow.dispose && this.dir.shadow.dispose(); this.dir.dispose(); }
 }

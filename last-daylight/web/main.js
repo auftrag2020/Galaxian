@@ -4,10 +4,10 @@
 const G = {
   mode: 'title', world: null, hero: null, foes: [], spots: [], boss: null, near: null, goal: null, t: 0, yaw: Math.PI, pitch: 0.36, zoom: 8.4, shake: 0, hitStop: 0, camPos: new THREE.Vector3(), camLook: new THREE.Vector3(), previewSpin: 0, wrenAt: null, folk: [],
   init() {
-    const r = this.r = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.type = THREE.PCFShadowMap; this.cam = new THREE.PerspectiveCamera(56, 1, 0.1, 900); this.pr = Math.min(devicePixelRatio || 1, 1.75); this.quality();
+    const r = this.r = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.type = THREE.PCFShadowMap; this.cam = new THREE.PerspectiveCamera(56, 1, 0.1, 900); this.pr = this.sharp = Math.min(devicePixelRatio || 1, 1.75); Gfx.init(r); this.quality();
     this.wren = new THREE.Group(); this.wren.add(mk([['ball', [0.1, 1], [0, 0, 0], '#fff6cf', { glow: true }]]), glowSprite('#ffd98a', 0.95, 0.85)); this.wrenP = { x: 0, y: 2, z: 0 };
   },
-  quality() { this.r.shadowMap.enabled = Opt.high; if (this.world) { this.world.dir.castShadow = Opt.high; this.world.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } this.fit(); },
+  quality() { this.r.shadowMap.enabled = Opt.high; if (this.world) { Gfx.dress(this.world); this.world.dir.castShadow = Opt.high; this.world.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } this.fit(); },
   fit() { const pr = Opt.high ? this.pr : Math.min(this.pr, 1); this.r.setPixelRatio(pr); this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); },
   fade(text, fn) { const f = $('fade'); f.firstElementChild.textContent = text || ''; f.classList.remove('off'); this.mode = 'load'; setTimeout(() => { fn(); this.render(); setTimeout(() => f.classList.add('off'), 60); }, 380); },
   title(then) { saveNow(); this.fade('', () => { if (Mini.on) Mini.close(); const has = loadSave(); this.build('town'); this.mode = 'title'; document.body.classList.add('menu'); this.hero.rig.root.visible = false; Snd.music('title'); UI.titleScreen(has); if (then) then(); }); },
@@ -131,9 +131,9 @@ const G = {
     }
     if (this.shake > 0) { const s = this.shake * this.shake * 0.5; c.position.x += rnd(-s, s); c.position.y += rnd(-s, s); c.position.z += rnd(-s, s); } if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
   },
-  render() { if (Mini.on && this.mode !== 'load') this.r.render(Mini.scene, Mini.cam); else this.r.render(this.world.scene, this.cam); },
-  // Slow phones get a lower resolution first, then no shadows.
-  watch(dt) { if (dt > 0.25 || (this.mode !== 'play' && this.mode !== 'mini')) return; this.ft = damp(this.ft || dt, dt, 0.6, dt); this.slowT = this.ft > 1 / 34 ? (this.slowT || 0) + dt : 0; if (this.slowT > 3) { this.slowT = 0; if (this.pr > 0.85) { this.pr = Math.max(0.8, this.pr * 0.8); this.fit(); } else if (Opt.high) { Opt.high = false; this.quality(); } } },
+  render() { if (Mini.on && this.mode !== 'load') { Gfx.draw(Mini.scene, Mini.cam); return; } Gfx.before(this.world, this.cam, this.hero, this.world.t); Gfx.draw(this.world.scene, this.cam, this.world); },
+  // Slow phones get a lower resolution first, then a lower graphics level.
+  watch(dt) { if (dt > 0.25 || (this.mode !== 'play' && this.mode !== 'mini')) return; this.ft = damp(this.ft || dt, dt, 0.6, dt); this.slowT = this.ft > 1 / 34 ? (this.slowT || 0) + dt : 0; if (this.slowT > 3) { this.slowT = 0; if (this.pr > (Gfx.best() ? 1.15 : 0.85)) { this.pr = Math.max(Gfx.best() ? 1.1 : 0.8, this.pr * 0.8); this.fit(); } else if (Opt.gfx > 0) { Gfx.set(Opt.gfx - 1); saveNow(); UI.toast(`Graphics are now set to <b>${GFX_NAMES[Opt.gfx]}</b>, so the game runs smoothly.`); this.pr = Opt.gfx ? this.sharp : 1; this.quality(); } } },
 };
 // One step back, from anywhere: the sun in the corner, Esc and the phone's back button. False means there is nothing to go back to.
 function goBack() {
