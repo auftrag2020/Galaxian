@@ -83,7 +83,6 @@ function drawSun(shards) {
   c.restore(); sunTex.needsUpdate = true;
 }
 
-const skyLight = { value: 1 }; // the brightness setting (G.light), for the sky, which has no tone mapping
 class World {
   constructor(id) {
     const g = REGIONS[id]; this.id = id; this.g = g; this.R = g.R; this.t = 0; this.scene = new THREE.Scene();
@@ -155,15 +154,15 @@ class World {
     this.sunDir = new THREE.Vector3(this.id === 'town' ? 0.3 : 0.25, 0.5, -0.8).normalize();
     const lightDir = new THREE.Vector3(-0.55, 0.85, 0.35).normalize(); this.lightDir = lightDir;
     const geo = new THREE.SphereGeometry(480, 24, 16), mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 }, tear: { value: 0 }, t: { value: 0 }, light: skyLight },
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, sun: { value: this.sunDir }, glow: { value: 0 }, stars: { value: 0 }, tear: { value: 0 }, t: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars,tear,t,light;
+      fragmentShader: `varying vec3 d; uniform vec3 top,hor,fogc,sun; uniform float glow,stars,tear,t;
         float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float y = n.y; vec3 c = mix(hor, top, smoothstep(0.05, 0.6, y)); c = mix(fogc, c, smoothstep(-0.02, 0.16, y));
           float s = max(0., dot(n, sun)); c += vec3(1.,.72,.38) * (pow(s, 24.) * .5 + pow(s, 5.) * .16) * glow;
           vec3 g = floor(n * 90.); float st = step(.9965, h(g)) * smoothstep(.1, .4, y) * stars; c += st * vec3(.9,.92,1.);
           if (tear > 0.) { vec3 q = floor(n * vec3(26., 40., 26.)); float a = h(q + floor(t * 5.)), b = h(q * .37 + 3.); float w = smoothstep(1. - tear * .75, 1., dot(n, normalize(vec3(-.45, .42, -.79))) * .5 + .5 + (b - .5) * .12); float on = step(.35, b) * w; c = mix(c, vec3(.03, .02, .1), w * .85); c = mix(c, a > .8 ? vec3(.36, .95, .88) : a > .62 ? vec3(1., .48, .85) : vec3(.12, .1, .3), on * .8); }
-          c = 1. - pow(1. - clamp(c, 0., 1.), vec3(light)); gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
+          gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
         }`.replace('gl_FragColor = vec4(c, 1.); #include', 'gl_FragColor = vec4(c, 1.);\n#include') });
     this.sky = new THREE.Mesh(geo, mat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; sc.add(this.sky); this.own.push(geo, mat);
     if (!sunTex) drawSun(shardCount());

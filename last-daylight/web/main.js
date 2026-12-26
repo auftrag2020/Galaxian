@@ -130,9 +130,7 @@ const G = {
     }
     if (this.shake > 0) { const s = this.shake * this.shake * 0.5; c.position.x += rnd(-s, s); c.position.y += rnd(-s, s); c.position.z += rnd(-s, s); } if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
   },
-  // The brightness setting: 50 shows every scene as it was made, 100 has 3.4 times as much light, and 0 less than half.
-  light: () => Math.pow(Opt.bright > 50 ? 3.4 : 2.2, (Opt.bright - 50) / 50),
-  render() { const r = this.r, e = r.toneMappingExposure, k = this.light(); r.toneMappingExposure = e * k; skyLight.value = k; const back = k > 1 ? Tele.keepRed(k) : null; if (Mini.on && this.mode !== 'load') r.render(Mini.scene, Mini.cam); else r.render(this.world.scene, this.cam); r.toneMappingExposure = e; if (back) back(); },
+  render() { if (Mini.on && this.mode !== 'load') this.r.render(Mini.scene, Mini.cam); else this.r.render(this.world.scene, this.cam); },
   // Slow phones get a lower resolution first, then no shadows.
   watch(dt) { if (dt > 0.25 || (this.mode !== 'play' && this.mode !== 'mini')) return; this.ft = damp(this.ft || dt, dt, 0.6, dt); this.slowT = this.ft > 1 / 34 ? (this.slowT || 0) + dt : 0; if (this.slowT > 3) { this.slowT = 0; if (this.pr > 0.85) { this.pr = Math.max(0.8, this.pr * 0.8); this.fit(); } else if (Opt.high) { Opt.high = false; this.quality(); } } },
 };

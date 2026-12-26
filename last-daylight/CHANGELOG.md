@@ -2,6 +2,10 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.8: No more brightness slider (26 December 2026)
+
+- The brightness slider is gone again, and the game always has its normal brightness.
+
 ## 2.7: Helpers and brightness (26 December 2026)
 
 - More bosses call other enemies into the fight once they get angry: Old Mossback, Sahrak, Vulkar, the wide awake Mossback and the Gap. A light shows where the helpers come up.

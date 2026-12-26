@@ -57,12 +57,6 @@ const Fx = {
 // ---- Warnings on the ground: red shapes that show where a hit is about to land ----
 const Tele = {
   list: [],
-  // With the brightness setting turned up (k above 1), the danger zones would get pale on the bright ground. This makes them darker and
-  // stronger for one picture, and returns the function that undoes it.
-  keepRed(k) {
-    const was = this.list.map(t => { const m = t.m.material, o = m.opacity, c = m.color.clone(); m.color.multiplyScalar(1 / k); m.opacity = Math.min(0.92, o * (1 + (k - 1) * 0.45)); return [m, c, o]; });
-    return () => { for (const [m, c, o] of was) { m.color.copy(c); m.opacity = o; } };
-  },
   make(verts, idx, cols, color) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cols), 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false })); m.renderOrder = 3; G.world.scene.add(m); return m;
