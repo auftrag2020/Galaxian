@@ -4,6 +4,8 @@
 //
 // Every picture is a JPEG named by its place in the film (120 per second), so shots can be rendered side by side and a
 // stopped render goes on where it was. EVERY=10 renders only every tenth picture, for a quick look.
+// The trailer was made with the graphics of version 2.9. From 3.0 on the game has its own glow and edge light (gfx.js), so
+// film from a checkout of 2.9 to get the same look.
 // Needs playwright and three.full.js, the complete three.js r188 as one classic script:
 //   echo "export * from 'three'" > e.js && npx esbuild e.js --bundle --minify --format=iife --global-name=THREE --outfile=three.full.js
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');

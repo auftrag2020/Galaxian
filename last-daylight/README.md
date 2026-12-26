@@ -163,7 +163,7 @@ Tap the difficulty at the top right to change it at any time, even in a boss fig
 | Easy | 50% | 65% | 85% | none |
 | Highkey Easy | 25% | 42% | 72% | none, and you heal all the time |
 
-If the game is slow on your phone, it lowers the resolution by itself. You can also set **Graphics** to Fast in the pause menu.
+If the game is slow on your phone, it lowers the resolution and then the graphics level by itself. You can also set **Graphics** to Beautiful, High or Fast in the pause menu.
 
 ## Build the APK yourself
 
@@ -229,7 +229,7 @@ The yellow lines on the title screen are in `web/splash.js`. Add new ones to the
 
 ## Layout
 
-- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `garden.js` the lawn battles and scenes of the garden side story; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
+- `web/` holds the game. `data.js` has every item, land, enemy and number to rebalance; `models.js` the characters and their movement; `gfx.js` the graphics levels, grass, water, glow and colours; `world.js` the terrain, sky and plants; `actors.js` the hero, enemies and effects; `bosses.js` the boss attacks; `story.js` the scenes and dialogue; `chapter2.js` the attacks on the town, your allies and the scenes of Chapter 2; `minigames.js` the four fair games; `pages.js` the games inside the big book; `chapter3.js` the Narrator, the scenes of Chapter 3 and the Long Night; `chapter4.js` the heat, the lullaby, the fight where you are the boss and the scenes of Chapter 4; `chapter5.js` the three games, the last boss attack, the evenings and the scenes of Chapter 5; `garden.js` the lawn battles and scenes of the garden side story; `sprites.js` the Nebula Swarm sprites; `ui.js` the shops, menus and touch controls; `main.js` the camera, quests and game loop; `audio.js` the music and sounds.
 - `web/lib/three.min.js` is three.js 0.188 (MIT licence), cut down to the parts the game uses. To rebuild it, run `npm i three@0.188 esbuild` in an empty folder, copy `tools/three-entry.mjs` there, then run `npx esbuild three-entry.mjs --bundle --minify --format=iife --global-name=THREE --target=es2019,chrome70 --outfile=three.min.js`.
 - `app/` holds the Android WebView wrapper.
 - `download/` holds the ready-to-install APK.

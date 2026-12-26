@@ -2,6 +2,13 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 3.0: Better graphics (26 December 2026)
+
+- Everything is drawn in a new way: things that shine really glow, the sun sends out rays, corners get soft shadows, and edges are smoother.
+- Thick grass that moves in the wind and bends when you walk through it, and ground that is no longer one flat colour.
+- Clouds, water with waves and foam, ice with cracks and lava that flows. Pollen, snow or sparks float in the air.
+- Graphics in the pause menu now has three levels: Beautiful, High and Fast. If your phone is too slow for one, the game picks the next one by itself.
+
 ## 2.9: Hardcore mode and other games (26 December 2026)
 
 - Hardcore mode: choose it when you start a new game. You have one life, and the difficulty is locked on Extra Hard. If you fall once, the whole run is deleted.
