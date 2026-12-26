@@ -314,7 +314,7 @@ class Foe {
   die() {
     this.dead = 0.001; this.interrupt(); Snd.play('kill'); const f = this.f, T = TIER[this.tier]; Fx.burst(this.x, this.y + this.aimY(), this.z, ['#ffe27a', f.col[1], '#fff6cf'], 20, 6, 0.2, 0.8);
     Drops.coins(this.x, this.z, (this.purse || T.coin * f.hp) * rnd(0.8, 1.25) * (1 + wears('luckycoin') * 0.5 + wears('magnet') * 0.4 + wears('medal') * 0.25) * (this.group === 'siege' ? 0.6 : 1)); if (Math.random() < (S.hp < G.hero.stats().hp * 0.4 ? 0.3 : 0.1)) Drops.add(this.x, this.z, 'heart', 1);
-    if (wears('wolffang')) G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]); G.onKill(this);
+    if (wears('wolffang')) G.hero.heal(G.hero.stats().hp * 0.04); G.gainXp(f.xp * [0.8, 1, 2, 3.6, 5.6, 8, 11, 14.5, 18.5, 24, 31][this.tier]);
   }
   // Where the creature wants to go, with a little push away from its friends.
   walk(tx, tz, sp, dt) { const a = Math.atan2(tx - this.x, tz - this.z); this.yaw = turn(this.yaw, a, dt * 8); let vx = Math.sin(this.yaw) * sp, vz = Math.cos(this.yaw) * sp; for (const f of G.foes) if (f !== this && !f.dead && f.solid) { const d = dist2(f.x, f.z, this.x, this.z), m = f.r + this.r + 0.5; if (d < m && d > 0.01) { vx += (this.x - f.x) / d * 3; vz += (this.z - f.z) / d * 3; } } this.x += vx * dt; this.z += vz * dt; this.move = damp(this.move, sp > 0.2 ? Math.min(1, sp / this.f.spd) : 0, 10, dt); }

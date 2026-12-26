@@ -3,6 +3,12 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '3.2', date: '26 December 2026', name: 'A better waypoint', list: [
+    'The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.',
+    'The yellow waypoint works properly now. It stays until you reach the place, it no longer slides away from it, and it turns into an arrow when you have to turn around.',
+    'The waypoint is on the map too.',
+    'When daylight is back in a land, the waypoint leads you to the nearest chest or cage, and then home.',
+  ] },
   { v: '3.1', date: '26 December 2026', name: 'The angel', list: [
     'The moth page in Chapter 3: if you fall off a platform, an angel catches you and brings you back. It costs no heart.',
     'If you fall twice from the same place, the angel carries you to the next platform.',
