@@ -21,12 +21,13 @@ class Boss extends Foe {
     if (this.wait > 0) { this.wait -= dt; return; }
     for (let guard = 0; guard < 8; guard++) { if (this.until) { if (!this.until(dt)) return; this.until = null; } const s = this.script.next(); if (s.done) { this.script = null; this.wait = 0; return; } if (typeof s.value === 'number') { this.wait = s.value; return; } this.until = s.value; }
   }
-  moves() { const p = this.phaseNo; if (this.info.moves) return this.info.moves.slice(0, p).flat(); return { mossback: ['stomp', 'boulders', 'swipe', ...(p > 1 ? ['charge', 'stomp'] : ['swipe'])], worm: ['erupt', 'erupt', 'spit'], queen: ['spears', 'blink', 'bloom', ...(p > 1 ? ['pinwheel', 'icefall'] : [])], titan: ['hammer', 'sweep', 'meteors', ...(p > 1 ? ['cracks', 'charge'] : [])], king: ['combo', 'dashcut', 'combo', ...(p > 1 ? ['stars', 'nova'] : []), ...(p > 2 ? ['crossing'] : [])] }[this.id2]; }
+  moves() { const m = this.ownMoves(); if (!this.info.calls || this.phaseNo < 2) return m; return this.t > this.nextCall + 8 && !this.around() ? ['helpers'] : [...m, 'helpers']; }
+  ownMoves() { const p = this.phaseNo; if (this.info.moves) return this.info.moves.slice(0, p).flat(); return { mossback: ['stomp', 'boulders', 'swipe', ...(p > 1 ? ['charge', 'stomp'] : ['swipe'])], worm: ['erupt', 'erupt', 'spit'], queen: ['spears', 'blink', 'bloom', ...(p > 1 ? ['pinwheel', 'icefall'] : [])], titan: ['hammer', 'sweep', 'meteors', ...(p > 1 ? ['cracks', 'charge'] : [])], king: ['combo', 'dashcut', 'combo', ...(p > 1 ? ['stars', 'nova'] : []), ...(p > 2 ? ['crossing'] : [])] }[this.id2]; }
   swingPose(cls, n, wind, extra = {}) { this.atk = { cls, n, t: 0, dur: wind / 0.4, k: 0, ...extra }; }
   approach(range, time) { let t = time; return dt => { t -= dt; if (this.far > range) this.walk(G.hero.x, G.hero.z, this.f.spd * (this.phaseNo > 1 ? 1.25 : 1), dt); else { this.yaw = turn(this.yaw, this.yawTo, dt * 5); this.move = damp(this.move, 0, 8, dt); } return t <= 0 || (this.far <= range && Math.abs(angDiff(this.yaw, this.yawTo)) < 0.3); }; }
   still(time) { let t = time; return dt => { t -= dt; this.move = damp(this.move, 0, 8, dt); return t <= 0; }; }
   face(time) { let t = time; return dt => { t -= dt; this.yaw = turn(this.yaw, this.yawTo, dt * 6); this.move = damp(this.move, 0, 8, dt); return t <= 0; }; }
-  *rage() { this.until = null; Snd.play('roar'); G.shake = 0.7; this.cast = 1; Fx.ring(this.x, this.y, this.z, this.f.col[2], 14, 0.9); Fx.burst(this.x, this.y + 3, this.z, this.f.col, 40, 11, 0.32, 1); if (this.id2 === 'king') yield* this.kingPhase(); if (this.id2 === 'null') yield* this.nullPhase(); yield this.still(1); this.cast = 0; }
+  *rage() { this.until = null; Snd.play('roar'); G.shake = 0.7; this.cast = 1; Fx.ring(this.x, this.y, this.z, this.f.col[2], 14, 0.9); Fx.burst(this.x, this.y + 3, this.z, this.f.col, 40, 11, 0.32, 1); if (this.id2 === 'king') yield* this.kingPhase(); if (this.id2 === 'null') yield* this.nullPhase(); yield this.still(1); this.cast = 0; if (this.info.calls) yield* this.helpers(); }
   // ---- shared attacks ----
   *swipe() { yield this.approach(5.2, 3); const y = this.yaw; this.swingPose('sword', this.phaseNo % 2, 0.8); Tele.add({ cone: [this.x, this.z, y, 1.1, 7] }, 0.8, this.dmg, this, () => { Snd.play('heavy'); Fx.slash(this.x, this.y + 1.5, this.z, y, 7, 1.1, this.f.col[2], 0.15); }); yield this.still(1.3); }
   *stomp() {
@@ -38,7 +39,17 @@ class Boss extends Foe {
     for (let i = 0; i < (this.phaseNo > 2 ? 2 : 1); i++) { yield this.face(0.5); const y = this.yaw, sx = this.x, sz = this.z; Tele.add({ line: [this.x, this.z, y, 1.9, 17] }, 0.95, 0, this); Snd.play('warn'); yield this.still(0.95); let t = 0.62, hit = false; this.yaw = y; yield dt => { t -= dt; this.move = 1; this.phase += dt * 14; this.x += Math.sin(y) * 27 * dt; this.z += Math.cos(y) * 27 * dt; if (!hit && dist2(this.x, this.z, G.hero.x, G.hero.z) < this.r + 0.9 && G.hero.air < 2.4) { hit = true; G.hero.hurt(this.dmg * 1.2, this); } Fx.bit(this.x + rnd(-1, 1), this.y + 0.3, this.z + rnd(-1, 1), 0, 2, 0, '#b9a68c', 0.4, 0.5); return t <= 0 || dist2(this.x, this.z, this.A.x, this.A.z) > this.A.r - 2; }; Snd.play('boom'); G.shake = 0.5; yield this.still(1.1); }
   }
   volley(n, spread, speed, color, yaw = this.yawTo, kind = 'orb', h = 1.1) { for (let i = 0; i < n; i++) { const a = yaw + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); Shots.add({ kind, foe: true, owner: this, x: this.x + Math.sin(a) * (this.r + 0.4), y: this.y + h, z: this.z + Math.cos(a) * (this.r + 0.4), vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, dmg: this.dmg * 0.7, color, life: 3.2, flat: 1, r: 0.4 }); } Snd.play('shoot'); }
-  *summon(kind, n) { this.cast = 1; Snd.play('roar'); yield this.still(0.6); for (let i = 0; i < n; i++) { const a = rnd(TAU); G.foes.push(new Foe(kind, this.A.x + Math.sin(a) * 13, this.A.z + Math.cos(a) * 13, this.tier, { pop: true, hpx: 0.7 })); } this.cast = 0; yield this.still(0.6); }
+  around() { return G.foes.filter(f => f.helper === this && !f.dead).length; } // helpers, not the creatures that live in the land
+  // Calls other enemies into the arena. A light shows where each one comes up, never right next to the player.
+  *summon(kind, n) {
+    this.cast = 1; Snd.play('roar'); const at = []; for (let i = 0; i < n; i++) { let x, z, q = 0; do { const a = rnd(TAU); x = this.A.x + Math.sin(a) * 13; z = this.A.z + Math.cos(a) * 13; } while (++q < 20 && (dist2(x, z, G.hero.x, G.hero.z) < 7 || at.some(p => dist2(x, z, ...p) < 3))); at.push([x, z]); Fx.pillar(x, this.y, z, this.f.col[2], 0.8, 9, 0.9); Fx.ring(x, this.y, z, this.f.col[2], 2.4, 0.8); }
+    yield this.still(0.8); this.called = (this.called || 0) + n; for (const [x, z] of at) { const f = new Foe(kind, x, z, this.tier, { pop: true, hpx: 0.7 }); f.helper = this; if (this.called > 16) f.purse = 1; G.foes.push(f); } this.cast = 0; yield this.still(0.6); // after 16 helpers in one fight the rest carry no coins worth waiting for
+  }
+  // The bosses in data.js with `calls` do this when they get angry, and now and then after that.
+  *helpers() {
+    const [kind, n, line, every = 16] = this.info.calls; if (this.t < (this.nextCall || 0) || this.around()) { yield* this[pick(this.ownMoves())](); return; }
+    this.nextCall = this.t + every; if (!this.spoke) { this.spoke = true; UI.say(...line); } yield* this.summon(kind, n + (this.phaseNo > 2 ? 1 : 0));
+  }
   // ---- Sahrak the worm ----
   *dive() { if (this.up > 0) { Snd.play('roll'); yield dt => { this.up -= dt * 1.7; Fx.bit(this.x + rnd(-2, 2), this.y + 0.2, this.z + rnd(-2, 2), rnd(-2, 2), 4, rnd(-2, 2), '#e8bd78', 0.35, 0.6, 9); return this.up <= 0; }; } this.up = 0; this.hidden = true; }
   *erupt() {
@@ -47,7 +58,7 @@ class Boss extends Foe {
       const x = this.x, z = this.z; Tele.add({ circle: [x, z, 4] }, 0.75, this.dmg * 1.2, this, () => { Snd.play('boom'); Snd.play('roar'); G.shake = 0.7; Fx.burst(x, this.y + 0.5, z, ['#e8bd78', '#c98a4a', '#fff0c8'], 40, 12, 0.4, 1); Fx.ring(x, this.y, z, '#e8bd78', 7); }); yield 0.75;
       this.hidden = false; yield dt => { this.up = Math.min(1, this.up + dt * 4); return this.up >= 1; }; yield this.face(0.5);
     }
-    if (this.phaseNo > 1 && Math.random() < 0.4 && G.foes.filter(f => !f.dead && !f.isRift).length < 4) yield* this.summon('skitter', 2 + (this.phaseNo > 2 ? 1 : 0)); yield* this.bite(); yield this.face(1.6);
+    yield* this.bite(); yield this.face(1.6);
   }
   *bite() { for (let i = 0; i < 2; i++) { if (this.far > 9) { this.volley(5 + this.phaseNo * 2, 1.4, 11, '#ffb43c'); yield this.face(1); continue; } yield this.face(0.35); const y = this.yaw; this.lunge = 0; Tele.add({ line: [this.x, this.z, y, 1.6, 9] }, 0.8, this.dmg, this, () => { Snd.play('boom'); G.shake = 0.4; Fx.burst(this.x + Math.sin(y) * 7, this.y + 0.4, this.z + Math.cos(y) * 7, '#e8bd78', 16, 7, 0.3); }); let t = 0; yield dt => { t += dt; this.lunge = t < 0.65 ? -step01(0, 0.6, t) * 0.4 : step01(0.65, 0.82, t); return t > 1.35; }; t = 0; yield dt => { t += dt; this.lunge = 1 - ease(t / 0.4); return t > 0.4; }; this.lunge = 0; } }
   *spit() { if (this.up < 1) { yield* this.erupt(); return; } this.cast = 1; for (let i = 0; i < 2 + this.phaseNo; i++) { yield this.face(0.45); this.volley(5 + this.phaseNo * 2, 1.5, 11.5, '#ffb43c', this.yawTo + (i % 2 ? 0.12 : -0.12)); } this.cast = 0; yield this.face(1.3); }
@@ -74,8 +85,8 @@ class Boss extends Foe {
   }
   // ---- Chapter 2: the Gold Commander and the Hive Queen ----
   *fanfire() { yield this.approach(12, 1.4); for (let i = 0; i < 2 + this.phaseNo; i++) { yield this.face(0.42); this.swingPose('fist', 0, 0.2); this.volley(3 + this.phaseNo + i % 2, 1.1, 14, this.f.col[1]); } yield this.face(1.1); }
-  *escorts() { if (G.foes.filter(f => !f.dead && !f.isRift).length > 4) { yield* this.fanfire(); return; } yield* this.summon(this.id2 === 'gold' ? 'warden' : 'drone', 1 + this.phaseNo); }
-  *brood() { if (G.foes.filter(f => !f.dead && !f.isRift).length > 4) { yield* this.stars(); return; } yield* this.summon('striker', 1 + this.phaseNo); }
+  *escorts() { if (this.around() > 3) { yield* this.fanfire(); return; } yield* this.summon(this.id2 === 'gold' ? 'warden' : 'drone', 1 + this.phaseNo); }
+  *brood() { if (this.around() > 3) { yield* this.stars(); return; } yield* this.summon('striker', 1 + this.phaseNo); }
   *bombline() { // a row of bombs that walks towards you
     yield this.face(0.4); for (let k = 0; k < this.phaseNo; k++) { const y = this.yawTo + (k ? rnd(-0.5, 0.5) : 0), x = this.x, z = this.z; this.cast = 1; for (let i = 1; i < 8; i++) { this.fall(x + Math.sin(y) * i * 3.6, z + Math.cos(y) * i * 3.6, 2.5, 0.95, '#ffa030'); yield 0.13; } yield 0.45; } this.cast = 0; yield this.face(1.2);
   }

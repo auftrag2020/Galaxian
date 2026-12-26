@@ -2,6 +2,12 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 2.7: Helpers and brightness (26 December 2026)
+
+- More bosses call other enemies into the fight once they get angry: Old Mossback, Sahrak, Vulkar, the wide awake Mossback and the Gap. A light shows where the helpers come up.
+- The Gold Commander and the Hive Queen call their helpers properly now. Before, enemies elsewhere in the land could stop them from doing it.
+- There is a brightness setting in the pause menu. 50% is how the game looked before, and 100% is super bright.
+
 ## 2.6: The bright trailer (26 December 2026)
 
 - The trailer is super bright now: every shot was filmed again with much more light and stronger colours.
