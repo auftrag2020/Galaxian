@@ -3,6 +3,14 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '2.9', date: '26 December 2026', name: 'Hardcore mode and other games', list: [
+    'Hardcore mode: choose it when you start a new game. You have one life, and the difficulty is locked on Extra Hard. If you fall once, the whole run is deleted.',
+    'Dreams, the fair and the garden next door are safe in hardcore mode. The Long Night is not.',
+    'Shops and other lists stay where they are when you tap something.',
+    'Other games: a new page on the title screen where you can download our other four games.',
+    'Every ad in the Coin Shop ends with a button to download that game.',
+    'The achievement for wave 1000 is gone.',
+  ] },
   { v: '2.8', date: '26 December 2026', name: 'No more brightness slider', list: [
     'The brightness slider is gone again, and the game always has its normal brightness.',
   ] },

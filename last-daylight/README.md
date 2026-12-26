@@ -183,9 +183,17 @@ The release is signed with `app/lastdaylight-release.jks`, which is committed on
 
 **Trailer** on the title screen (`web/trailer.js`, films in `web/trailer/`). It is 33 seconds long and rendered from the game, frame by frame. [Download it in 4K at 120 fps](https://github.com/auftrag2020/Galaxian/raw/main/last-daylight/download/LastDaylight-Trailer-4K-120fps.mp4). `tools/trailer/` has the scripts: `shots.js` has the camera work and the fights, `look.js` the better light, `music.py` the song.
 
+## Other games
+
+**Other games** on the title screen and the end of every ad link to the newest APKs of the other four games on `main` (`ADS` in `web/ads.js`). Moving one of those files breaks its link.
+
+## Hardcore mode
+
+Chosen when a new game starts (`web/hard.js`, saved as `S.hard`). The difficulty is locked on Extra Hard. Falling in a land, a town attack, the Long Night or a dangerous story level (`Hard.DEADLY`) deletes the save file straight away. The Dream Machine, the fair, the garden next door and the peaceful story levels are safe, and achievements stay.
+
 ## Achievements
 
-**Achievements** on the title screen (`web/achieve.js`). There are 13, shared by all save files, and old saves are checked when the game starts. Wave 1000 only counts on Easy or harder, and only if the difficulty stays the same during the wave.
+**Achievements** on the title screen (`web/achieve.js`). There are 12, shared by all save files, and old saves are checked when the game starts.
 
 ## Secret codes
 

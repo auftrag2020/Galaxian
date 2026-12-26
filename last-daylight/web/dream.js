@@ -19,7 +19,7 @@ const Dream = {
     const p = UI.open('fair'); UI.head(p, 'The Dream Machine'); const b = el('div', 'scroll'); b.append(el('p', '', 'Lie down, and dream about a boss that you have already beaten. You wake up if you lose, and it costs you nothing.')); p.append(b);
     const row = (name, sub, coins, fn) => { const j = el('div', 'job'); j.append(el('div', '', `<h2>${name}</h2><p>${sub}. Up to ${Math.round(coins).toLocaleString('en')} coins</p>`), btn('Dream', fn, 'main')); b.append(j); };
     for (const id of this.lands()) { const B = BOSSES[REGIONS[id].boss]; row(B.name, B.sub, B.coins * 0.35, () => this.start(id)); }
-    for (const id in DREAMS) { const [name, sub, like, open] = DREAMS[id], coins = Math.round(BOSSES[like].coins * 0.35); if (open()) row(name, sub, coins, () => { UI.close(); UI.card(null); Mini.start(id, { page: true, done: () => { S.coins += coins; saveNow(); this.woke = `You won the dream, and there are <b>${coins.toLocaleString('en')}</b> coins under your pillow.`; G.load('town'); } }); }); }
+    for (const id in DREAMS) { const [name, sub, like, open] = DREAMS[id], coins = Math.round(BOSSES[like].coins * 0.35); if (open()) row(name, sub, coins, () => { UI.close(); UI.card(null); Mini.start(id, { page: true, dream: true, done: () => { S.coins += coins; saveNow(); this.woke = `You won the dream, and there are <b>${coins.toLocaleString('en')}</b> coins under your pillow.`; G.load('town'); } }); }); }
   },
   start(id) { UI.close(); this.on = id; this.potions = S.potions; Snd.play('light'); G.load(id); },
   // Called once the land is there: nobody else is in the dream, and the boss is already waiting.
