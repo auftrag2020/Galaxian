@@ -21,8 +21,8 @@ const Hard = {
   // The question before every new game.
   ask(file, back) {
     const p = UI.open('fair'); if (back) UI.prev = back; UI.head(p, 'New game'); p.querySelector('.purse').remove(); const b = el('div', 'scroll modes'), go = hard => { p.hidden = true; $('title').hidden = true; G.newGame(file, hard); };
-    const row = (name, text, hard) => { const j = el('div', 'job' + (hard ? ' hc' : '')); j.append(el('div', '', `<h2>${name}</h2><p>${text}</p>`), btn('Start', () => go(hard), hard ? 'danger' : 'main')); b.append(j); };
-    row('Normal run', 'Pick any difficulty and change it whenever you like. If you fall, you get back up.'); row('Hardcore', 'You have one life. If you fall once, the whole run is deleted and you start from zero. The difficulty is locked on Extra Hard.', true); p.append(b);
+    const row = (name, tag, text, hard) => { const j = el('div', 'job' + (hard ? ' hc' : '')); j.append(el('div', '', `<h2>${name} <span class="tag">${tag}</span></h2><p>${text}</p>`), btn('Start', () => go(hard), hard ? 'danger' : 'main')); b.append(j); };
+    row('Normal run', 'Recommended', 'Pick any difficulty and change it whenever you like. If you fall, you get back up.'); row('Hardcore', 'Not recommended', 'You have one life. If you fall once, the whole run is deleted and you start from zero. The difficulty is locked on Extra Hard.', true); p.append(b);
   },
 };
 const SKULLS = () => el('div', 'skull', `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${SKULL}"/></svg>`);
