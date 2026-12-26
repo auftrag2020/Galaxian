@@ -251,16 +251,16 @@ const LANDS2 = ['glitch', 'hive', 'mother'], LANDS4 = ['noon'], LANDS5 = ['far']
 const landOpen = id => LANDS5.includes(id) ? S.c5 > 1 : LANDS4.includes(id) ? S.c4 > 0 : LANDS2.includes(id) ? S.c2 >= { glitch: 1, hive: 2, mother: 4 }[id] : LANDS.indexOf(id) === 0 || (S.reg[LANDS[LANDS.indexOf(id) - 1]] || {}).boss;
 
 const BOSSES = {
-  mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 400 },
-  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 900 },
+  mossback: { name: 'Old Mossback',      sub: 'The hill that woke up angry', hp: 2300, dmg: 28, xp: 160, coins: 400, calls: ['gloomling', 2, ['Old Mossback', 'Little ones! Come out of the grass!']] },
+  worm:     { name: 'Sahrak',            sub: 'The hunger under the sand',   hp: 5600, dmg: 42, xp: 330, coins: 900, calls: ['skitter', 3, ['Wren', 'The sand is moving! It is not alone down there!']] },
   queen:    { name: 'Vintra',            sub: 'The Winter Queen',            hp: 8600, dmg: 50, xp: 620, coins: 1500 },
-  titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 2200 },
+  titan:    { name: 'Vulkar',            sub: 'The Forge Titan',             hp: 19000, dmg: 80, xp: 1000, coins: 2200, calls: ['emberbat', 2, ['Vulkar', 'Sparks of my forge, fly!']] },
   king:     { name: 'King Vesper',       sub: 'The one who broke the sun',   hp: 30000, dmg: 100, xp: 1600, coins: 4000 },
   gold:      { name: 'The Gold Commander', sub: "Somebody else's bad guy",     hp: 82000, dmg: 185, xp: 2600, coins: 8000, spd: 5, r: 1.8, moves: [['fanfire', 'charge', 'escorts', 'fanfire'], ['bombline', 'gridfire']] },
   hivequeen: { name: 'The Hive Queen',    sub: 'A copy that thinks it is real', hp: 150000, dmg: 245, xp: 4200, coins: 14000, spd: 4, r: 2.1, moves: [['stars', 'stomp', 'laser', 'bombline'], ['brood', 'gridfire'], ['stars']] },
   null:      { name: 'Null',              sub: 'Player Two',                   hp: 290000, dmg: 305, xp: 6500, coins: 25000, spd: 5.4, r: 1.5, moves: [['pixelrain', 'gridfire', 'blinkcut', 'stars'], ['combo', 'dashcut', 'nova', 'blinkcut', 'crossing']] },
-  gap: { name: 'The Gap', sub: 'It wears the shape of whoever is missing', hp: 900000, dmg: 600, xp: 12000, coins: 90000, spd: 5, r: 1.1, rig: 'king', tint: '#2c2470', moves: [['combo', 'emptiness', 'dashcut'], ['stars', 'emptiness'], ['crossing', 'nova']] },
-  sleepless: { name: 'Mossback, Wide Awake', sub: 'He only ever wanted to sleep', hp: 700000, dmg: 500, xp: 9000, coins: 60000, spd: 3.4, r: 1.9, rig: 'mossback', tint: '#ffb878', moves: [['stomp', 'boulders', 'swipe', 'noonflash'], ['charge', 'sunrays'], ['noonflash', 'boulders']] },
+  gap: { name: 'The Gap', sub: 'It wears the shape of whoever is missing', hp: 900000, dmg: 600, xp: 12000, coins: 90000, spd: 5, r: 1.1, rig: 'king', tint: '#2c2470', moves: [['combo', 'emptiness', 'dashcut'], ['stars', 'emptiness'], ['crossing', 'nova']], calls: ['nobody', 1, ['The Gap', 'You have friends. Nobody comes to help me.'], 28] },
+  sleepless: { name: 'Mossback, Wide Awake', sub: 'He only ever wanted to sleep', hp: 700000, dmg: 500, xp: 9000, coins: 60000, spd: 3.4, r: 1.9, rig: 'mossback', tint: '#ffb878', moves: [['stomp', 'boulders', 'swipe', 'noonflash'], ['charge', 'sunrays'], ['noonflash', 'boulders']], calls: ['noonhog', 2, ['Mossback, Wide Awake', 'If I cannot sleep, NOBODY sleeps!']] },
   narrator:  { name: 'The Narrator',      sub: 'The one who tells it',         hp: 620000, dmg: 420, xp: 8000, coins: 40000, spd: 4.4, r: 1.7, moves: [['wordrain', 'sentence', 'fullstop', 'dots'], ['crossout', 'lavafloor', 'castof'], ['nova']] },
 };
 const xpNeed = l => Math.round(45 * Math.pow(l, 1.42));

@@ -54,7 +54,7 @@ Object.assign(Boss.prototype, {
   *crossout() { this.narr('I will simply cross you out.', 'No, no, no. This bit has to go.'); yield 0.5; yield* this.crossing(); },
   *lavafloor() { this.narr('The floor was lava. Only half of it. And then the other half.'); yield 0.7; yield* this.gridfire(); },
   *dots() { this.narr('Dot, dot, dot...'); yield this.approach(7, 1.6); yield* this.stars(); },
-  *castof() { if (G.foes.filter(f => !f.dead && !f.boss).length > 2) { yield* this.wordrain(); return; } const [kind, n, text] = pick([['wolf', 4, 'Suddenly there were wolves.'], ['copyknight', 2, 'Two knights walked in. Nobody asked them to.'], ['tusker', 3, 'Then some pigs arrived. Very angry pigs.'], ['drone', 4, 'And the square things came back.']]); this.narr(text); yield* this.summon(kind, n); },
+  *castof() { if (this.around() > 2) { yield* this.wordrain(); return; } const [kind, n, text] = pick([['wolf', 4, 'Suddenly there were wolves.'], ['copyknight', 2, 'Two knights walked in. Nobody asked them to.'], ['tusker', 3, 'Then some pigs arrived. Very angry pigs.'], ['drone', 4, 'And the square things came back.']]); this.narr(text); yield* this.summon(kind, n); },
 });
 
 // ---- The book in town ----

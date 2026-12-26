@@ -44,7 +44,7 @@ const newSave = () => ({
  
 });
 let S = newSave();
-let Opt = { sound: true, music: true, high: true, sens: 1, invert: false, file: 0, ach: {} };
+let Opt = { sound: true, music: true, high: true, sens: 1, bright: 50, invert: false, file: 0, ach: {} };
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opt')); if (o) Object.assign(Opt, o); } catch (e) { /* first run */ }
 const fileKey = i => i ? `${SAVE_KEY}-file${i + 1}` : SAVE_KEY;
 function readFile(i) { try { const o = JSON.parse(localStorage.getItem(fileKey(i))); if (!o || !o.started) return null; if (!o.charms) o.charms = o.eq.charm ? [o.eq.charm] : []; delete o.eq.charm; return Object.assign(newSave(), o, { fair: !!o.fair }); } catch (e) { return null; } }
