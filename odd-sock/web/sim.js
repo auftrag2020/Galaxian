@@ -41,10 +41,15 @@ const Sim = (() => {
       if (clear) g[y][x] = '.';
     }
     for (const f of L.foes) if (f.k === 'peg') {
+      let fy = f.y; while (at(f.x, fy + 1) === '.') fy++; if (fy + 1 < h) f.y = fy;
+      if (!'#()'.includes(at(f.x, f.y + 1))) for (const d of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (at(f.x + d, f.y) === '.' && '#()'.includes(at(f.x + d, f.y + 1))) { f.x += d; break; }
       const ok = x => at(x, f.y) === '.' && '#()'.includes(at(x, f.y + 1));
       let a = f.x, b = f.x; while (ok(a - 1) && f.x - a < 6) a--; while (ok(b + 1) && b - f.x < 6) b++;
       f.ph = f.x - a; f.x = a; f.dx = b - a; f.T = Math.max(.01, f.dx / 1.7 * 2);
     }
+    // Flags and signs stand on whatever is below where they were drawn.
+    const below = q => { let y = q.y; while (at(q.x, y + 1) === '.') y++; return y + 1 < h ? y : -1; };
+    for (const q of [...L.checks, ...L.signs, L.exit, L.start]) if (q) { while (q.x > 0 && below(q) < 0) q.x--; q.y = Math.max(q.y, below(q)); }
     L.checks.sort((a, b) => a.x - b.x || b.y - a.y);
     L.g = g.map(r => r.join(''));
     return L;
