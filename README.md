@@ -10,6 +10,8 @@
 
 > A sixth game, **Copperline** (a 3D open-city crime game with 14 missions, cars, shops, side jobs and a police force with five stars), is in the [`copperline`](copperline/) folder. [Download Copperline.apk](https://github.com/auftrag2020/Galaxian/raw/main/copperline/download/Copperline.apk).
 
+> A seventh game, **Odd Sock** (a 2D platformer where a lost sock climbs home through 30 levels, with a new trick in every world), is in the [`odd-sock`](odd-sock/) folder. [Download OddSock.apk](https://github.com/auftrag2020/Galaxian/raw/main/odd-sock/download/OddSock.apk).
+
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 
 It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so it runs on Android phones and in any desktop browser.
