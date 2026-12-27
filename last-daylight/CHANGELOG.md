@@ -2,6 +2,12 @@
 
 Every update from version 1.5 on is written down here, newest first. The game shows the same list under **Update log** (title screen and pause menu); its text is in `web/updates.js`.
 
+## 3.3: The neon trailer (27 December 2026)
+
+- The trailer was filmed again from start to finish in neon colours. It is still very bright, but nothing washes out to white anymore.
+- The names of the bosses glow from yellow to pink, and every cut to a new fight flashes in a different colour.
+- The 4K, 120 fps download is the new film too. Careful: it has a lot of bright flashes.
+
 ## 3.2: A better waypoint (26 December 2026)
 
 - The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.
