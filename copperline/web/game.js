@@ -11,15 +11,24 @@ const Game = {
   // What you can do where you stand.
   prompts() {
     const L = []; if (Story.run || Job.on) { const E = Story.run ? Story.extra : Job.extra; if (E) L.push(...E); if (Story.run) return L; }
-    if (Job.on) return L; for (const p of City.places) { if (p.type === 'home') { if (p.buy && !this.s.homes.includes(p.id)) L.push({ x: p.x, z: p.z, r: 2.6, text: `Buy ${p.name}`, fn: () => Menu.home(p) }); else L.push({ x: p.x, z: p.z, r: 2.6, text: 'Go home', fn: () => Menu.home(p) }); } else if (p.type === 'garage') { L.push({ x: p.road.x, z: p.road.z, r: 4.5, car: true, onlyCar: true, text: p.name, fn: () => Menu.garage(p) }, { x: p.x, z: p.z, r: 2.4, text: p.name, fn: () => Menu.garage(p) }); } else L.push({ x: p.x, z: p.z, r: 2.6, text: p.name, fn: () => Menu.shop(p) }); }
+    if (Job.on) return L; for (const p of City.places) { if (p.type === 'home') { if (p.buy && !this.s.homes.includes(p.id)) L.push({ x: p.x, z: p.z, r: 2.6, text: `Buy ${p.name}`, fn: () => Menu.home(p) }); else L.push({ x: p.x, z: p.z, r: 2.6, text: 'Go home', fn: () => Menu.home(p) }); } else if (p.type === 'garage') { L.push({ x: p.road.x, z: p.road.z, r: 4.5, car: true, onlyCar: true, text: `${p.name}: repair and paint`, fn: () => Menu.garage(p) }, { x: p.x, z: p.z, r: 2.4, text: `${p.name}: repair and paint`, fn: () => Menu.garage(p) }); } else L.push({ x: p.x, z: p.z, r: 2.6, text: `${p.name}: ${KINDS[p.type].name.toLowerCase()}`, fn: () => Menu.shop(p) }); }
     const m = Story.next(); if (m) { const q = m.at(); L.unshift({ x: q[0], z: q[1], r: 3.2, car: true, text: `Mission: ${m.name}`, fn: () => Story.start(m) }); }
     for (const r of RACES) { const x = lineAt(r.at[0]), z = lineAt(r.at[1]); if (Hero.car && Hero.car.s.kind !== 'heli') L.push({ x, z, r: 7, car: true, onlyCar: true, text: `Race: ${r.name}`, fn: () => Menu.race(r) }); }
     if (this.has('hotplate')) { const b = this.place('food1'); L.push({ x: b.x + 4.5 * Math.abs(b.nz) , z: b.z + 6 * Math.abs(b.nx), r: 2.6, text: 'Courier work', fn: () => Job.courier() }); } if (this.has('borrowed')) { const q = Job.dock; L.push({ x: q[0], z: q[1], r: 5, car: true, text: 'Dock 9: wanted cars', fn: () => Menu.exports() }); } if (Hero.car && Hero.car.type === 'cab') L.push({ x: Hero.x, z: Hero.z, r: 1, car: true, text: 'Start taxi work', fn: () => Job.taxi() }); return L;
   },
-  // Marks on the map: [x, z, colour, letter, name, always shown on the small map]
-  blips() {
-    const L = []; if (Story.run) { L.push(...Story.blips()); } else if (Job.on) L.push(...Job.blips()); else { const T = { garage: ['#d8793e', 'G', 'Garage'], gun: ['#8f9a4a', 'A', 'Arms shop'], cloth: ['#b0609a', 'C', 'Clothes'], food: ['#d0483a', 'F', 'Food'], cars: ['#3f7fc0', 'V', 'Car dealer'], estate: ['#4f8f60', 'K', 'Property'], home: ['#e8b04a', 'H', 'Home'] }; for (const p of City.places) { const t = T[p.type], own = p.type !== 'home' || !p.buy || this.s.homes.includes(p.id); L.push([p.x, p.z, own ? t[0] : '#8a8578', t[1], own ? p.name : p.name + ' (for sale)']); } for (const r of RACES) L.push([lineAt(r.at[0]), lineAt(r.at[1]), '#5ab0c8', 'R', 'Race: ' + r.name]); if (this.has('borrowed')) L.push([...Job.dock, '#7a8f9a', 'D', 'Dock 9: wanted cars']); const m = Story.next(); if (m) { const q = m.at(); L.push([q[0], q[1], '#ffd24a', m.who[0], 'Mission: ' + m.name, 1]); } for (const c of Cars.list) if (c.mine && c !== Hero.car) L.push([c.x, c.z, '#f4efe2', 'c', 'Your car', 1]); }
-    if (this.way) L.push([this.way[0], this.way[1], '#c86af0', '+', 'Your mark', 1]); return L;
+  // Marks on the map: [x, z, colour, kind (see KINDS) or '' for a dot, name, always shown on the small map].
+  // all adds the shops during a mission or a job, when they are closed.
+  blips(all) {
+    const L = []; if (Story.run) L.push(...Story.blips()); else if (Job.on) L.push(...Job.blips());
+    if (all || !Story.run && !Job.on) {
+      const add = (x, z, k, name, on) => L.push([x, z, KINDS[k].color, k, name, on]);
+      for (const p of City.places) { const k = p.type === 'home' && p.buy && !this.s.homes.includes(p.id) ? 'sale' : p.type; add(p.x, p.z, k, k === 'sale' || k === 'home' ? p.name : `${p.name}: ${KINDS[k].name.toLowerCase()}`); }
+      for (const r of RACES) add(lineAt(r.at[0]), lineAt(r.at[1]), 'race', 'Race: ' + r.name);
+      if (this.has('borrowed')) add(...Job.dock, 'dock', 'Dock 9: sell stolen cars');
+      const m = !Story.run && !Job.on && Story.next(); if (m) { const q = m.at(); add(q[0], q[1], 'mission', 'Mission: ' + m.name, 1); }
+      for (const c of Cars.list) if (c.mine && c !== Hero.car) add(c.x, c.z, 'mine', 'Your ' + c.s.name, 1);
+    }
+    if (this.way && !L.some(l => l[3] && l[0] === this.way[0] && l[1] === this.way[1])) L.push([...this.way, KINDS.mark.color, 'mark', 'Your mark', 1]); return L;
   },
   target() { if (Story.run) return Story.aim; if (Job.on) return Job.aim; if (this.way) return this.way; return null; },
   ring(x, z, r, col, y, h = 3) { this.marks.push([x, z, r, col, y, h]); },
@@ -37,7 +46,7 @@ const Game = {
 
   update(dt) {
     const s = this.s; s.time += dt; s.hour += dt / 60; if (s.hour >= 24) { s.hour -= 24; s.day++; let n = 0; for (const b of BUSINESSES) if (s.biz[b.id]) n += b.pay; if (n) { this.pay(n); Hud.toast(`Your businesses made ${money(n)} today`); } }
-    this.wetT -= dt; if (this.wetT < 0) { this.weather = this.weather > 0 ? 0 : chance(0.45) ? 1 : 0; this.wetT = this.weather ? rnd(70, 150) : rnd(160, 360); } const w = Story.wet !== undefined ? Story.wet : this.weather; s.wet = damp(s.wet, w, 0.12, dt); if (this.way && dist2(this.way[0], this.way[1], Hero.x, Hero.z) < 12) { this.way = null; Hud.toast('You are here'); } this.stunt(dt); this.saveT = (this.saveT || 0) + dt; if (this.saveT > 25 && !Police.stars && !Hero.air && !Player.lost) { this.saveT = 0; this.save(); }
+    this.wetT -= dt; if (this.wetT < 0) { this.weather = this.weather > 0 ? 0 : chance(0.45) ? 1 : 0; this.wetT = this.weather ? rnd(70, 150) : rnd(160, 360); } const w = Story.wet !== undefined ? Story.wet : this.weather; s.wet = damp(s.wet, w, 0.12, dt); if (!Story.run && !Job.on && this.s.money >= GUNS.pistol.price && this.s.guns.length < 3 && $('tip').hidden) Tips.once('guns'); if (this.way && dist2(this.way[0], this.way[1], Hero.x, Hero.z) < 12) { this.way = null; Hud.toast('You are here'); } this.stunt(dt); this.saveT = (this.saveT || 0) + dt; if (this.saveT > 25 && !Police.stars && !Hero.air && !Player.lost) { this.saveT = 0; this.save(); }
   },
   // Your own cars wait in the garage. This puts one on the street.
   bring(o, x, z, rot) { for (const c of Cars.list.slice()) if (c.mine === o.id && c.driver !== Hero) Cars.drop(c); const v = Cars.make(o.type, x, z, rot, { color: o.color }); v.color = o.color; v.mine = o.id; v.up = { ...o.up }; v.keepNear = true; v.wake = false; return v; },
@@ -46,7 +55,7 @@ const Game = {
 // ---- side jobs: races, taxi fares, parcels and wanted cars ----
 const Job = {
   on: null, aim: null, extra: null, list: [], dock: [404, 126],
-  text(t) { Hud.goal(t); }, blips() { return this.aim ? [[this.aim[0], this.aim[1], '#ffd24a', '!', 'Goal', 1]] : []; },
+  text(t) { Hud.goal(t); }, blips() { return this.aim ? [[this.aim[0], this.aim[1], KINDS.goal.color, 'goal', 'Goal', 1]] : []; },
   begin(name, gen, o = {}) { this.on = { name, gen, ...o }; this.wait = null; this.aim = null; this.t = undefined; Hud.big(name, '#ffc83a', 1.6); this.step(); },
   end(msg) { for (const c of this.list) { c.keep = false; if (c.race && c !== Hero.car) { c.traffic = true; c.lost = 1; c.race = null; } if (c.guest) c.gone = true; } this.list = []; this.on = null; this.aim = null; this.extra = null; this.t = undefined; Game.song = null; Hud.goal(''); Hud.timer(); Hud.race(); if (msg) Hud.toast(msg); Game.save(); },
   step() { const r = this.on && this.on.gen.next(); if (r && r.done && this.on) this.end(); else if (r) this.wait = r.value; },

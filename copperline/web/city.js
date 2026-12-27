@@ -111,7 +111,7 @@ const City = {
   },
   // A sign facing side n, s, e or w. x, z is the middle of its front.
   sign(g, name, x, y, z, w, h, side) {
-    const i = Math.max(0, SIGNS.indexOf(name)), u = (i % 2) * 0.5, v = 1 - ((i >> 1) + 1) / 16, o = { s: S.SIGN, uv: [u + 0.004, v + 0.004, u + 0.496, v + 0.0585] }, k = w / 2;
+    const i = Math.max(0, SIGNS.findIndex(t => t === name || t.startsWith(name + '  |'))), u = (i % 2) * 0.5, v = 1 - ((i >> 1) + 1) / 16, o = { s: S.SIGN, uv: [u + 0.004, v + 0.004, u + 0.496, v + 0.0585] }, k = w / 2;
     if (side === 's') g.quad([x - k, y, z], [x + k, y, z], [x + k, y + h, z], [x - k, y + h, z], '#fff', o); else if (side === 'n') g.quad([x + k, y, z], [x - k, y, z], [x - k, y + h, z], [x + k, y + h, z], '#fff', o);
     else if (side === 'e') g.quad([x, y, z + k], [x, y, z - k], [x, y + h, z - k], [x, y + h, z + k], '#fff', o); else g.quad([x, y, z - k], [x, y, z + k], [x, y + h, z + k], [x, y + h, z - k], '#fff', o);
   },

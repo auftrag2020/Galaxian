@@ -19,6 +19,7 @@ To play in a browser instead, open `web/index.html`.
 - **A city you can cross without loading:** nine districts, a river with bridges, a beach and pier, docks with a freighter, and hills with a dirt road to a radio mast. Day turns to night, and it rains.
 - **14 missions** with fully voiced scenes: deliveries, car theft, a race, tailing, a shoot-out at the garage, a truck robbery, boats, a helicopter, a tower and a final chase.
 - **Police with five stars:** one star gets you arrested, two gets you shot at, three brings road blocks, four brings armoured trucks and a helicopter. Break their line of sight and stay hidden, or drive into a paint shop unseen.
+- **A map that names everything:** tap Guns, Food, Repair or any other place in the list and a blue line leads you to the nearest one.
 - **Shops:** weapons and vests, clothes and hats, food, a car dealer, property, and garages for repairs, paint and tuning.
 - **Things that earn money:** four races, taxi fares, courier rounds, a list of wanted cars for Dock 9, eight stunt jumps, 30 hidden copper gulls and businesses that pay every day.
 - **Eleven vehicles you can buy,** plus police cars and others you can take: cars, vans, bikes, a boat and a helicopter.
@@ -69,4 +70,5 @@ All story lines are recorded in `web/voice/`. They were made with [Kokoro](https
 | `people.js`, `player.js`, `combat.js` | People, Remy, the camera and fighting |
 | `game.js`, `story.js` | Saves, side jobs and the 14 missions |
 | `voice/`, `voices.js` | Recorded lines and how long each one is |
+| `map.js` | The big map, its symbols and what each place is for |
 | `hud.js`, `menu.js`, `input.js`, `audio.js` | Screen, menus, controls and sound |
