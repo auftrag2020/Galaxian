@@ -18,7 +18,7 @@ To play in a browser instead, open `web/index.html`.
 
 - **A city you can cross without loading:** nine districts, a river with bridges, a beach and pier, docks with a freighter, and hills with a dirt road to a radio mast. Day turns to night, and it rains.
 - **14 missions** with fully voiced scenes: deliveries, car theft, a race, tailing, a shoot-out at the garage, a truck robbery, boats, a helicopter, a tower and a final chase.
-- **Police with five stars:** one star gets you arrested, two gets you shot at, three brings road blocks, four brings armoured trucks and a helicopter. Break their line of sight and stay hidden, or drive into a paint shop unseen.
+- **Police with six stars:** one star gets you arrested, two gets you shot at, three brings road blocks, four brings armoured trucks and a helicopter, five brings more helicopters that shoot, and six brings the army: helicopters that drop bombs, and tanks. You can steal a tank if you get close enough. Break their line of sight and stay hidden, or drive into a paint shop unseen.
 - **A map that names everything:** tap Guns, Food, Repair or any other place in the list and a blue line leads you to the nearest one.
 - **Shops:** weapons and vests, clothes and hats, food, a car dealer, property, and garages for repairs, paint and tuning.
 - **Play as other people:** swap places with anyone on the street or become one of the characters, with infinite money and no damage if you like. Missions are always played as Remy.

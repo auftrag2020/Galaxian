@@ -12,6 +12,7 @@ const CARS = { // top speed and acceleration in metres and seconds; size is half
   cruiser: { name: 'Patrol Car', kind: 'car', max: 50, acc: 13.5, grip: 7.8, mass: 1.25, hp: 150, size: [0.97, 2.4, 1.42], colors: ['#f1f4f6'], siren: 1 },
   riot:    { name: 'Riot Van', kind: 'car', max: 43, acc: 11, grip: 6.8, mass: 2.6, hp: 340, size: [1.15, 2.85, 2.35], colors: ['#27333d'], siren: 1, tall: 1 },
   vault:   { name: 'Payroll Truck', kind: 'car', max: 36, acc: 8, grip: 6.4, mass: 3, hp: 420, size: [1.2, 3.1, 2.5], colors: ['#5d6a5a'], tall: 1 },
+  tank:    { name: 'Army Tank', kind: 'car', max: 19, acc: 7.5, grip: 9, mass: 9, hp: 700, size: [1.6, 3.3, 2.5], colors: ['#4d5a3c'], tall: 1 },
   scoot:   { name: 'Bibi Scooter', kind: 'bike', max: 29, acc: 9, grip: 8.5, mass: 0.35, hp: 60, size: [0.36, 0.95, 1.1], price: 1200 },
   wasp:    { name: 'Tanager Wasp', kind: 'bike', max: 58, acc: 18, grip: 8.4, mass: 0.45, hp: 70, size: [0.38, 1.1, 1.05], price: 18000 },
   skimmer: { name: 'Skimmer', kind: 'boat', max: 34, acc: 9, grip: 1.6, mass: 1.6, hp: 170, size: [1.25, 3.4, 1.4], price: 30000 },
