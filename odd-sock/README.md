@@ -59,6 +59,6 @@ Each level hides three golden spools (90 in all). Buttons buy new socks, a new s
 - `web/sim.js`: all the rules, with no drawing or sound in it
 - `web/levels.js`: the 30 levels, drawn with letters
 - `web/art.js`, `web/audio.js`, `web/game.js`: drawing, music and sound, then input, menus and story
-- `tools/check-levels.js`: plays every level with the real rules and reports whether every flag, spool and exit can be reached. Run it after changing a level: `node tools/check-levels.js`, or add level numbers to check only those.
+- `tools/check-levels.js`: plays every level with the real rules and reports whether every flag, spool and exit can be reached. Run it after changing a level: `node tools/check-levels.js`, or add level numbers to check only those. Run it again with `FAIR=1 HOLD=10` in front: that plays with weaker jumps and dashes and slower reactions, so a level that passes leaves room for mistakes.
 
 Build the APK with `./gradlew assembleRelease`. The fonts, Bagel Fat One and Nunito Sans, are under the SIL Open Font License.

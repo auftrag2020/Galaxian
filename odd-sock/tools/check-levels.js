@@ -45,10 +45,10 @@ function search(L, from, target, limit) {
 }
 const near = p => s => Math.abs(p.x + .5 - s.x - .33) < .8 && Math.abs(p.y + .5 - s.y - .55) < 1;
 
-// HARD=1 checks the Extra Hard vacuum.
+// HARD=1 checks the Extra Hard vacuum. FAIR=1 plays with weaker jumps and dashes, so whatever passes leaves room for mistakes.
 const vspd = process.env.HARD ? 1.06 : 1;
 function check(i, limit = +process.env.LIMIT || 1500000) {
-  const L = Sim.parse(LEVELS[i]), out = [], inputs = []; let s = Sim.spawn(L, { vspd }), bad = 0;
+  const L = Object.assign(Sim.parse(LEVELS[i]), { weak: !!process.env.FAIR }), out = [], inputs = []; let s = Sim.spawn(L, { vspd }), bad = 0;
   if (!L.start || !L.exit || L.spools.length !== 3) return { bad: 1, out: ['needs a start, an exit and 3 spools (has ' + L.spools.length + ')'] };
   const legs = [...L.checks.map((c, j) => ({ x: c.x, y: c.y, done: q => q.check >= j, n: 'checkpoint ' + (j + 1) })), { x: L.exit.x, y: L.exit.y, done: q => q.won, n: 'exit' }];
   const spools = L.spools.map((p, j) => ({ x: p.x, y: p.y, done: near(p), n: 'spool ' + (j + 1) }));
