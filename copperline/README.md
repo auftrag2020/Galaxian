@@ -17,7 +17,7 @@ To play in a browser instead, open `web/index.html`.
 ## What is in it
 
 - **A city you can cross without loading:** nine districts, a river with bridges, a beach and pier, docks with a freighter, and hills with a dirt road to a radio mast. Day turns to night, and it rains.
-- **14 missions** with scenes: deliveries, car theft, a race, tailing, a shoot-out at the garage, a truck robbery, boats, a helicopter, a tower and a final chase.
+- **14 missions** with fully voiced scenes: deliveries, car theft, a race, tailing, a shoot-out at the garage, a truck robbery, boats, a helicopter, a tower and a final chase.
 - **Police with five stars:** one star gets you arrested, two gets you shot at, three brings road blocks, four brings armoured trucks and a helicopter. Break their line of sight and stay hidden, or drive into a paint shop unseen.
 - **Shops:** weapons and vests, clothes and hats, food, a car dealer, property, and garages for repairs, paint and tuning.
 - **Things that earn money:** four races, taxi fares, courier rounds, a list of wanted cars for Dock 9, eight stunt jumps, 30 hidden copper gulls and businesses that pay every day.
@@ -54,6 +54,10 @@ The release is signed with `app/copperline-release.jks`, which is committed on p
 
 `web/lib/three.min.js` holds only the parts of three.js the game uses. The list is in `tools/three-entry.mjs`.
 
+## Voices
+
+All story lines are recorded in `web/voice/`. They were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a free speech model (Apache 2.0), so no real person's voice was copied. `tools/voices.py` records any new or changed line in `web/story.js` and explains what it needs.
+
 ## Layout
 
 | File in `web/` | What it holds |
@@ -64,4 +68,5 @@ The release is signed with `app/copperline-release.jks`, which is committed on p
 | `cars.js`, `traffic.js`, `police.js` | Vehicles, traffic and the police |
 | `people.js`, `player.js`, `combat.js` | People, Remy, the camera and fighting |
 | `game.js`, `story.js` | Saves, side jobs and the 14 missions |
+| `voice/`, `voices.js` | Recorded lines and how long each one is |
 | `hud.js`, `menu.js`, `input.js`, `audio.js` | Screen, menus, controls and sound |

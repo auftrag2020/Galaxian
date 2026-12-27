@@ -1,6 +1,8 @@
 'use strict';
-// All sound and music is made here while you play, so the game ships no audio files.
+// Effects and music are made here while you play. Only the story lines are recordings, in voice/.
 const STATIONS = ['Radio off', 'Tide FM', 'Rust Radio', 'Night Bus', 'The Copper Hour'];
+// The file name of a recorded line. tools/voices.py works it out in the same way.
+const voiceKey = (who, text) => { let h = 2166136261; for (const c of `${who}|${text}`) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(16).padStart(8, '0'); };
 const Snd = (() => {
   let ac = null, master, mus, fxg, nb, eng = null, si = null, sk = null, rain = null, rot = null, song = null, step = 0, next = 0, want = null; const last = {};
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -40,15 +42,25 @@ const Snd = (() => {
     if (!ac || ac.state !== 'running') return; if (want !== song) play(want); if (!song) return; const s = SONGS[song], q = 60 / s.bpm / 4; if (next < ac.currentTime - 0.5) next = ac.currentTime;
     while (next < ac.currentTime + 0.2) { const i = step % 16, bar = step / 16 | 0, t = next + (s.swing && i % 2 ? q * s.swing : 0), c = s.ch[bar % 4], sec = (bar / 8 | 0) % 4, full = sec > 0 || bar % 8 > 3; if (s.kick[i] === '1') { tone(mus, 'sine', 135, 42, t, 0.2, 0.75); } if (full && s.sn[i] === '1') { noise(mus, t, 0.15, 0.42, 1900, 0.6); tone(mus, 'triangle', 210, 140, t, 0.08, 0.2); } if (s.hat[i] === '1') noise(mus, t, i % 4 === 2 ? 0.07 : 0.03, 0.13, 8000, 0.8, 'highpass'); if (s.bass[i] === '1') { const n = s.root - 12 + c[0] + (i % 8 === 6 ? 12 : 0); tone(mus, s.bt, hz(n), hz(n), t, q * 1.5, s.bt === 'sine' ? 0.5 : 0.2); } if (s.pad && i === 0) c.forEach(n => tone(mus, 'triangle', hz(s.root + 12 + n), hz(s.root + 12 + n), t, q * 17, 0.07, 0.15)); if (s.chop && s.chop[i] === '1') c.forEach(n => tone(mus, 'sawtooth', hz(s.root + 12 + n), hz(s.root + 12 + n), t, q * 1.2, 0.055)); if (full && sec !== 3) { const M = sec === 2 ? s.B : s.A, m = M[(bar % 2) * 16 + i]; if (m >= 0) { const n = s.root + 24 + c[m % c.length] + (m === 3 ? 0 : 0); tone(mus, s.lead, hz(n), hz(n), t, q * 2.6, s.lead === 'sine' ? 0.2 : 0.075, 0.01); } } step++; next += q; }
   }
+  // ---- recorded voices ----
+  let vo = null, soon = {}; const clip = k => { const a = new Audio(`voice/${k}.mp3`); a.preload = 'auto'; return a; };
+  function hush() { if (vo) vo.pause(); vo = null; }
+  function start() { const p = vo.play(); if (p) p.catch(() => {}); }
   return {
+    // Speaks a line and returns how long it takes, or 0 when there is nothing to hear.
+    voice(who, text) { hush(); const k = voiceKey(who, text); if (!Opt.voice || !VOICES[k]) return 0; vo = soon[k] || clip(k); delete soon[k]; vo.volume = Opt.voice; start(); return VOICES[k]; },
+    // Loads the lines that come next, so they start without a gap.
+    cue(lines) { if (!Opt.voice) return; const old = soon; soon = {}; for (const [who, text] of lines.slice(0, 3)) { const k = voiceKey(who, text); if (VOICES[k]) soon[k] = old[k] || clip(k); } },
+    hush, speaking: () => !!vo && !vo.paused && !vo.ended,
     init, vol, skid: 0, station: store.get('station', 1), songs: SONGS,
     fx(id, x, z, v = 1) { if (!ac || ac.state !== 'running' || !FX[id]) return; const t = ac.currentTime; if (last[id] && t - last[id] < 0.045) return; let out = fxg; if (x !== undefined) { const d = dist2(x, z, Gfx.cam.position.x, Gfx.cam.position.z); v *= 1 / (1 + Math.pow(d / 22, 1.6)); if (v < 0.02) return; } last[id] = t; if (v !== 1) { out = ac.createGain(); out.gain.value = v; out.connect(fxg); } FX[id](out, t); },
     music(id) { want = id; }, turn(d) { this.station = (this.station + d + STATIONS.length) % STATIONS.length; store.set('station', this.station); Hud.toast(STATIONS[this.station]); this.pickSong(); }, pickSong() { const L = BY[this.station]; this.cur = L.length ? pick(L) : null; },
     update(dt) {
+      if (vo && !vo.ended) { vo.volume = Opt.voice; if (Game.paused) vo.pause(); else if (vo.paused) start(); }
       if (!ac) return; const c = Hero && Hero.car, t = ac.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.06), on = Game.mode === 'play' && !Game.paused; let g = 0; if (c && on && !c.dead && !c.sunk) { const k = c.s.kind, sp = Math.abs(Cars.fwd(c)); if (k === 'heli') g = 0; else { const r = sp / (c.s.max / 4.4), gear = Math.min(4, r | 0), rev = 0.25 + (gear ? 0.35 : 0) + (r - gear) * (gear ? 0.45 : 0.75), f = (k === 'bike' ? 74 : c.s.tall ? 38 : c.s.max > 48 ? 56 : 48) * (0.55 + rev * 1.6); set(eng.o1.frequency, f); set(eng.o2.frequency, f * 0.502); set(eng.lp.frequency, 240 + rev * 900 + (c.th > 0 ? 500 : 0)); g = 0.09 + (c.th > 0 ? 0.09 : 0); } } set(eng.g.gain, g);
       this.skid = Math.max(0, this.skid - dt * 5); set(sk.g.gain, on ? this.skid * 0.16 : 0); set(rain.g.gain, on ? U.uWet.value * 0.1 : 0); let h = 0, s = 0; for (const v of Cars.list) { const d = dist2(v.x, v.z, Gfx.cam.position.x, Gfx.cam.position.z); if (v.s.kind === 'heli' && v.rev > 0.1) h = Math.max(h, v.rev / (1 + d / 18)); if (v.sirenOn) s = Math.max(s, 1 / (1 + Math.pow(d / 30, 1.5))); } set(rot.g.gain, on ? h * (0.7 + 0.5 * Math.sin(t * 60)) * 1.2 : 0); set(si.b.gain, on ? s * 0.1 : 0); si.a.frequency.setTargetAtTime(760 + 340 * Math.sin(t * (Police.stars > 2 ? 9 : 3.2)), t, 0.02);
       if (Game.mode === 'title') want = 'title'; else if (Game.song) want = Game.song; else if (c && c.s.kind !== 'boat' && !c.dead && this.station) { if (!this.cur) this.pickSong(); want = this.cur; } else want = null; mus.gain.setTargetAtTime(Opt.music * (Game.paused ? 0.15 : Game.talking ? 0.22 : 0.42), t, 0.2);
     },
-    pause() { if (ac) ac.suspend(); }, resume() { if (ac) ac.resume(); }, state: () => ac && ac.state,
+    pause() { if (vo) vo.pause(); if (ac) ac.suspend(); }, resume() { if (ac) ac.resume(); }, state: () => ac && ac.state,
   };
 })();
