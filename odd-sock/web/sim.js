@@ -3,8 +3,8 @@
 // since the last respawn, so the same inputs always give the same run and tools/check-levels.js can search it.
 const Sim = (() => {
   const DT = 1 / 60, PW = .66, PH = 1.1;
-  const RUN = 7.5, ACC = 75, AIR = 52, GUP = 32, GDN = 44, JUMP = 14.6, FALL = 17;
-  const SPRING = 21, DASH = 16.5, DASHT = .16, PUFFT = 1.15, SLIDE = 3.2;
+  const ACC = 75, AIR = 52, GUP = 32, GDN = 44, FALL = 17;
+  const SPRING = 21, DASHT = .16, PUFFT = 1.15, SLIDE = 3.2;
   const HOB = 2.4, HOBON = 1.05, HOBWARN = .45, FOAMT = .5, FOAMBACK = 2.6, BALLBACK = 2;
   const ECHO = 66; // frames the lint double lags behind
 
@@ -93,7 +93,10 @@ const Sim = (() => {
   }
   const say = (s, k, x, y) => { (s.ev || (s.ev = [])).push({ k, x, y }); };
 
+  // L.weak is only set by tools/check-levels.js: a clumsy player who runs and dashes a tenth short, gets a slightly
+  // lower jump, no grace after leaving a ledge, and is hurt by any part of a pin.
   function step(L, s, inp) {
+    const RUN = L.weak ? 6.75 : 7.5, DASH = L.weak ? 14.8 : 16.5, JUMP = L.weak ? 14.1 : 14.6;
     s.ev = null;
     if (s.dead || s.won) return s;
     const ab = L.ab, g = L.g;
@@ -184,7 +187,7 @@ const Sim = (() => {
     }
     s.y = ny;
     if (s.ground) {
-      s.coy = .1; s.puff = PUFFT; if (s.dt <= 0) s.dash = 1;
+      s.coy = L.weak ? .02 : .1; s.puff = PUFFT; if (s.dt <= 0) s.dash = 1;
       const row = Math.floor(s.y + PH + .05);
       for (let i = Math.floor(s.x); i <= Math.floor(s.x + PW - 1e-6); i++) if ((g[row] || '')[i] === 'f') {
         const id = row * L.w + i, t = s.crumb[id];
@@ -224,14 +227,14 @@ const Sim = (() => {
   function boing(s, v) { s.vy = -v; s.cut = true; s.ground = false; s.plat = -1; s.coy = 0; s.dash = 1; s.puff = PUFFT; s.dt = 0; }
 
   function touch(L, s, inp) {
-    const x0 = s.x, x1 = s.x + PW, y0 = s.y, y1 = s.y + PH, cx = x0 + PW / 2, cy = y0 + PH / 2;
+    const x0 = s.x, x1 = s.x + PW, y0 = s.y, y1 = s.y + PH, m = L.weak ? 0 : .15, cx = x0 + PW / 2, cy = y0 + PH / 2;
     for (let j = Math.floor(y0 - .1); j <= Math.floor(y1 + .1); j++) for (let i = Math.floor(x0 - .1); i <= Math.floor(x1 + .1); i++) {
       const c = (L.g[j] || '')[i];
       if (!c || c === '.' || c === '#') continue;
-      if (c === '^') { if (x1 > i + .15 && x0 < i + .85 && y1 > j + .5 && s.vy >= 0) harm(s, 'pin'); }
-      else if (c === 'v') { if (x1 > i + .15 && x0 < i + .85 && y0 < j + .5 && y1 > j) harm(s, 'pin'); }
-      else if (c === '<') { if (x1 > i + .5 && x0 < i + 1 && y1 > j + .15 && y0 < j + .85) harm(s, 'pin'); }
-      else if (c === '>') { if (x0 < i + .5 && x1 > i && y1 > j + .15 && y0 < j + .85) harm(s, 'pin'); }
+      if (c === '^') { if (x1 > i + m && x0 < i + 1 - m && y1 > j + .5 && s.vy >= 0) harm(s, 'pin'); }
+      else if (c === 'v') { if (x1 > i + m && x0 < i + 1 - m && y0 < j + .5 && y1 > j) harm(s, 'pin'); }
+      else if (c === '<') { if (x1 > i + .5 && x0 < i + 1 && y1 > j + m && y0 < j + 1 - m) harm(s, 'pin'); }
+      else if (c === '>') { if (x0 < i + .5 && x1 > i && y1 > j + m && y0 < j + 1 - m) harm(s, 'pin'); }
       else if (c === 's') { if (x1 > i + .1 && x0 < i + .9 && y1 > j + .5 && y0 < j + 1 && s.vy >= 0 && s.dt <= 0) { s.y = j + .5 - PH; boing(s, SPRING); say(s, 'spring', i, j); } }
       else if (c === 'h' || c === 'H') { if (hob(c, s.t) === 2 && x1 > i + .12 && x0 < i + .88 && y1 > j - .45 && y0 < j) harm(s, 'hob'); }
       else if (c === 'z') { const id = j * L.w + i, t = s.balls[id]; if (s.dash < 1 && s.dt <= 0 && (t === undefined || s.t - t > BALLBACK)) { s.dash = 1; s.puff = PUFFT; s.balls = Object.assign({}, s.balls, { [id]: s.t }); say(s, 'ball', i, j); } }
@@ -247,7 +250,7 @@ const Sim = (() => {
     for (const a of L.arms) {
       if (Math.abs(a.x - cx) > 4 || Math.abs(a.y - cy) > 4) continue;
       const q = armAt(a, s.t), ux = Math.cos(q), uy = Math.sin(q);
-      for (let r = .3; r <= a.r; r += .3) { const px = a.x + ux * r, py = a.y + uy * r, m = r > a.r - .5 ? .22 : .06; if (px > x0 - m && px < x1 + m && py > y0 - m && py < y1 + m) { harm(s, 'shears'); break; } }
+      for (let r = .3; r <= a.r; r += .3) { const px = a.x + ux * r, py = a.y + uy * r, q = r > a.r - .5 ? .22 : .06; if (px > x0 - q && px < x1 + q && py > y0 - q && py < y1 + q) { harm(s, 'shears'); break; } }
     }
     for (let i = 0; i < L.keys.length; i++) if (!(s.keys >> i & 1)) { const k = L.keys[i]; if (Math.abs(k.x + .5 - cx) < .85 && Math.abs(k.y + .5 - cy) < 1) { s.keys |= 1 << i; say(s, 'key', k.x, k.y); } }
     for (let i = 0; i < L.checks.length; i++) if (i > s.check) { const c = L.checks[i]; if (Math.abs(c.x + .5 - cx) < .9 && y1 > c.y - 1 && y1 < c.y + 1.2) { s.check = i; say(s, 'check', c.x, c.y); } }
