@@ -1,10 +1,11 @@
 'use strict';
 // ---- The state of the game: money, saves, doors, map marks and side jobs ----
-const FRESH = () => ({ v: 1, money: 60, armour: 0, hp: 100, guns: ['fist'], gun: 'fist', ammo: {}, outfit: 'courier', outfits: ['courier'], hat: 'none', hats: ['none'], skin: 2, hair: 'short', hairc: 1, done: [], cars: [], homes: ['home'], biz: {}, gulls: [], stunts: [], races: {}, exports: [], fares: 0, runs: 0, hour: 9.5, day: 1, wet: 0, diff: 1, tips: {}, time: 0, at: null });
+const FRESH = () => ({ v: 1, money: 60, armour: 0, hp: 100, guns: ['fist'], gun: 'fist', ammo: {}, outfit: 'courier', outfits: ['courier'], hat: 'none', hats: ['none'], skin: 2, hair: 'short', hairc: 1, done: [], cars: [], homes: ['home'], biz: {}, gulls: [], stunts: [], races: {}, exports: [], fares: 0, runs: 0, hour: 9.5, day: 1, wet: 0, diff: 1, tips: {}, time: 0, at: null, as: null, rich: false, safe: false });
 const Game = {
   s: null, mode: 'load', paused: false, cut: false, talking: false, song: null, way: null, goal: null, marks: [], t: 0, weather: 0, wetT: 120,
-  pay(n, why) { this.s.money = Math.max(0, this.s.money + n); Hud.cash(n); if (why) Hud.toast(`${why}: ${money(n)}`); }, can(n) { if (this.s.money >= n) return true; Snd.fx('no'); Hud.toast(`You need ${money(n - this.s.money)} more`); return false; }, buy(n) { if (!this.can(n)) return false; this.pay(-n); Snd.fx('buy'); return true; },
+  pay(n, why) { if (n < 0 && Roles.rich()) return; this.s.money = Math.max(0, this.s.money + n); Hud.cash(n); if (why) Hud.toast(`${why}: ${money(n)}`); }, can(n) { if (Roles.rich() || this.s.money >= n) return true; Snd.fx('no'); Hud.toast(`You need ${money(n - this.s.money)} more`); return false; }, buy(n) { if (!this.can(n)) return false; this.pay(-n); Snd.fx('buy'); return true; },
   save() { if (this.mode !== 'play' || Story.run || Job.on) return false; const s = this.s; s.hp = Hero.hp; s.at = Player.lost || Hero.car ? s.at : [Hero.x, Hero.z, Hero.rot, Hero.y]; if (Hero.car && !['boat', 'heli'].includes(Hero.car.s.kind)) { const c = Hero.car; s.at = [c.x + Math.cos(c.rot) * 2, c.z - Math.sin(c.rot) * 2, c.rot, c.y]; } if (Hero.swim) s.at = null; for (const c of Cars.list) if (c.mine) { const o = s.cars.find(q => q.id === c.mine); if (o) { o.color = c.color; o.up = c.up; } } return store.set('save', s); },
+  purse() { return Roles.rich() ? '$∞' : money(this.s ? this.s.money : 0); },
   place: id => City.places.find(p => p.id === id),
   has: id => Game.s.done.includes(id),
 
