@@ -20,7 +20,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('copperline.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('copperline.' + k); } catch (e) { /* nothing to remove */ } },
 };
-const Opt = Object.assign({ gfx: TOUCH ? 1 : 2, music: 0.7, fx: 0.9, look: 1, invert: false, steer: 'stick', auto: true }, store.get('options', {}));
+const Opt = Object.assign({ gfx: TOUCH ? 1 : 2, music: 0.7, fx: 0.9, voice: 1, look: 1, invert: false, steer: 'stick', auto: true }, store.get('options', {}));
 const saveOpt = () => store.set('options', Opt);
 
 const _colors = {};
