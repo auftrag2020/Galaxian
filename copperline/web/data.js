@@ -22,12 +22,12 @@ const TRAFFIC = ['pip', 'pip', 'merle', 'merle', 'merle', 'cab', 'cab', 'ox', 'm
 
 const GUNS = { // rate in seconds between shots; auto-aim range in metres
   fist:    { name: 'Fists', melee: 1, dmg: 13, rate: 0.42, range: 1.7, icon: 'M7 11V6a2 2 0 0 1 4 0 2 2 0 0 1 4 0 2 2 0 0 1 3 1v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2a1 1 0 0 1 2 0z' },
-  bat:     { name: 'Ash Bat', melee: 1, dmg: 30, rate: 0.55, range: 2.2, price: 150, icon: 'M3 19l2 2 4-4L21 6c1-2-1-4-3-3L7 15z' },
-  pistol:  { name: 'Finch 9', dmg: 20, rate: 0.28, range: 55, mag: 14, spread: 0.012, price: 600, ammo: 50, pack: 42, icon: 'M2 7h18v5h-8l-1 3H8l-1 5H3l1-8H2z' },
-  smg:     { name: 'Cricket', dmg: 12, rate: 0.085, range: 48, mag: 32, spread: 0.035, price: 3200, ammo: 120, pack: 96, need: 5, icon: 'M2 8h16V6h2v2h2v3h-8v9h-3v-9H9l-2 5H3l1-5H2z' },
-  shotgun: { name: 'Bramble', dmg: 11, pellets: 8, rate: 0.8, range: 26, mag: 6, spread: 0.075, price: 2600, ammo: 90, pack: 24, need: 5, icon: 'M1 9h21v2H13v2H9l-6 4-1-3z' },
-  rifle:   { name: 'Longstep', dmg: 27, rate: 0.13, range: 85, mag: 30, spread: 0.014, price: 8500, ammo: 200, pack: 90, need: 10, icon: 'M1 9h4l1-2h7l1 2h9v2h-8l-1 2h-2l1 6H9l-1-6H5l-3 3H1z' },
-  rocket:  { name: 'Big Clem', dmg: 160, rate: 1.4, range: 120, mag: 1, spread: 0.005, boom: 1, price: 22000, ammo: 900, pack: 3, need: 12, icon: 'M1 9h17l4-2v8l-4-2h-5l-1 6H9l-1-6H1z' },
+  bat:     { name: 'Ash Bat', what: 'a wooden bat', text: 'Hits much harder than your fists. Needs no ammo.', melee: 1, dmg: 30, rate: 0.55, range: 2.2, price: 150, icon: 'M3 19l2 2 4-4L21 6c1-2-1-4-3-3L7 15z' },
+  pistol:  { name: 'Finch 9', what: 'a pistol', text: 'A good first gun. Works at most distances and the ammo is cheap.', dmg: 20, rate: 0.28, range: 55, mag: 14, spread: 0.012, price: 600, ammo: 50, pack: 42, icon: 'M2 7h18v5h-8l-1 3H8l-1 5H3l1-8H2z' },
+  smg:     { name: 'Cricket', what: 'a machine pistol', text: 'Shoots very fast. Best close to your enemies.', dmg: 12, rate: 0.085, range: 48, mag: 32, spread: 0.035, price: 3200, ammo: 120, pack: 96, need: 5, icon: 'M2 8h16V6h2v2h2v3h-8v9h-3v-9H9l-2 5H3l1-5H2z' },
+  shotgun: { name: 'Bramble', what: 'a shotgun', text: 'Knocks almost anyone over with one shot up close. Weak from far away.', dmg: 11, pellets: 8, rate: 0.8, range: 26, mag: 6, spread: 0.075, price: 2600, ammo: 90, pack: 24, need: 5, icon: 'M1 9h21v2H13v2H9l-6 4-1-3z' },
+  rifle:   { name: 'Longstep', what: 'a rifle', text: 'Fast, strong and accurate, even from far away.', dmg: 27, rate: 0.13, range: 85, mag: 30, spread: 0.014, price: 8500, ammo: 200, pack: 90, need: 10, icon: 'M1 9h4l1-2h7l1 2h9v2h-8l-1 2h-2l1 6H9l-1-6H5l-3 3H1z' },
+  rocket:  { name: 'Big Clem', what: 'a rocket launcher', text: 'Blows up cars and groups. One rocket at a time, so stand well back.', dmg: 160, rate: 1.4, range: 120, mag: 1, spread: 0.005, boom: 1, price: 22000, ammo: 900, pack: 3, need: 12, icon: 'M1 9h17l4-2v8l-4-2h-5l-1 6H9l-1-6H1z' },
 };
 const ARMS = Object.keys(GUNS);
 
@@ -101,5 +101,5 @@ const CITYMAP = [
   'SSSSSSRSSS'];
 const BRIDGES = [1, 3, 5, 7, 9];
 
-const SIGNS = ['VANCE AUTO', 'FRESH COAT', 'THE TIN DUCK', 'THREADBARE', "NONNA BEA'S", 'GRIDDLE & GULL', 'SECOND WIND MOTORS', 'KEYS & COMPANY', 'POLICE', 'HOSPITAL', 'HALE HOLDINGS', 'SPIN CYCLE', 'ARCADE', 'HOTEL MARLIN', 'THE ANCHOVY', 'RECORDS', 'BOOKS', 'PHARMACY', 'FLOWERS', 'BAKERY', 'TIDE FM 98.1', 'OPEN LATE', 'HARDWARE', 'CINEMA', 'HOTEL CORAL', 'KARAOKE', 'TOMORROW, SOONER.  HALE HOLDINGS', 'DRINK FIZZWICK', 'VIREO  |  FEEL THE WIND', 'VISIT COPPERLINE', 'PAWN', 'BARBER'];
+const SIGNS = ['VANCE AUTO', 'FRESH COAT  |  PAINT AND REPAIR', 'THE TIN DUCK  |  GUNS', 'THREADBARE  |  CLOTHES', "NONNA BEA'S", 'GRIDDLE & GULL  |  FOOD', 'SECOND WIND MOTORS  |  CARS', 'KEYS & COMPANY  |  HOMES', 'POLICE', 'HOSPITAL', 'HALE HOLDINGS', 'SPIN CYCLE', 'ARCADE', 'HOTEL MARLIN', 'THE ANCHOVY', 'RECORDS', 'BOOKS', 'PHARMACY', 'FLOWERS', 'BAKERY', 'TIDE FM 98.1', 'OPEN LATE', 'HARDWARE', 'CINEMA', 'HOTEL CORAL', 'KARAOKE', 'TOMORROW, SOONER.  HALE HOLDINGS', 'DRINK FIZZWICK', 'VIREO  |  FEEL THE WIND', 'VISIT COPPERLINE', 'PAWN', 'BARBER'];
 const SIGNCOL = ['#c4602c', '#1f8f84', '#56622a', '#8d3f70', '#b3271c', '#d1901a', '#1f5f9e', '#3f7048', '#123a78', '#b3202a', '#1a1c22', '#2a86a8', '#5a2a9a', '#c2406a', '#1f6f7a', '#2a2a30', '#6a4a2a', '#2f8f4a', '#a83a7a', '#b8762a', '#0f6a8f', '#c22a3a', '#8a5a1a', '#8f1f2a', '#e0705a', '#7a2a9a', '#15181f', '#d8482a', '#101418', '#0f7f8f', '#8a7a1a', '#1f3f6f'];
