@@ -3,6 +3,11 @@
 // Newest first. Every update adds an entry here and the same one in ../CHANGELOG.md, and the version matches
 // versionName in ../app/build.gradle.
 const UPDATES = [
+  { v: '3.3', date: '27 December 2026', name: 'The neon trailer', list: [
+    'The trailer was filmed again from start to finish in neon colours. It is still very bright, but nothing washes out to white anymore.',
+    'The names of the bosses glow from yellow to pink, and every cut to a new fight flashes in a different colour.',
+    'The 4K, 120 fps download is the new film too. Careful: it has a lot of bright flashes.',
+  ] },
   { v: '3.2', date: '26 December 2026', name: 'A better waypoint', list: [
     'The bounty board is gone. If you had finished a hunt but not collected the coins yet, you get them when you load your save.',
     'The yellow waypoint works properly now. It stays until you reach the place, it no longer slides away from it, and it turns into an arrow when you have to turn around.',
