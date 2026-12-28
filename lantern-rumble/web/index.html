@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lantern Rumble</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="bars"></div>
+  <div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 36 34 20 27 4 34z"/></svg></div>
+  <div id="top"></div>
+  <div id="feed"></div>
+  <div id="big"></div>
+  <div id="tip" hidden></div>
+  <div id="touch">
+    <div id="stMove" class="stick"><i></i></div>
+    <div id="stFire" class="stick fire"><i></i></div>
+    <div id="stSup" class="stick sup"><i></i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="supRing" cx="50" cy="50" r="46" pathLength="100"/></svg></div>
+  </div>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+</div>
+<div id="ui"></div>
+<div id="turn"><b>Turn your phone sideways</b></div>
+<div id="load"><b>Lantern Rumble</b><span>Lighting the lanterns</span></div>
+<script src="lib/three.min.js"></script>
+<script src="data.js"></script><script src="save.js"></script><script src="bots.js"></script><script src="sim.js"></script>
+<script src="models.js"></script><script src="gfx.js"></script><script src="audio.js"></script><script src="input.js"></script><script src="ui.js"></script><script src="main.js"></script>
+</body>
+</html>
