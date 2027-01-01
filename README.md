@@ -14,6 +14,8 @@
 
 > An eighth game, **Lantern Rumble** (a 3D arena brawler with eight fighters, three modes and a super for everyone), is in the [`lantern-rumble`](lantern-rumble/) folder. [Download LanternRumble.apk](https://github.com/auftrag2020/Galaxian/raw/main/lantern-rumble/download/LanternRumble.apk).
 
+> A ninth game, **Kilnwatch** (a 3D tower defense game where clay guardians hold the road against ice creatures, with ten guardians, four heroes, six maps and three bosses), is in the [`kilnwatch`](kilnwatch/) folder. [Download Kilnwatch.apk](https://github.com/auftrag2020/Galaxian/raw/main/kilnwatch/download/Kilnwatch.apk).
+
 An original arcade space shooter in the Galaxian style: a formation of alien bugs sways across the top of the screen, and they peel off to dive-bomb your ship. Commanders swoop down with escorts for big bonus points.
 
 It is an HTML5 canvas game (no dependencies) wrapped in a small Android app, so it runs on Android phones and in any desktop browser.

@@ -1,0 +1,3 @@
+// Only the parts of three.js this game uses. Rebuild with:
+// npx esbuild tools/three-entry.mjs --bundle --minify --format=iife --global-name=THREE --outfile=web/lib/three.min.js   (three 0.188)
+export {ACESFilmicToneMapping,AdditiveBlending,BoxGeometry,BufferAttribute,BufferGeometry,CanvasTexture,CircleGeometry,Color,ConeGeometry,CylinderGeometry,DirectionalLight,DoubleSide,DynamicDrawUsage,Euler,Fog,Group,HemisphereLight,InstancedMesh,LatheGeometry,Matrix4,Mesh,MeshBasicMaterial,MeshPhongMaterial,OctahedronGeometry,PCFShadowMap,PerspectiveCamera,PlaneGeometry,PointLight,Quaternion,RingGeometry,Scene,SphereGeometry,SRGBColorSpace,TorusGeometry,Vector2,Vector3,WebGLRenderer} from 'three';
