@@ -8,6 +8,9 @@ on:
     paths: ['lantern-rumble/**', '.github/workflows/build-lantern-rumble.yml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +30,36 @@ jobs:
         with:
           name: LanternRumble-apk
           path: lantern-rumble/app/build/outputs/apk/release/app-release.apk
+
+  # On a pull request, puts the built APK in download/ on that branch, so the download link is right after the merge.
+  # This is a separate job so that only it can write to the repository. It does not run for forks.
+  save:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: LanternRumble-apk
+          path: ${{ runner.temp }}/apk
+      - name: Save the APK if the game changed
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BUILT: ${{ github.event.pull_request.head.sha }}
+          NEW: ${{ runner.temp }}/apk/app-release.apk
+          OLD: lantern-rumble/download/LanternRumble.apk
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$BUILT" ]; then echo "The branch has moved on; its own build will save the APK."; exit 0; fi
+          files() { unzip -v "$1" | awk '$7 ~ /^[0-9a-f]{8}$/ && $8 !~ /^META-INF\// { print $7, $8 }' | sort; }
+          if [ -f "$OLD" ] && [ "$(files "$OLD")" = "$(files "$NEW")" ]; then echo "The APK holds the same files."; exit 0; fi
+          cp "$NEW" "$OLD"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$OLD"
+          git commit -m 'Update the Lantern Rumble APK'
+          git push origin "HEAD:refs/heads/$BRANCH"

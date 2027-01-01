@@ -73,7 +73,7 @@ void main(){ vec2 q=p.xz*vec2(0.55,0.8); float c=cell(q+vec2(t*0.05,0.0)); float
     Fx.glows(A.glows); return A;
   }
   function dropArena() { if (!arena) return; scene.remove(arena.g); for (const o of arena.own) if (o && o.dispose) o.dispose(); Fx.clear(); arena = null; }
-  function follow(x, z, dt, snap) { const m = arena.m, far = W / H < 1.6 ? 1.12 : 1, hx = 7.1, tx = clamp(x, Math.min(hx, m.W / 2), Math.max(m.W - 1 - hx, m.W / 2 - 1)), tz = clamp(z, 4.1, m.H - 4.6), k = snap ? 1 : 1 - Math.exp(-dt * 7); look.x += (tx - look.x) * k; look.z += (tz - look.z) * k; shake.v = Math.max(0, shake.v - dt * 2.4); const s = shake.v * shake.v * 0.35, n = performance.now() / 22; cam.position.set(look.x + Math.sin(n) * s, 13.9 * far, look.z + 8.6 * far + Math.cos(n * 1.3) * s); cam.lookAt(look.x + Math.sin(n) * s, 0, look.z + 0.35); light(look.x, look.z); }
+  function follow(x, z, dt, snap) { const m = arena.m, far = W / H < 1.6 ? 1.12 : 1, tx = x, tz = z - 0.6, k = snap ? 1 : 1 - Math.exp(-dt * 7); look.x += (tx - look.x) * k; look.z += (tz - look.z) * k; shake.v = Math.max(0, shake.v - dt * 2.4); const s = shake.v * shake.v * 0.35, n = performance.now() / 22; cam.position.set(look.x + Math.sin(n) * s, 13.9 * far, look.z + 8.6 * far + Math.cos(n * 1.3) * s); cam.lookAt(look.x + Math.sin(n) * s, 0, look.z + 0.35); light(look.x, look.z); }
   function light(x, z, front) { if (front) sun.position.set(x - 5, 8, z + 9); else sun.position.set(x - 8, 19, z + 9); sun.target.position.set(x, 0, z); }
   const proj = new T.Vector3(), toScreen = (x, y, z) => { proj.set(x, y, z).project(cam); return [(proj.x + 1) / 2 * W, (1 - proj.y) / 2 * H, proj.z < 1]; };
   const pick = (sx, sy) => { proj.set(sx / W * 2 - 1, 1 - sy / H * 2, 0.5).unproject(cam).sub(cam.position); const k = -(cam.position.y - 0.5) / proj.y; return [cam.position.x + proj.x * k, cam.position.z + proj.z * k]; };
@@ -129,8 +129,9 @@ const Fx = (() => {
 
 // The shape on the ground that shows where an attack will go.
 const Aim = (() => {
-  let g = null, m, dots; function init(scene) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(600 * 3), 3)); m = new T.Mesh(g, Fx.flatMat()); m.frustumCulled = false; m.renderOrder = 2; m.material.opacity = 0.42; dots = Fx.disc(scene, 1, '#fff', 0.3); scene.add(m); hide(); }
-  function hide() { if (m) { m.visible = false; dots.visible = false; } }
+  let g = null, m, dots, spot; function init(scene) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(600 * 3), 3)); m = new T.Mesh(g, Fx.flatMat()); m.frustumCulled = false; m.renderOrder = 2; m.material.opacity = 0.42; dots = Fx.disc(scene, 1, '#fff', 0.3); spot = Fx.disc(scene, 1, '#ffffff', 0.35); spot.visible = false; scene.add(m); hide(); }
+  function hide() { if (m) { m.visible = false; dots.visible = false; spot.visible = false; } }
+  function mark(e, p, t) { spot.visible = !!e; if (e) { spot.position.set(p[0], 0.07, p[1]); spot.scale.setScalar(0.8 + 0.06 * Math.sin(t * 9)); } } // the rival that auto aim has picked
   function show(match, f, sup, dx, dz, d, ready) {
     const a = sup ? f.def.sup : f.def.atk, p = []; const quad = (x0, z0, x1, z1, w) => { const n = hyp(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / n * w, nz = (x1 - x0) / n * w; p.push(x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz, x0 + nx, 0, z0 + nz, x1 - nx, 0, z1 - nz, x0 - nx, 0, z0 - nz); }, reach = (L, wall = true) => { if (wall) for (let q = 0.4; q < L; q += 0.15) if (match.solid(f.x + dx * q, f.z + dz * q)) return q; return L; };
     dots.visible = false; const at = (x, z, r) => { dots.visible = true; dots.position.set(x, 0.06, z); dots.scale.setScalar(r); }; let col = !ready ? '#c9c2d6' : sup ? '#ffd23e' : '#ffffff';
@@ -144,5 +145,5 @@ const Aim = (() => {
     }
     dots.paint(col); m.material.color.set(col); const q = g.attributes.position; q.array.fill(0); q.array.set(p.slice(0, 1800)); q.needsUpdate = true; g.setDrawRange(0, p.length / 3); m.visible = p.length > 0; m.position.y = 0.05;
   }
-  return { init, show, hide };
+  return { init, show, hide, mark };
 })();
