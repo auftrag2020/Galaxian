@@ -62,12 +62,31 @@ class Match {
   drop() { const l = this.lamp, p = this.free(l.by.x, l.by.z); l.x = p[0]; l.z = p[1]; l.by = null; l.idle = 0; l.lock = 0.5; this.ev.push({ e: 'drop', x: l.x, z: l.z }); }
   shoot(o) { const s = { r: 0.24, hit: new Set(), t: 0, px: o.x, pz: o.z, ...o }; this.shots.push(s); this.ev.push({ e: 'shot', s }); return s; }
   after(t, fn) { this.later.push({ t, fn }); }
-  aim(f, range) { // nearest rival in reach, aimed at where they will be
-    let b = null, bd = range + 1.5; this.foes(f.team, e => { const d = hyp(e.x - f.x, e.z - f.z) + (e.kind === 'b' ? 1.5 : 0); if (d < bd && !this.hidden(e, f.team)) { bd = d; b = e; } }); if (!b) return null;
-    const sp = f.def.atk.speed, lead = sp > 2 ? bd / sp : sp || 0.1, x = b.x + (b.vx || 0) * lead * 0.8, z = b.z + (b.vz || 0) * lead * 0.8; return { x: x - f.x, z: z - f.z, d: hyp(x - f.x, z - f.z), e: b };
+  // Auto aim. Picks a rival this move can really reach, and aims at where they will be when it lands.
+  // hint is a direction to lean towards, cone (if given) is how far from it a rival may be.
+  lock(f, sup, hint, cone) {
+    const q = sup ? f.def.sup : f.def.atk, over = ['pot', 'rain', 'leap', 'swap', 'finale', 'toll', 'boil', 'cart'].includes(q.kind), ha = hint ? Math.atan2(hint.z, hint.x) : 0, reach = { wave: q.range + 0.3, dash: q.range + 1.4, whip: q.range + 0.2, pot: q.range + 1, rain: q.range + 1.5, leap: q.range + 1, swap: q.range + 1, toll: q.r, boil: q.r, cart: 6 }[q.kind] || q.range - 0.2; let b = null, bs = 1e9;
+    this.foes(f.team, e => {
+      const dx = e.x - f.x, dz = e.z - f.z, d = hyp(dx, dz); if (d > reach || this.hidden(e, f.team) || e.safe > 0.4) return; if (!over && e.kind !== 'b' && !this.sight(f.x, f.z, e.x, e.z)) return;
+      const off = hint ? Math.abs(Math.atan2(Math.sin(Math.atan2(dz, dx) - ha), Math.cos(Math.atan2(dz, dx) - ha))) : 0; if (cone && off > cone) return;
+      const v = d + off * (cone ? 6 : 1.2) + (e.kind === 'b' ? 4 : 0) - (1 - e.hp / e.maxHp) * 0.8 - (this.lamp && this.lamp.by === e ? 2.5 : 0); if (v < bs) { bs = v; b = e; }
+    });
+    if (!b) return null; const fixed = { pot: q.speed, rain: 0.55, swap: 0.32, wave: 0.1, whip: 0.08, dash: 0.15, finale: 0.4, cart: 0, toll: 0, boil: 0 }[q.kind], sp = q.kind === 'roll' ? 13 : q.speed, vx = b.vx || 0, vz = b.vz || 0; let t = fixed ?? 0, x = b.x, z = b.z;
+    for (let i = 0; i < 3; i++) { if (fixed === undefined) { const d = hyp(x - f.x, z - f.z); t = q.kind === 'leap' ? 0.35 + d * 0.05 : Math.max(0, d - 0.45) / sp; } x = b.x + vx * t * 0.6; z = b.z + vz * t * 0.6; }
+    if (this.shut(x, z) || (!over && !this.sight(f.x, f.z, x, z))) { x = b.x; z = b.z; } return { x: x - f.x, z: z - f.z, d: hyp(x - f.x, z - f.z), e: b };
+  }
+  // Turns an auto attack into a direction, at the moment it is made.
+  resolve(f, sup, s) {
+    const q = sup ? f.def.sup : f.def.atk, ahead = s.x === undefined ? { x: Math.cos(f.dir), z: Math.sin(f.dir), d: (q.range || 4) * 0.75 } : { x: s.x, z: s.z, d: s.d };
+    if (!sup && this.lamp && this.lamp.by === f) { // pass to a friend who is closer to home, or else throw it that way
+      const h = this.shrines[f.team], mine = hyp(h[0] - f.x, h[1] - f.z); let to = null, td = mine - 0.5; for (const e of this.fighters) if (e !== f && e.team === f.team && this.live(e) && !e.air) { const d = hyp(e.x - f.x, e.z - f.z), k = hyp(h[0] - e.x, h[1] - e.z); if (d > 1.5 && d < 5.5 && k < td) { td = k; to = e; } }
+      const x = (to ? to.x : h[0]) - f.x, z = (to ? to.z : h[1]) - f.z; return { x, z, d: hyp(x, z) };
+    }
+    const t = this.lock(f, sup, s.x === undefined ? null : s); if (t) return q.kind === 'cart' ? { ...t, d: Math.min(t.d, 2) } : t; if (s.x !== undefined) return ahead;
+    let b = null, bd = 13; this.foes(f.team, e => { const d = hyp(e.x - f.x, e.z - f.z); if (e.kind !== 'b' && d < bd && !this.hidden(e, f.team)) { bd = d; b = e; } }); return b ? { x: b.x - f.x, z: b.z - f.z, d: bd } : ahead;
   }
   attack(f, x, z, d) {
-    if (f.cool > 0 || f.ammo < 1 || f.stun > 0 || f.air || f.roll || f.dash) return false; const n = hyp(x, z) || 1, dx = x / n, dz = z / n, a = f.def.atk; f.dir = Math.atan2(dz, dx); f.shown = 1.1; f.safe = 0; f.cool = 0.34; f.quiet = Math.min(f.quiet, 1.5);
+    if (f.cool > 0 || (f.ammo < 1 && !(this.lamp && this.lamp.by === f)) || f.stun > 0 || f.air || f.roll || f.dash) return false; const n = hyp(x, z) || 1, dx = x / n, dz = z / n, a = f.def.atk; f.dir = Math.atan2(dz, dx); f.shown = 1.1; f.safe = 0; f.cool = 0.34; f.quiet = Math.min(f.quiet, 1.5);
     if (this.lamp && this.lamp.by === f) { const l = this.lamp, k = clamp(d || 4, 1.5, 5); f.cool = 0.6; l.by = null; l.fly = { x0: f.x, z0: f.z, t: 0, T: 0.25 + k * 0.07 }; const p = this.free(f.x + dx * k, f.z + dz * k); l.fly.x1 = p[0]; l.fly.z1 = p[1]; l.lock = 0.15; l.from = f; this.ev.push({ e: 'toss', x: f.x, z: f.z }); return true; }
     f.ammo -= 1; this.ev.push({ e: 'attack', f, kind: a.kind }); const x0 = f.x + dx * 0.45, z0 = f.z + dz * 0.45, own = f, team = f.team;
     switch (a.kind) {
@@ -121,7 +140,7 @@ class Match {
     if (!f.player || f.auto) botThink(this, f, dt); const c = f.ctl;
     if (f.air) { const a = f.air; a.t += dt; const k = Math.min(1, a.t / a.T); f.x = a.x0 + (a.x1 - a.x0) * k; f.z = a.z0 + (a.z1 - a.z0) * k; if (k >= 1) { f.air = null; const p = this.free(f.x, f.z); f.x = p[0]; f.z = p[1]; a.land(); } c.fire = c.sup = null; return; }
     if (f.stun > 0) { c.fire = c.sup = null; }
-    if (c.sup) { const s = c.sup; c.sup = null; this.special(f, s.x, s.z, s.d); } if (c.fire) { const s = c.fire; c.fire = null; if (!this.attack(f, s.x, s.z, s.d) && f.cool > 0 && f.cool < 0.2 && f.ammo >= 1) c.fire = s; }
+    if (c.sup) { const s = c.sup, q = s.auto ? this.resolve(f, true, s) : s; c.sup = null; this.special(f, q.x, q.z, q.d); } if (c.fire) { const s = c.fire, q = s.auto && f.cool <= 0 ? this.resolve(f, false, s) : s; c.fire = null; if (!this.attack(f, q.x, q.z, q.d) && f.cool > 0 && f.cool < (f.player ? 0.36 : 0.2) && f.ammo >= 1) c.fire = s; }
     if (f.air) return;
     if (f.roll) { const o = f.roll, sp = 13 * dt; f.x += o.dx * sp; f.z += o.dz * sp; o.left -= sp; f.dir = Math.atan2(o.dz, o.dx); this.smash(f.x + o.dx * 0.6, f.z + o.dz * 0.6, 0.7); const h = this.push(f, 0.45, true); if (h && o.dx * h[0] + o.dz * h[1] < -0.3) { const k = 2 * (o.dx * h[0] + o.dz * h[1]); o.dx -= k * h[0]; o.dz -= k * h[1]; this.ev.push({ e: 'bounce', x: f.x, z: f.z }); } else { const bx = f.x <= -0.04 || f.x >= this.W - 0.96, bz = f.z <= -0.04 || f.z >= this.H - 0.96; if (bx && (f.x < 1 ? o.dx < 0 : o.dx > 0)) o.dx *= -1; if (bz && (f.z < 1 ? o.dz < 0 : o.dz > 0)) o.dz *= -1; }
       this.foes(f.team, e => { if (!o.hit.has(e) && hyp(e.x - f.x, e.z - f.z) < 0.85 + e.r) { o.hit.add(e); this.hurt(e, f.def.sup.dmg, f, { noCharge: true }); const s = Math.sign((e.x - f.x) * -o.dz + (e.z - f.z) * o.dx) || 1; this.knock(e, -o.dz * s, o.dx * s, 2); } }); if (o.left <= 0) { f.roll = null; const p = this.free(f.x, f.z); f.x = p[0]; f.z = p[1]; } return; }

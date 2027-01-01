@@ -44,9 +44,11 @@ You start with Tansy and Brask. Coins from matches and tasks unlock the others, 
 | Action | Touch | Keyboard and mouse | Controller |
 | --- | --- | --- | --- |
 | Move | Left side of the screen | WASD or arrows | Left stick |
-| Attack | Tap the orange stick for the nearest rival, or drag and let go | Left click | Right trigger, right stick aims |
+| Attack | Tap the orange stick, or drag and let go | Left click, or F or J (hold to keep attacking) | Right trigger, right stick aims |
 | Super | The yellow ring, same way | Right click or Space | Left trigger |
 | Pause | Button or the phone's back button | Esc or P | Start |
+
+Auto aim picks the rival for you, marks them with a white ring and aims at where they are going. It only picks rivals the attack can reach. To aim with the mouse yourself, turn **Auto aim** off in Settings.
 
 ## Build the APK yourself
 
