@@ -1,0 +1,37 @@
+'use strict';
+// Sound and music are made here while you play; there are no recordings.
+const Snd = (() => {
+  let ac = null, out, mus, fx, air, song = 'home', step = 0, next = 0; const last = {}, hz = m => 440 * 2 ** ((m - 69) / 12);
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); mus = ac.createGain(); fx = ac.createGain(); mus.connect(out); fx.connect(out);
+    air = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = air.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; vol(); next = ac.currentTime + 0.1; setInterval(tick, 50);
+  }
+  function vol() { if (ac) { mus.gain.value = Save.d.music * 0.4; fx.gain.value = Save.d.sound * 0.5; } }
+  function tone(o, type, a, b, t, d, v, up = 0.004) { const s = ac.createOscillator(), g = ac.createGain(); s.type = type; s.frequency.setValueAtTime(a, t); if (b !== a) s.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(g); g.connect(o); s.start(t); s.stop(t + d + 0.02); }
+  function hiss(o, t, d, v, f, type = 'bandpass', f1 = f, q = 1) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = air; s.loop = true; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(l); l.connect(g); g.connect(o); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02); }
+  const clay = (o, t, m, v) => { tone(o, 'sine', hz(m), hz(m), t, 0.22, v); tone(o, 'sine', hz(m) * 3.9, hz(m) * 3.9, t, 0.05, v * 0.35); hiss(o, t, 0.012, v * 0.5, 2400); }; // a struck pot
+  const pipe = (o, t, m, d, v) => { tone(o, 'sine', hz(m), hz(m), t, d, v, 0.05); tone(o, 'triangle', hz(m), hz(m), t, d, v * 0.3, 0.07); hiss(o, t, 0.1, v * 0.12, hz(m) * 2); }; // a clay whistle
+  const bell = (o, t, m, v, d = 1.3) => { for (const [k, a] of [[1, 1], [2.4, 0.5], [3.9, 0.25], [5.6, 0.12]]) tone(o, 'sine', hz(m) * k, hz(m) * k, t, d / k ** 0.6, v * a); };
+  const run = (o, t, n, g, v) => n.forEach((m, i) => clay(o, t + i * g, m, v));
+  const F = {
+    tap: (o, t) => clay(o, t, 72, 0.4), no: (o, t) => { clay(o, t, 45, 0.5); clay(o, t + 0.07, 43, 0.5); }, place: (o, t) => { tone(o, 'sine', 180, 70, t, 0.14, 0.8); hiss(o, t, 0.08, 0.5, 900); }, up: (o, t) => run(o, t, [67, 71, 74, 79], 0.055, 0.45), sell: (o, t) => { hiss(o, t, 0.2, 0.6, 2600, 'bandpass', 900); run(o, t, [64, 58, 62], 0.04, 0.3); },
+    shot: (o, t) => tone(o, 'sine', 620, 230, t, 0.06, 0.25), lob: (o, t) => tone(o, 'sine', 190, 420, t, 0.16, 0.3), puff: (o, t) => hiss(o, t, 0.24, 0.3, 500, 'bandpass', 1500, 0.7), ring: (o, t) => bell(o, t, 76, 0.16, 0.7), toll: (o, t) => bell(o, t, 52, 0.5, 1.8), punch: (o, t) => { tone(o, 'sine', 130, 50, t, 0.12, 0.6); hiss(o, t, 0.06, 0.4, 700); }, wheel: (o, t) => hiss(o, t, 0.08, 0.12, 5200, 'bandpass', 3800, 3), arc: (o, t) => { hiss(o, t, 0.14, 0.6, 5200, 'highpass', 1800); tone(o, 'sawtooth', 900, 120, t, 0.09, 0.16); }, peck: (o, t) => tone(o, 'triangle', 1400, 700, t, 0.04, 0.2), burst: (o, t) => { hiss(o, t, 0.3, 0.8, 900, 'lowpass', 110); tone(o, 'sine', 140, 42, t, 0.26, 0.7); },
+    crack: (o, t) => { hiss(o, t, 0.05, 0.4, 4800 + Math.random() * 2500, 'bandpass', 3000, 4); tone(o, 'triangle', 1900 + Math.random() * 900, 1200, t, 0.05, 0.12); }, smash: (o, t) => { hiss(o, t, 0.3, 0.8, 3600, 'bandpass', 900, 0.8); tone(o, 'sine', 210, 60, t, 0.2, 0.5); run(o, t + 0.05, [91, 86, 93], 0.05, 0.12); },
+    leak: (o, t) => { bell(o, t, 46, 0.5, 0.9); hiss(o, t, 0.5, 0.5, 3000, 'highpass', 6000); }, wave: (o, t) => { tone(o, 'sawtooth', hz(45), hz(45), t, 0.7, 0.14, 0.08); tone(o, 'sawtooth', hz(52), hz(52), t + 0.18, 0.7, 0.14, 0.08); tone(o, 'sine', 90, 45, t, 0.3, 0.8); }, coins: (o, t) => run(o, t, [84, 88, 91], 0.05, 0.28), boss: (o, t) => { for (const m of [33, 34, 40]) tone(o, 'sawtooth', hz(m), hz(m) * 0.94, t, 1.8, 0.2, 0.3); bell(o, t, 40, 0.6, 2.4); }, freeze: (o, t) => { run(o, t, [96, 92, 89, 85], 0.05, 0.2); hiss(o, t, 0.5, 0.4, 6000, 'highpass', 3000); }, skill: (o, t) => { run(o, t, [60, 67, 72, 76, 79], 0.045, 0.4); hiss(o, t, 0.5, 0.35, 500, 'bandpass', 3600); }, level: (o, t) => { pipe(o, t, 79, 0.2, 0.25); pipe(o, t + 0.14, 84, 0.4, 0.25); },
+    won: (o, t) => { run(o, t, [60, 64, 67, 72, 76, 79, 84], 0.11, 0.5); for (const m of [60, 67, 76]) pipe(o, t + 0.8, m, 1.6, 0.2); }, lost: (o, t) => { run(o, t, [64, 60, 57, 52, 45], 0.2, 0.45); hiss(o, t + 0.9, 1.4, 0.5, 2400, 'lowpass', 200); },
+  };
+  const GAP = { crack: 0.05, shot: 0.07, wheel: 0.16, puff: 0.14, ring: 0.12, arc: 0.09, burst: 0.08, peck: 0.09, punch: 0.1 };
+  function play(n, v = 1) { if (!ac || ac.state !== 'running' || !F[n] || Save.d.sound <= 0) return; const t = ac.currentTime; if (t - (last[n] || -9) < (GAP[n] || 0.04)) return; last[n] = t; const g = ac.createGain(); g.gain.value = v; g.connect(fx); F[n](g, t); setTimeout(() => g.disconnect(), 3500); }
+  // Two tunes of our own. Home is a slow lilt in three; the watch is a clay-drum march in seven.
+  const SONG = {
+    home: { beat: 0.25, bar: 12, root: [53, 50, 58, 55, 53, 57, 50, 48], air: [[12, 0, 0, 16, 0, 0, 19, 0, 17, 16, 0, 0], [14, 0, 0, 12, 0, 9, 0, 0, 12, 0, 0, 0], [16, 0, 0, 17, 0, 0, 21, 0, 19, 17, 0, 0], [16, 0, 14, 0, 0, 12, 14, 0, 0, 0, 0, 0]] },
+    watch: { beat: 0.148, bar: 14, root: [50, 50, 53, 48, 50, 57, 55, 48], air: [[12, 0, 15, 0, 17, 0, 0, 19, 0, 17, 0, 15, 0, 0], [12, 0, 10, 0, 12, 0, 0, 7, 0, 0, 10, 0, 0, 0], [19, 0, 22, 0, 19, 0, 0, 17, 0, 15, 0, 17, 0, 0], [15, 0, 12, 0, 10, 0, 0, 12, 0, 0, 0, 0, 0, 0]] },
+  };
+  function tick() { if (!ac || ac.state !== 'running') return; const s = SONG[song]; if (next < ac.currentTime - 0.4) next = ac.currentTime + 0.05; while (next < ac.currentTime + 0.16) { if (Save.d.music > 0) note(s, step, next); step++; next += s.beat; } }
+  function note(s, n, t) {
+    const i = n % s.bar, b = Math.floor(n / s.bar), r = s.root[b % 8], a = s.air[b % 4][i], verse = Math.floor(b / 8) % 3;
+    if (song === 'home') { if (i === 0) { tone(mus, 'triangle', hz(r - 12), hz(r - 12), t, 2.6, 0.3, 0.05); for (const k of [0, 7, 16]) tone(mus, 'sine', hz(r + k), hz(r + k), t, 2.8, 0.06, 0.5); } if (i % 3 === 1 || i % 6 === 5) clay(mus, t, r + [12, 19, 24, 16][(i + b) % 4], 0.13); if (a && verse !== 2) pipe(mus, t, 53 + a + (verse ? 0 : 12), 0.7, 0.15); }
+    else { const hit = [0, 4, 7, 10].includes(i); if (hit) tone(mus, 'sine', i ? 110 : 140, 46, t, 0.2, i ? 0.5 : 0.8); if ([2, 6, 9, 12, 13].includes(i)) { hiss(mus, t, 0.05, 0.22, 1500); clay(mus, t, 50 + (i % 3) * 5, 0.16); } if (i % 2 === 0) hiss(mus, t, 0.025, 0.1, 7500, 'highpass'); if (hit) tone(mus, 'triangle', hz(r - 12), hz(r - 12), t, 0.3, 0.4); if (i % 7 === 3) for (const k of [0, 3, 7]) clay(mus, t, r + 12 + k, 0.1); if (a && verse !== 1) { pipe(mus, t, 50 + a + 12, 0.34, 0.14); if (verse === 2) clay(mus, t, 50 + a + 24, 0.1); } }
+  }
+  return { init, play, vol, tune: n => { if (song !== n) { song = n; step = 0; } }, pause: p => { if (ac) p ? ac.suspend() : ac.resume(); } };
+})();

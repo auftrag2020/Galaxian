@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kilnwatch</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div class="stat heat" title="Kiln heat"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/></svg><b id="heat"></b></div>
+    <div class="stat coin" title="Coins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" class="hole"/></svg><b id="coins"></b></div>
+    <div id="waveBox"><b id="wave"></b><div id="nextUp"></div></div>
+    <div id="bossBox" hidden><span></span><i><u></u></i></div>
+    <span class="gap"></span>
+    <button id="auto" class="chip">Auto</button><button id="speed" class="chip">1×</button><button id="pause" class="chip" aria-label="Pause">II</button>
+  </div>
+  <div id="note" hidden></div>
+  <div id="hand" hidden></div>
+  <div id="shelf">
+    <div id="hero"></div>
+    <div id="mid"></div>
+    <button id="go"></button>
+  </div>
+</div>
+<div id="pops"></div>
+<div id="ui"></div>
+<div id="turn"><b>Turn your phone sideways</b></div>
+<div id="load"><b>Kilnwatch</b><span>Warming the kiln</span></div>
+<script src="lib/three.min.js"></script>
+<script src="data.js"></script><script src="save.js"></script><script src="sim.js"></script><script src="models.js"></script><script src="gfx.js"></script><script src="audio.js"></script><script src="ui.js"></script><script src="main.js"></script>
+</body>
+</html>
